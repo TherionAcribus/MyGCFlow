@@ -406,6 +406,91 @@ test('température : fiche des étapes, trait, courbe Stats et parapluie', async
   expect(errors).toEqual([]);
 });
 
+test('température : légende en lecture, réglage du parcours et priorité de la pastille', async ({ page, request }) => {
+    const errors = collectErrors(page);
+    await mockWeather(page);
+    const { id } = await createWeekend(request);
+    await openReady(page);
+
+    // Trait aux températures avant tout relevé : pas de légende.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await page.locator('#parcoursStyleTrailColorBy').selectOption('temperature');
+    await expect(page.locator('#parcoursStyleTemperatureLegend')).toBeVisible();
+    await expect(page.locator('#parcoursStyleTemperatureLegend')).toBeChecked();
+    const { stopQ } = (await snapshot(page)).timeline;
+    await seekTo(page, stopQ[1] + 2);
+    await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toBeNull();
+    expect((await snapshot(page)).weather.temperatureLegend).toBeNull();
+
+    // Les relevés arrivés, la légende paraît en pause : échelle en bas à
+    // gauche, curseur à la température du moment.
+    await page.locator('a[href="#data"]').click();
+    await openEnrichSection(page, 'weather');
+    await page.locator('#parcoursWeatherEnabled').check();
+    await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toBe(SUNDAY_SUMMARY);
+    const legend = async () => (await snapshot(page)).weather.temperatureLegend;
+    await expect.poll(async () => (await legend())?.temp, FAST).toBe(24);
+    await expect.poll(async () => (await legend())?.text, FAST).toBe('24°');
+    await expect.poll(async () => (await legend())?.alpha, FAST).toBe(1);
+    if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/temperature-legende.png` });
+    const canvas = await page.evaluate(() => {
+        const first = document.querySelector('#map canvas');
+        const box = document.querySelector('#map').getBoundingClientRect();
+        return { width: first.width, height: first.height, scale: first.width / box.width };
+    });
+    const margin = 24 * canvas.scale;
+    let rect = (await legend()).rect;
+    expect(Math.abs(rect[0] - margin)).toBeLessThanOrEqual(2);
+    expect(Math.abs(rect[1] + rect[3] - (canvas.height - margin))).toBeLessThanOrEqual(2);
+
+    // Dimanche : le curseur suit la température courante.
+    await seekTo(page, stopQ.at(-1) + 5);
+    await expect.poll(async () => (await legend())?.temp, FAST).toBe(15);
+    await expect.poll(async () => (await legend())?.text, FAST).toBe('15°');
+
+    // Sous le carton d'ouverture, elle s'efface comme la pastille : alpha
+    // inverse de celui du carton, absente quand il est opaque.
+    // `seekAnimationToDate` vise la fin du jour du moteur : la fin du quantum
+    // 0 place la lecture au quantum 1, pendant le fondu du carton. L'alpha de
+    // la légende est exactement le complément de celui du carton.
+    await seekTo(page, 0);
+    await expect.poll(async () => {
+        const s = await snapshot(page);
+        const card = s.scene.openCard?.alpha;
+        const alpha = s.weather.temperatureLegend?.alpha;
+        return card > 0 && card < 1 && alpha !== null && alpha !== undefined && Math.abs(alpha + card - 1) < 0.03;
+    }, FAST).toBe(true);
+    await seekTo(page, 12);
+    await expect.poll(legend, FAST).toBeNull();
+
+    // Même coin que la pastille : celle-ci a la priorité, la légende la contourne.
+    await openEnrichSection(page, 'weather');
+    await page.locator('#parcoursWeatherBadge').selectOption('bottom_left');
+    await seekTo(page, stopQ[1] + 2);
+    await expect.poll(async () => (await snapshot(page)).weather.badge?.temp, FAST).toBe(24);
+    await expect.poll(async () => (await legend())?.temp, FAST).toBe(24);
+    const overlap = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+    expect(overlap((await legend()).rect, (await snapshot(page)).weather.badge.rect)).toBe(false);
+
+    // Réglage propre au parcours : false est enregistré en surcharge éparse ;
+    // revenir au défaut true la retire. Le trait repassé à une couleur unique
+    // masque la légende même avec la case cochée.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await page.locator('#parcoursStyleTemperatureLegend').uncheck();
+    await expect.poll(legend, FAST).toBeNull();
+    await expect.poll(async () => (await (await request.get(`/api/parcours/${id}`)).json()).parcours.style.temperature_legend)
+      .toBe(false);
+    await page.locator('#parcoursStyleTemperatureLegend').check();
+    await expect.poll(async () => (await legend())?.temp, FAST).toBe(24);
+    await expect.poll(async () => Object.hasOwn((await (await request.get(`/api/parcours/${id}`)).json()).parcours.style, 'temperature_legend'))
+      .toBe(false);
+    await page.locator('#parcoursStyleTrailColorBy').selectOption('single');
+    await expect.poll(legend, FAST).toBeNull();
+    expect(errors).toEqual([]);
+});
+
 test('température : le trait de la vue 3D prend ses couleurs quand la météo arrive', async ({ page, request }) => {
   const errors = collectErrors(page);
   await mockWeather(page);

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 17:51+0100\n"
+"POT-Creation-Date: 2026-12-31 18:41+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -324,7 +324,7 @@ msgstr "Trouvaille"
 #: static/js/chart_labels.mjs:732 static/js/gc_logs.js:59
 #: static/js/gc_logs.js:81 static/js/mapgl.js:975
 #: static/js/parcours_info_ui.mjs:130 static/js/parcours_labels.mjs:236
-#: static/js/parcours_play.mjs:1075 static/js/stats_panels.js:1547
+#: static/js/parcours_play.mjs:1081 static/js/stats_panels.js:1547
 #: static/js/stats_panels.js:1560 static/js/stats_panels.js:2435
 #: templates/menu_informations.html:89 templates/menu_informations.html:140
 #: templates/menu_names.html:64 templates/menu_names.html:327
@@ -5617,7 +5617,7 @@ msgid "${period} (au ${date})"
 msgstr "${period} (au ${date})"
 
 #: static/js/chart_labels.mjs:950 static/js/parcours_cards_ui.mjs:87
-#: static/js/parcours_play.mjs:1479 static/js/parcours_tbar.mjs:72
+#: static/js/parcours_play.mjs:1536 static/js/parcours_tbar.mjs:72
 #: static/js/parcours_tbar.mjs:159
 #, python-brace-format
 msgid "Jour ${n}"
@@ -8464,7 +8464,7 @@ msgstr ""
 "Retouches de ${n} trajets retirées : il n’existe plus de suite de trajets"
 " entre leurs étapes."
 
-#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1481
+#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1538
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr "${n} jours plus tard"
@@ -8473,7 +8473,7 @@ msgstr "${n} jours plus tard"
 msgid "Mon parcours"
 msgstr "Mon parcours"
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1500
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1557
 #: static/js/parcours_weather_ui.mjs:528
 #, python-brace-format
 msgid "${n} journées"
@@ -9056,12 +9056,12 @@ msgstr "Traces du GPS"
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "Le trésor caché du vieux moulin de la vallée"
 
-#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1166
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1172
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "par ${owner}"
 
-#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1075
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1081
 msgid "coords corrigées"
 msgstr "coords corrigées"
 
@@ -10649,11 +10649,16 @@ msgstr "Poser une base ici"
 msgid "Ajouter une géocache ici"
 msgstr "Ajouter une géocache ici"
 
-#: static/js/parcours_play.mjs:1509
+#: static/js/parcours_play.mjs:1399 static/js/stats_panels.js:1294
+#: templates/menu_stats.html:492
+msgid "Température"
+msgstr "Température"
+
+#: static/js/parcours_play.mjs:1566
 msgid "Le parcours"
 msgstr "Le parcours"
 
-#: static/js/parcours_play.mjs:1515 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1572 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr "Fin du parcours"
 
@@ -11277,20 +11282,20 @@ msgstr "Associer à un parking…"
 msgid "Exclure du parcours (Suppr)"
 msgstr "Exclure du parcours (Suppr)"
 
-#: static/js/parcours_style_ui.mjs:180
+#: static/js/parcours_style_ui.mjs:181
 msgid "Couleur du trait la nuit"
 msgstr "Couleur du trait la nuit"
 
-#: static/js/parcours_style_ui.mjs:181
+#: static/js/parcours_style_ui.mjs:182
 msgid "Couleur du trait la nuit et sans relevé"
 msgstr "Couleur du trait la nuit et sans relevé"
 
-#: static/js/parcours_style_ui.mjs:181 templates/menu_trail.html:105
+#: static/js/parcours_style_ui.mjs:182 templates/menu_trail.html:105
 #: templates/menu_trail_parcours.html:51 templates/menu_trail_parcours.html:59
 msgid "Couleur du trait"
 msgstr "Couleur du trait"
 
-#: static/js/parcours_style_ui.mjs:248
+#: static/js/parcours_style_ui.mjs:251
 #, python-brace-format
 msgid "Couleur de la journée ${n}"
 msgstr "Couleur de la journée ${n}"
@@ -14871,10 +14876,6 @@ msgstr "Distance par mode de déplacement"
 msgid "Profil d'altitude"
 msgstr "Profil d'altitude"
 
-#: static/js/stats_panels.js:1294 templates/menu_stats.html:492
-msgid "Température"
-msgstr "Température"
-
 #: static/js/stats_panels.js:1326
 msgid "Moins d'un an"
 msgstr "Moins d'un an"
@@ -14893,33 +14894,33 @@ msgstr "10 ans et plus"
 
 #: static/js/stats_panels.js:1356 templates/menu_data_parcours.html:82
 #: templates/menu_data_parcours.html:568 templates/menu_data_parcours.html:767
-#: templates/menu_trail_parcours.html:88 templates/menu_trail_parcours.html:89
+#: templates/menu_trail_parcours.html:93 templates/menu_trail_parcours.html:94
 msgid "À pied"
 msgstr "À pied"
 
 #: static/js/stats_panels.js:1357 templates/menu_data_parcours.html:86
 #: templates/menu_data_parcours.html:572 templates/menu_data_parcours.html:771
-#: templates/menu_trail_parcours.html:92 templates/menu_trail_parcours.html:93
+#: templates/menu_trail_parcours.html:97 templates/menu_trail_parcours.html:98
 msgid "À vélo"
 msgstr "À vélo"
 
-#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:96
-#: templates/menu_trail_parcours.html:97
+#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:101
+#: templates/menu_trail_parcours.html:102
 msgid "En voiture"
 msgstr "En voiture"
 
-#: static/js/stats_panels.js:1359 templates/menu_trail_parcours.html:100
-#: templates/menu_trail_parcours.html:101
+#: static/js/stats_panels.js:1359 templates/menu_trail_parcours.html:105
+#: templates/menu_trail_parcours.html:106
 msgid "En train"
 msgstr "En train"
 
-#: static/js/stats_panels.js:1360 templates/menu_trail_parcours.html:104
-#: templates/menu_trail_parcours.html:105
+#: static/js/stats_panels.js:1360 templates/menu_trail_parcours.html:109
+#: templates/menu_trail_parcours.html:110
 msgid "En ferry"
 msgstr "En ferry"
 
-#: static/js/stats_panels.js:1361 templates/menu_trail_parcours.html:108
-#: templates/menu_trail_parcours.html:109
+#: static/js/stats_panels.js:1361 templates/menu_trail_parcours.html:113
+#: templates/menu_trail_parcours.html:114
 msgid "En avion"
 msgstr "En avion"
 
@@ -22188,7 +22189,7 @@ msgstr "Moments de la journée (matin, midi…)"
 #: templates/menu_animation.html:263 templates/menu_data_parcours.html:334
 #: templates/menu_data_parcours.html:338 templates/menu_informations.html:244
 #: templates/menu_points.html:99 templates/menu_trail.html:135
-#: templates/menu_trail_parcours.html:129
+#: templates/menu_trail_parcours.html:134
 msgid "Aucune"
 msgstr "Aucune"
 
@@ -24846,7 +24847,7 @@ msgstr "Trouvailles de la cache"
 msgid "Météo à l'arrivée"
 msgstr "Météo à l'arrivée"
 
-#: templates/menu_info_parcours.html:146 templates/menu_trail_parcours.html:83
+#: templates/menu_info_parcours.html:146 templates/menu_trail_parcours.html:88
 msgid "La météo de ce parcours est désactivée : activez-la dans Données › Météo."
 msgstr "La météo de ce parcours est désactivée : activez-la dans Données › Météo."
 
@@ -25158,7 +25159,7 @@ msgstr "Bordure (px)"
 msgid "Style de bordure"
 msgstr "Style de bordure"
 
-#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:128
+#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:133
 msgid "Pleine"
 msgstr "Pleine"
 
@@ -25167,7 +25168,7 @@ msgid "Tirets"
 msgstr "Tirets"
 
 #: templates/menu_informations.html:247 templates/menu_trail.html:79
-#: templates/menu_trail_parcours.html:127
+#: templates/menu_trail_parcours.html:132
 msgid "Pointillés"
 msgstr "Pointillés"
 
@@ -26539,7 +26540,7 @@ msgstr "Étapes Lab"
 msgid "Bases"
 msgstr "Bases"
 
-#: templates/menu_points.html:399 templates/menu_trail_parcours.html:113
+#: templates/menu_points.html:399 templates/menu_trail_parcours.html:118
 msgid "Couleurs par défaut"
 msgstr "Couleurs par défaut"
 
@@ -28546,7 +28547,19 @@ msgstr "Par mode de transport"
 msgid "Selon la température"
 msgstr "Selon la température"
 
-#: templates/menu_trail_parcours.html:82
+#: templates/menu_trail_parcours.html:84
+msgid "Légende des températures pendant la lecture"
+msgstr "Légende des températures pendant la lecture"
+
+#: templates/menu_trail_parcours.html:86
+msgid ""
+"Affichée en bas à gauche de la vidéo : l’échelle et la température du "
+"moment y expliquent les couleurs du trait."
+msgstr ""
+"Affichée en bas à gauche de la vidéo : l’échelle et la température du "
+"moment y expliquent les couleurs du trait."
+
+#: templates/menu_trail_parcours.html:87
 msgid ""
 "La même échelle pour tous les parcours : le trait prend la couleur de "
 "l'air du moment."
@@ -28554,31 +28567,31 @@ msgstr ""
 "La même échelle pour tous les parcours : le trait prend la couleur de "
 "l'air du moment."
 
-#: templates/menu_trail_parcours.html:90
+#: templates/menu_trail_parcours.html:95
 msgid "Couleur du trait à pied"
 msgstr "Couleur du trait à pied"
 
-#: templates/menu_trail_parcours.html:94
+#: templates/menu_trail_parcours.html:99
 msgid "Couleur du trait à vélo"
 msgstr "Couleur du trait à vélo"
 
-#: templates/menu_trail_parcours.html:98
+#: templates/menu_trail_parcours.html:103
 msgid "Couleur du trait en voiture"
 msgstr "Couleur du trait en voiture"
 
-#: templates/menu_trail_parcours.html:102
+#: templates/menu_trail_parcours.html:107
 msgid "Couleur du trait en train"
 msgstr "Couleur du trait en train"
 
-#: templates/menu_trail_parcours.html:106
+#: templates/menu_trail_parcours.html:111
 msgid "Couleur du trait en ferry"
 msgstr "Couleur du trait en ferry"
 
-#: templates/menu_trail_parcours.html:110
+#: templates/menu_trail_parcours.html:115
 msgid "Couleur du trait en avion"
 msgstr "Couleur du trait en avion"
 
-#: templates/menu_trail_parcours.html:116
+#: templates/menu_trail_parcours.html:121
 msgid ""
 "Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo."
 " Le géocacheur en prend la couleur. Par journée : chaque journée, nuit "
@@ -28598,15 +28611,15 @@ msgstr ""
 "Le pointillé des trajets estimés se règle dans « Géocacheur et tracé », "
 "au-dessus."
 
-#: templates/menu_trail_parcours.html:122
+#: templates/menu_trail_parcours.html:127
 msgid "Ligne du plan"
 msgstr "Ligne du plan"
 
-#: templates/menu_trail_parcours.html:125
+#: templates/menu_trail_parcours.html:130
 msgid "Entre les étapes d'une journée"
 msgstr "Entre les étapes d'une journée"
 
-#: templates/menu_trail_parcours.html:131
+#: templates/menu_trail_parcours.html:136
 msgid ""
 "Plan affiché au repos : la ligne prend la couleur et l'épaisseur du "
 "trait, en plus transparent."

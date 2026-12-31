@@ -79,7 +79,9 @@ import {
 import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
 import { cardAnchorY, cardAppearance, cardLines, cardShowsPhotos } from './parcours_cards.mjs';
 import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
-import { badgeLayout, drawUmbrella, drawWeatherBadge } from './parcours_weather_draw.mjs';
+import {
+    badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
+} from './parcours_weather_draw.mjs';
 import { createPuffs, drawAir, drawGround, drawLight } from './parcours_ambience_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
@@ -500,13 +502,17 @@ export function createParcoursPlayDraw(deps) {
         // postale montrée, après le géocacheur, passe au-dessus. Le
         // cartouche fixe sous les cartons.
         const photoFrame = preparePhotoFrame(event);
-        // Placée avant les fiches, qui l'évitent ; peinte après elles.
+        // Placées avant les fiches, qui les évitent ; peintes après elles.
+        // La pastille météo passe la première : en cas de place rare, la
+        // légende des températures s'écarte d'elle, jamais l'inverse.
         prepareWeatherBadge(ctx, ratio);
+        prepareTemperatureLegend(ctx, ratio);
         drawPhotoCards(event, photoFrame, true);
         drawInfoNear(event, photoFrame ? photoFrame.cards.filter(isMiniatureCard).map(photoCardRect) : []);
         drawPhotoCards(event, photoFrame, false);
         drawInfoFixed(ctx, ratio);
         paintWeatherBadge(ctx);
+        paintTemperatureLegend(ctx);
         drawDayRecap(ctx, ratio);
         cardPhotosDrawn = [];
         drawOpenCard(ctx, ratio);
@@ -1316,7 +1322,10 @@ export function createParcoursPlayDraw(deps) {
             // en cours : les ordinaires s'effacent autour d'elles.
             entries.sort((a, b) => (b.force === true) - (a.force === true));
         }
-        const out = drawNearLabels(event, entries, info, soft, weatherBadge ? [weatherBadge.rect] : []);
+        const hard = [];
+        if (weatherBadge) hard.push(weatherBadge.rect);
+        if (temperatureLegend) hard.push(temperatureLegend.rect);
+        const out = drawNearLabels(event, entries, info, soft, hard);
         infoDrawn.near = out.near;
         infoDrawn.rects = out.rects;
         infoDrawn.hidden = out.hidden;
@@ -1324,7 +1333,8 @@ export function createParcoursPlayDraw(deps) {
 
     // Place du cartouche fixe pour une fiche donnée : agrandi de
     // INFO_FIXED_SCALE tant qu'il tient, à l'écart des cartouches HTML, des
-    // images, des panneaux Stats et de la pastille météo, borné dans l'image.
+    // images, des panneaux Stats, de la pastille météo et de la légende des
+    // températures, borné dans l'image.
     // Lecture et aperçu du sous-onglet partagent ce calcul.
     function fixedInfoPlacement(ctx, stop, info, ratio) {
         const margin = 24 * ratio;
@@ -1337,6 +1347,7 @@ export function createParcoursPlayDraw(deps) {
         if (!layout) return null;
         const avoid = fixedObstacles(ctx.canvas.width);
         if (weatherBadge) avoid.push(weatherBadge.rect);
+        if (temperatureLegend) avoid.push(temperatureLegend.rect);
         const pos = clearFixedPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height, { margin, avoid });
         return pos ? { layout, pos, scale } : null;
     }
@@ -1349,6 +1360,12 @@ export function createParcoursPlayDraw(deps) {
     // va et vient — l'inverse la ferait sauter. Effacée sous les cartons
     // d'ouverture et de fin, sur la vue d'ensemble.
     let weatherBadge = null;
+    // Légende du trait aux couleurs des températures, en bas à gauche. Elle
+    // suit la même transparence que la pastille sous les cartons d'ensemble.
+    let temperatureLegend = null;
+    // « Au moins un trajet a une température » : déduit une fois par météo /
+    // chronologie des températures déjà mémoïsées par parcours_weather_ui.
+    let temperatureLegendLegsMemo = { timeline: null, revision: -1, has: false };
 
     // Opacité du carton d'ouverture ou de fin, 0 hors d'eux : sur la vue
     // d'ensemble, le temps d'une étape ne veut rien dire.
@@ -1357,6 +1374,47 @@ export function createParcoursPlayDraw(deps) {
         if (!playback.day_cards) return 0;
         const timing = sceneTimingOptions(msPerDay);
         return Math.max(openCardAt(timeline, currentQ, timing)?.alpha || 0, endCardAt(timeline, currentQ, timing)?.alpha || 0);
+    }
+
+    function hasTemperatureLeg() {
+        const { timeline } = S();
+        const revision = deps.weather.revision();
+        if (temperatureLegendLegsMemo.timeline !== timeline || temperatureLegendLegsMemo.revision !== revision) {
+            temperatureLegendLegsMemo = {
+                timeline, revision,
+                has: (timeline?.legs || []).some((_, index) => Number.isFinite(deps.weather.legTemp(index))),
+            };
+        }
+        return temperatureLegendLegsMemo.has;
+    }
+
+    function prepareTemperatureLegend(ctx, ratio) {
+        temperatureLegend = null;
+        const style = paints.stopStyle();
+        if (style.trail_color_by !== 'temperature' || !style.temperature_legend || !hasTemperatureLeg()) return;
+        const card = overviewCardAlpha();
+        if (card >= 1) return;
+        const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
+        const temp = deps.weather.tempAt(S().currentQ);
+        const layout = temperatureLegendLayout(ctx, look, {
+            ratio, pageFamily: pageFontFamily(), title: t('Température'), temp,
+        });
+        if (!layout) return;
+        const avoid = fixedObstacles(ctx.canvas.width);
+        if (weatherBadge) avoid.push(weatherBadge.rect);
+        const pos = clearFixedPosition('bottom_left', layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
+            { margin: 24 * ratio, avoid });
+        if (!pos) return;
+        temperatureLegend = {
+            look, layout, alpha: 1 - card, temp, text: layout.tempText,
+            rect: { x: pos.x, y: pos.y, w: layout.w, h: layout.h },
+        };
+    }
+
+    function paintTemperatureLegend(ctx) {
+        if (!temperatureLegend) return;
+        const { layout, look, rect, temp, alpha } = temperatureLegend;
+        drawTemperatureLegend(ctx, layout, look, rect.x, rect.y, { temp, alpha });
     }
 
     // --- Ambiance météo (parcours_ambience.mjs) --------------------------------
@@ -2292,6 +2350,11 @@ export function createParcoursPlayDraw(deps) {
         lastWeatherBadge: () => (weatherBadge ? {
             sky: weatherBadge.badge.sky, night: weatherBadge.badge.night, temp: weatherBadge.badge.temp,
             alpha: weatherBadge.alpha, rect: Object.values(weatherBadge.rect).map(Math.round),
+        } : null),
+        // Légende des températures de la dernière image (relevé e2e).
+        lastTemperatureLegend: () => (temperatureLegend ? {
+            temp: temperatureLegend.temp, text: temperatureLegend.text, alpha: temperatureLegend.alpha,
+            rect: Object.values(temperatureLegend.rect).map(Math.round),
         } : null),
         dayCardText,
         openCardText,

@@ -8,7 +8,10 @@ import {
     weatherAt, wetSky, withFix,
 } from '../../static/js/parcours_weather.mjs';
 import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
-import { badgeLayout, drawUmbrella, drawWeatherBadge } from '../../static/js/parcours_weather_draw.mjs';
+import {
+    badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
+} from '../../static/js/parcours_weather_draw.mjs';
+import { TEMPERATURE_SCALE } from '../../static/js/parcours_style.mjs';
 import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 
 const DATE = '2024-08-14';
@@ -253,6 +256,76 @@ test('parapluie : sous la pluie, dehors ; fermé en voiture et la nuit', () => {
     const night = timeline.legs.find((l) => l.night);
     assert.equal(umbrellaAt(rain, timeline, (night.startQ + night.endQ) / 2, 1), 0);
     assert.equal(umbrellaAt(null, timeline, 3), 0);
+});
+
+test('légende des températures : échelle fixe, bornes, curseur écrêté', () => {
+    const arcs = [];
+    const texts = [];
+    const stops = [];
+    const alphaStack = [];
+    const ctx = {
+        globalAlpha: 1,
+        measureText: (text) => ({ width: text.length * 6 }),
+        createLinearGradient: () => ({ addColorStop: (at, color) => stops.push([at, color]) }),
+        save() { alphaStack.push(this.globalAlpha); },
+        restore() { const alpha = alphaStack.pop(); if (alpha !== undefined) this.globalAlpha = alpha; },
+        beginPath() {}, rect() {}, roundRect() {}, fill() {}, stroke() {},
+        arc: (x, y, radius) => arcs.push([x, y, radius]),
+        fillText: (text, x, y) => texts.push([text, x, y, ctx.textAlign]),
+    };
+    const look = { font: 'sans', textColor: '#212529', backgroundColor: '#ffffff', backgroundOpacity: 90, accent: '#0072c6' };
+    const layout = temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: 24 });
+    assert.equal(layout.title, 'Température');
+    assert.equal(layout.tempText, '24°');
+    assert.equal(layout.lowText, '−10°');
+    assert.equal(layout.highText, '35°');
+    assert.equal(layout.w, 140);
+    assert.equal(layout.h, 44);
+    assert.ok(layout.bar.w >= 120);
+    // La valeur réserve toujours la largeur de « −88° » : la carte ne respire
+    // ni quand le degré change, ni quand le relevé manque.
+    const widths = [null, 0, 9, 24, -12].map((temp) => temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp }).w);
+    assert.deepEqual(widths, new Array(widths.length).fill(layout.w));
+    const longTitle = 'Température vraiment longue';
+    const longWidths = [null, 24, -12].map((temp) => temperatureLegendLayout(ctx, look, { ratio: 1, title: longTitle, temp }).w);
+    assert.deepEqual(longWidths, new Array(longWidths.length).fill(longWidths[0]));
+    assert.ok(longWidths[0] > layout.w);
+    assert.equal(temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: -12 }).tempText, '−12°');
+    assert.equal(temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: null }).tempText, '');
+    assert.equal(layout.titleX, layout.bar.x);
+    assert.equal(layout.tempX, layout.bar.x + layout.bar.w);
+
+    drawTemperatureLegend(ctx, layout, look, 20, 30, { temp: 24, alpha: 0.5 });
+    assert.equal(ctx.globalAlpha, 1);
+    assert.equal(stops.length, TEMPERATURE_SCALE.length);
+    assert.deepEqual(stops[0], [0, TEMPERATURE_SCALE[0][1]]);
+    assert.deepEqual(stops.at(-1), [1, TEMPERATURE_SCALE.at(-1)[1]]);
+    assert.ok(texts.some(([text]) => text === 'Température'));
+    assert.ok(texts.some(([text]) => text === '−10°'));
+    assert.ok(texts.some(([text]) => text === '35°'));
+    // Ligne de titre : titre à gauche, valeur alignée à droite, positions
+    // indépendantes de la présence de la valeur.
+    const titleEntry = texts.find(([text]) => text === 'Température');
+    assert.deepEqual(titleEntry, ['Température', 20 + layout.titleX, 30 + layout.titleY, 'left']);
+    const valueEntry = texts.find(([text]) => text === '24°');
+    assert.deepEqual(valueEntry, ['24°', 20 + layout.tempX, 30 + layout.titleY, 'right']);
+    const expected = 20 + layout.bar.x + layout.bar.w * ((24 - layout.low) / (layout.high - layout.low));
+    assert.ok(Math.abs(arcs[0][0] - expected) < 1e-9, `${arcs[0][0]} != ${expected}`);
+    // Sans relevé : carte et barre, pas de curseur ni de valeur sur la ligne
+    // de titre. Hors échelle : écrêté aux bornes, exactement comme
+    // temperatureColor.
+    const valuesOnTitleLine = () => texts.filter(([text, x, y]) => (
+        y === 30 + layout.titleY && x === 20 + layout.tempX && text.endsWith('°')
+    )).length;
+    assert.equal(valuesOnTitleLine(), 1);
+    arcs.length = 0;
+    drawTemperatureLegend(ctx, layout, look, 20, 30, { temp: null });
+    assert.equal(arcs.length, 0);
+    assert.equal(valuesOnTitleLine(), 1);
+    drawTemperatureLegend(ctx, layout, look, 20, 30, { temp: -30 });
+    drawTemperatureLegend(ctx, layout, look, 20, 30, { temp: 50 });
+    assert.equal(arcs[0][0], 20 + layout.bar.x);
+    assert.equal(arcs[1][0], 20 + layout.bar.x + layout.bar.w);
 });
 
 test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {

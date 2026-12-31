@@ -224,6 +224,10 @@ test('trait : couleur choisie, celle de la journée ou celle du mode de transpor
 
 test('trait aux couleurs des températures : échelle fixe, couleur unique sans relevé', () => {
     const style = normalizeParcoursStyle({ trail_color_by: 'temperature' });
+    assert.equal(style.temperature_legend, true);
+    assert.equal(normalizeParcoursStyle({ temperature_legend: false }).temperature_legend, false);
+    assert.equal(normalizeParcoursStyle({ temperature_legend: 0 }).temperature_legend, true);
+    assert.equal(normalizeParcoursStyle({}, { temperature_legend: false }).temperature_legend, false);
     for (const [temp, hex] of TEMPERATURE_SCALE) assert.equal(trailColorFor(style, 3, temp), hex);
     assert.equal(trailColorFor(style, 3, -40), TEMPERATURE_SCALE[0][1]);
     assert.equal(trailColorFor(style, 3, 48), TEMPERATURE_SCALE.at(-1)[1]);

@@ -136,6 +136,7 @@
       "plan_line": "solid",
       "trail_color": "#8b3a2e",
       "trail_color_by": "single",
+      "temperature_legend": true,
       "mode_colors": {
         "walk": "#2f9e44",
         "bike": "#e8590c",

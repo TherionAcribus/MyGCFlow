@@ -426,6 +426,7 @@ Les fiches (`points.parcours_info`) restent au seul thème.
 | `plan_line` | `dashed`, `solid`, `none` | Style › Trajet (sous-onglet propre à la page) |
 | `trail_color`, `trail_width`, `trail_opacity` | #00b8d4, 1-12 px : 3, 10-100 % : 100 | idem |
 | `trail_color_by` | `single` (`trail_color`), `day` (trait, ligne du plan et géocacheur aux couleurs des journées), `mode` (aux couleurs des modes de transport : `mode_colors`), `temperature` (à la couleur de la température relevée, voir « Météo » ; `trail_color` la nuit et sans relevé) — remplace le booléen `trail_by_day` (2026-12-04), encore lu dans un thème qui n'a pas la clé (vrai → `day`) | idem |
+| `temperature_legend` | `true` : en `temperature`, légende de l'échelle et curseur de la température courante pendant la lecture | idem (montrée en `temperature`) |
 | `mode_colors` | `walk` #2f9e44, `bike` #e8590c, `car` #1971c2, `train` #c2255c, `ferry` #0c8599, `plane` #6741d9 | idem (montrées en `mode`) |
 | `play_current` | `true` : l'étape en cours entourée d'un anneau qui pulse | Style › Points, rubrique « Pendant la lecture » |
 | `play_past` | `normal`, `dim` (étapes quittées atténuées), `dim_days` (celles des journées précédentes) | idem — rendu « pastilles » |
@@ -946,6 +947,17 @@ et de fin. La ligne des cartons se décoche dans Style › Cartons (`day_weather
 de `points.parcours_cards`) ; sur un parcours d'une journée, elle est portée
 par le carton d'ouverture.
 
+Quand `trail_color_by` vaut `temperature`, la lecture ajoute en bas à gauche
+une **légende des températures** (`temperature_legend`, défaut `true`) :
+même carte arrondie que la pastille, titre « Température », dégradé horizontal
+de l'échelle fixe `TEMPERATURE_SCALE`, bornes −10° et 35° aux extrémités et
+curseur blanc à la température courante — écrêté aux bornes comme la couleur
+du trait, absent sans relevé au moment courant. Elle n'apparaît que si un
+trajet au moins a une température, s'efface proportionnellement sous les
+cartons d'ouverture et de fin, et contourne les mêmes cartouches ; la pastille
+météo a la priorité quand les deux visent le bas à gauche. Relevé :
+`weather.temperatureLegend` (`rect`, `temp`, `alpha`, null sans elle).
+
 `parcours_weather_ui.mjs` demande ce qui manque, par lots, à chaque
 changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer ».
 La météo arrive après le premier rendu de la liste :
@@ -1009,7 +1021,8 @@ disent : `[data-weather-off-hint]`) :
   arrondie du départ et de l'arrivée (`legTemperatures`), sur une échelle fixe
   de −10 à 35 °C (`TEMPERATURE_SCALE`) : une même couleur vaut la même
   température d'un parcours à l'autre. Vaut pour la ligne du plan, le trait de
-  la lecture, le géocacheur et la vue 3D ;
+  la lecture, le géocacheur et la vue 3D. La case `temperature_legend` ajoute
+  l'échelle et la température courante en bas à gauche de la lecture ;
 - **Stats** : courbe `temperature` (docs/panneaux-stats.md § Page Parcours).
 
 La météo arrive après le premier rendu et change avec une correction : tout ce

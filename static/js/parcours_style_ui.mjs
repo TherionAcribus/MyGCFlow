@@ -109,6 +109,7 @@ export function createParcoursStyleUI(deps) {
             play_current: el('parcoursStylePlayCurrent') ? el('parcoursStylePlayCurrent').checked : undefined,
             play_past: value('parcoursStylePlayPast'),
             play_preview: el('parcoursStylePlayPreview') ? el('parcoursStylePlayPreview').checked : undefined,
+            temperature_legend: el('parcoursStyleTemperatureLegend') ? el('parcoursStyleTemperatureLegend').checked : undefined,
             emphasis: readEmphasis(),
             size: value('parcoursStyleSize'),
             colors: Object.fromEntries(Object.entries(styleColorIds()).map(([kind, id]) => [kind, value(id)])),
@@ -160,6 +161,8 @@ export function createParcoursStyleUI(deps) {
             temperature.querySelector('.parcours-temperature-scale').style.background = `linear-gradient(to right, ${
                 TEMPERATURE_SCALE.map(([at, hex]) => `${hex} ${((at - low) / (high - low)) * 100}%`).join(', ')})`;
         }
+        const temperatureLegend = el('parcoursStyleTemperatureLegend');
+        if (temperatureLegend) temperatureLegend.checked = style.temperature_legend;
         const modeColors = el('parcoursStyleModeColors');
         if (modeColors) modeColors.hidden = style.trail_color_by !== 'mode';
         for (const input of modeColorInputs()) {
@@ -228,7 +231,7 @@ export function createParcoursStyleUI(deps) {
     function bind() {
         const commit = () => deps.commitStyle(readStyleUI());
         for (const id of ['parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailColorBy',
-            'parcoursStylePlayCurrent', 'parcoursStylePlayPast', 'parcoursStylePlayPreview',
+            'parcoursStylePlayCurrent', 'parcoursStylePlayPast', 'parcoursStylePlayPreview', 'parcoursStyleTemperatureLegend',
             'parcoursStyleSize', 'parcoursStylePlanLine',
             'parcoursStyleTrailColor', 'parcoursStyleTrailWidth', ...Object.values(styleColorIds())]) {
             el(id)?.addEventListener('change', commit);

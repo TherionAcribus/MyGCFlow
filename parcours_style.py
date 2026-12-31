@@ -12,9 +12,10 @@ Bloc du thème `points.parcours_style` :
   les cas ;
 - ligne du plan entre les étapes d'une journée : pointillés, pleine, aucune ;
 - trait de la lecture (et de la vidéo) : couleur unique, celle de chaque
-  journée ou celle de chaque mode de transport (`mode_colors` : à pied,
-  vélo, voiture, avion), épaisseur, opacité. Le géocacheur en prend la
-  couleur ;
+  journée, celle de chaque mode de transport (`mode_colors` : à pied,
+  vélo, voiture, avion) ou celle de la température relevée — avec légende
+  de l'échelle pendant la lecture (`temperature_legend`) — épaisseur,
+  opacité. Le géocacheur en prend la couleur ;
 - pendant la lecture (rendu « pastilles » pour les deux derniers) : étape
   en cours entourée d'un anneau qui pulse, étapes passées atténuées
   (toutes, ou celles des journées précédentes), aperçu pâle des étapes à
@@ -127,6 +128,7 @@ def parcours_style_defaults() -> dict:
         "plan_line": "dashed",
         "trail_color": "#00b8d4",
         "trail_color_by": "single",
+        "temperature_legend": True,
         "mode_colors": mode_colors_defaults(),
         "day_palette": list(DAY_PALETTE),
         "trail_width": 3,
@@ -255,6 +257,10 @@ def coerce_parcours_style(raw, current: dict | None = None) -> dict:
         "numbers": _choice(src.get("numbers"), NUMBERS, base["numbers"]),
         "color_by": _choice(src.get("color_by"), COLOR_BY, base["color_by"]),
         "trail_color_by": _trail_color_by(src) or _trail_color_by(cur) or defaults["trail_color_by"],
+        "temperature_legend": _bool(
+            src.get("temperature_legend"),
+            _bool(base["temperature_legend"], defaults["temperature_legend"]),
+        ),
         "plan_line": _choice(src.get("plan_line"), PLAN_LINES, base["plan_line"]),
         "trail_color": _color(src.get("trail_color"), base["trail_color"]),
         "day_palette": _palette(src.get("day_palette"), _palette(base["day_palette"], defaults["day_palette"])),

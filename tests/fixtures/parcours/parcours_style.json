@@ -97,6 +97,7 @@
     "play_preview": false,
     "render": "stops",
     "size": 11,
+    "temperature_legend": true,
     "trail_color": "#00b8d4",
     "trail_color_by": "single",
     "trail_opacity": 100,

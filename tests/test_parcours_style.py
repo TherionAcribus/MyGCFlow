@@ -65,6 +65,12 @@ class ParcoursStyleTests(unittest.TestCase):
         self.assertEqual(coerce({"trail_by_day": False}, {"trail_color_by": "mode"})["trail_color_by"], "single")
         self.assertEqual(coerce({"trail_color_by": "mode", "trail_by_day": True})["trail_color_by"], "mode")
         self.assertNotIn("trail_by_day", coerce({"trail_by_day": True}))
+        # Légende des températures : booléen strict, valeur courante reprise,
+        # surcharge éparse acceptée comme toute clé connue.
+        self.assertEqual(coerce({"temperature_legend": False})["temperature_legend"], False)
+        self.assertEqual(coerce({"temperature_legend": 0})["temperature_legend"], True)
+        self.assertEqual(coerce({}, {"temperature_legend": False})["temperature_legend"], False)
+        self.assertEqual(ps.clean_parcours_style_sparse({"temperature_legend": False}), {"temperature_legend": False})
         modes = coerce({"mode_colors": {"bike": "#ABCDEF", "car": "blue", "boat": "#000000"}})["mode_colors"]
         self.assertEqual(modes, {**ps.mode_colors_defaults(), "bike": "#abcdef"})
         self.assertEqual(coerce({}, {"mode_colors": {"walk": "#111111"}})["mode_colors"]["walk"], "#111111")

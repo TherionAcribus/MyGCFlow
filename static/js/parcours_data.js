@@ -2796,9 +2796,16 @@ export function getParcoursSnapshot() {
                 .map((key) => [key, visibleRouteLegState(key)])),
             modes: (timeline?.legs || []).filter((leg) => !leg.night).map((leg) => leg.mode),
         },
-        // Météo : réglages, demande, résumé de chaque journée et pastille de
-        // la dernière image de lecture.
-        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner(), scene: playDraw.lastAmbience(), umbrellaOpen: playDraw.lastUmbrella() },
+        // Météo : réglages, demande, résumé de chaque journée, pastille et
+        // légende des températures de la dernière image de lecture.
+        weather: {
+            ...weather.snapshot(),
+            badge: playDraw.lastWeatherBadge(),
+            temperatureLegend: playDraw.lastTemperatureLegend(),
+            corner: weather.corner(),
+            scene: playDraw.lastAmbience(),
+            umbrellaOpen: playDraw.lastUmbrella(),
+        },
         // Apparence des étapes et du trait (thème, points.parcours_style) et
         // ce que le plan en fait : numéro et couleur de chaque pastille (rendu
         // thème : de la pastille du numéro, `offset` = son décalage), style

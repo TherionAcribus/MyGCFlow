@@ -79,6 +79,11 @@
                 <div class="parcours-temperature-labels small text-muted">
                     <span>≤ −10°</span><span>≥ 35°</span>
                 </div>
+                <label class="form-check mt-2">
+                    <input type="checkbox" id="parcoursStyleTemperatureLegend" class="form-check-input" checked>
+                    <span class="form-check-label">{{ _("Légende des températures pendant la lecture") }}</span>
+                </label>
+                <small class="form-hint text-muted">{{ _("Affichée en bas à gauche de la vidéo : l’échelle et la température du moment y expliquent les couleurs du trait.") }}</small>
                 <small class="form-hint text-muted">{{ _("La même échelle pour tous les parcours : le trait prend la couleur de l'air du moment.") }}</small>
                 <small class="form-hint text-info" data-weather-off-hint hidden>{{ _("La météo de ce parcours est désactivée : activez-la dans Données › Météo.") }}</small>
             </div>
