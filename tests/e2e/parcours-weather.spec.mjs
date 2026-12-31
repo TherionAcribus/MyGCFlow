@@ -537,6 +537,116 @@ test('température : légende en lecture, réglage du parcours et priorité de l
     expect(errors).toEqual([]);
 });
 
+// Cellule simulée au ciel choisi : même forme que cellOf, toute la journée
+// au même temps (clair ou pluie), Europe/Paris l'été.
+function cellOfSky(date, sky) {
+  const start = Date.parse(`${date}T00:00:00+02:00`) / 1000;
+  const fill = (value) => new Array(24).fill(value);
+  const wet = sky === 'rain';
+  return {
+    timezone: 'Europe/Paris', offset: 7200, elevation: 450,
+    time: Array.from({ length: 24 }, (_, h) => start + h * 3600),
+    temp: fill(wet ? 12 : 24), code: fill(wet ? 61 : 0), precip: fill(wet ? 2 : 0), snow: fill(0),
+    cloud: fill(wet ? 100 : 5), wind: fill(0), windDir: fill(0), isDay: fill(1),
+    sunrise: start + 6 * 3600, sunset: start + 21.4 * 3600,
+  };
+}
+
+// Météo simulée cellule par cellule, comme le serveur les arrondit : pluie
+// sur les cellules de longitude 5.0 à 5.8 (le milieu du long trajet de la
+// spec ci-dessous), beau temps partout ailleurs — étapes comprises.
+async function mockWeatherByCell(page) {
+  const control = { requests: [] };
+  await page.route('**/api/parcours/*/weather', async (route) => {
+    const { points } = route.request().postDataJSON();
+    control.requests.push(points);
+    const keys = points.map((point) => `${point.lat.toFixed(1)},${point.lon.toFixed(1)}|${point.date}`);
+    const cells = {};
+    for (const key of keys) {
+      const cellLon = Number(key.split('|')[0].split(',')[1]);
+      cells[key] = cellOfSky(key.split('|')[1], cellLon >= 5.0 && cellLon <= 5.8 ? 'rain' : 'clear');
+    }
+    await route.fulfill({ json: {
+      success: true, keys, error: null, message: null, altitudes: points.map(() => 450), cells,
+    } });
+  });
+  return control;
+}
+
+test('long trajet : points intermédiaires demandés, pastille au ciel d’une cellule en chemin', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const control = await mockWeatherByCell(page);
+  // Une seule journée sans trouvaille de la fixture : deux étapes posées à
+  // la main, distantes de ~116 km à longitude constante — mode voiture.
+  const DAY = '2025-07-14';
+  const { parcours } = await (await request.post('/api/parcours',
+    { data: { name: 'Traversée', date_start: DAY, date_end: DAY } })).json();
+  // Géocaches ajoutées à la main : comptées comme des trouvailles — un
+  // parcours sans trouvaille ne se joue pas.
+  for (const [code, name, lon, time] of [
+    ['GCEST01', 'Départ est', 6.1, '09:00'],
+    ['GCOUEST', 'Arrivée ouest', 4.6, '15:00'],
+  ]) {
+    const created = await request.post(`/api/parcours/${parcours.id}/places`, {
+      data: { kind: 'cache', code, cacheType: 'Traditional Cache', name, lat: 45.9, lon, date: DAY, time },
+    });
+    expect(created.status()).toBe(201);
+  }
+  await request.patch(`/api/parcours/${parcours.id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  const state = await snapshot(page);
+  expect(state.stopCount).toBe(2);
+  expect(state.days).toHaveLength(1);
+
+  // (a) La demande porte plus de points que d'étapes : les échantillons du
+  // long trajet, à des positions intermédiaires entre les deux étapes.
+  await expect.poll(async () => control.requests.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const points = control.requests.flat();
+  expect(points.length).toBeGreaterThan(2);
+  const lons = points.map((point) => point.lon);
+  expect(Math.min(...lons)).toBeCloseTo(4.6, 3);
+  expect(Math.max(...lons)).toBeCloseTo(6.1, 3);
+  const intermediate = lons.filter((lon) => lon > 4.7 && lon < 6.0);
+  expect(intermediate.length).toBeGreaterThanOrEqual(3);
+  // Tous les points sont à la latitude du trajet, sur la même date.
+  expect(points.every((point) => Math.abs(point.lat - 45.9) < 0.01 && point.date === DAY)).toBe(true);
+
+  // (b) En cours de trajet, la pastille reflète la cellule d'un échantillon
+  // (pluie au milieu) alors que les deux étapes sont au sec.
+  const { stopQ } = state.timeline;
+  await seekTo(page, stopQ[0] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST)
+    .toMatchObject({ sky: 'clear', temp: 24 });
+  // Visée du milieu du trajet par dichotomie, guidée par la progression de
+  // la tête (l'étape de départ est à l'est, lon 6.1 ; l'arrivée à 4.6).
+  const head = await page.evaluate(async ([first, last]) => {
+    const app = await import('/static/js/index.js');
+    if (app.previewPlaybackState() === 'idle') await app.startPausedPreview();
+    let lo = first;
+    let hi = last;
+    let current = null;
+    for (let i = 0; i < 24; i++) {
+      const q = (lo + hi) / 2;
+      app.seekAnimationToDate(new Date(2000, 0, 1 + q));
+      current = window.getParcoursSnapshot().head;
+      if (current?.leg === 0 && Math.abs(current.progress - 0.5) < 0.02) break;
+      const effective = current?.leg === 0 ? current.progress : (current?.lon > 5.3 ? 0 : 1);
+      if (effective < 0.5) lo = q;
+      else hi = q;
+      if (hi - lo < 0.5) break;
+    }
+    return current;
+  }, [stopQ[0], stopQ[1]]);
+  expect(head?.leg).toBe(0);
+  expect(head.progress).toBeGreaterThan(0.35);
+  expect(head.progress).toBeLessThan(0.65);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST)
+    .toMatchObject({ sky: 'rain', temp: 12 });
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-trajet-pluie.png` });
+  await page.locator('#btnQuickStop').click();
+  expect(errors).toEqual([]);
+});
+
 test('température : le trait de la vue 3D prend ses couleurs quand la météo arrive', async ({ page, request }) => {
   const errors = collectErrors(page);
   await mockWeather(page);

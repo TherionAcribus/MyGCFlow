@@ -928,9 +928,25 @@ parcours** (`daySummary` : temps dominant, « pluie l'après-midi » quand il a
 plu sans dominer, cumul des précipitations dès 0,5 mm — chaque relevé horaire
 ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; piste de la
 pastille (`buildWeatherTrack` : un temps de moins d'une seconde à l'écran est
-absorbé par le précédent, la température glisse d'une étape à l'autre). Les
+absorbé par le précédent). Les
 corrections de l'utilisateur changent le ciel et la température, jamais le
 vent ni le cumul : elles décrivent ce qu'il a vu, pas les mesures du modèle.
+
+**Échantillonnage des longs trajets** (`legWeatherSamples`) : lue aux seules
+étapes, une averse traversée pendant trois heures de route n'apparaîtrait
+jamais. Les trajets au sol sont donc lus en chemin : un point tous les
+~20 km (`LEG_SAMPLE_KM`), huit au plus par trajet (`LEG_SAMPLE_MAX`),
+également répartis en distance et posés sur le chemin réel (itinéraire,
+trace) quand il existe. Vols exclus — la météo au sol le long de l'arc n'a
+pas de sens, on ne l'y a pas vécue — et trajets de nuit, inchangés. Pendant
+un trajet, le ciel est celui du point de passage le plus proche (étapes aux
+bouts, échantillons entre elles) et la température glisse de l'un au suivant,
+par morceaux ; la hauteur du soleil est calculée à la position exacte de la
+tête — sur un long trajet est-ouest, elle suit le voyageur. Les points sont
+demandés avec ceux des étapes (mêmes clés, mêmes lots) : arrondis aux mêmes
+cellules de 0,1° et servis par le cache partagé, un échantillon proche d'une
+étape ne coûte rien — le surcoût reste modéré. La couleur du trait, elle,
+reste la moyenne des deux bouts (`legTemperatures`) : une couleur par trajet.
 
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
 umbrella, fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;

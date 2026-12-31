@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures, localMinutes,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, LEG_SAMPLE_KM, LEG_SAMPLE_MAX,
+    legTemperatures, legWeatherSamples, localMinutes,
     normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
     weatherAt, wetSky, withFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
@@ -12,7 +13,8 @@ import {
     badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
 } from '../../static/js/parcours_weather_draw.mjs';
 import { TEMPERATURE_SCALE } from '../../static/js/parcours_style.mjs';
-import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
+import { sunPosition } from '../../static/js/parcours_ambience.mjs';
+import { buildParcoursTimeline, headAt } from '../../static/js/parcours_timeline.mjs';
 
 const DATE = '2024-08-14';
 // Réponse réelle du service en décembre : la journée d'août commence à 23:00
@@ -370,4 +372,184 @@ test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {
     ctx.globalAlpha = 1;
     drawWeatherBadge(ctx, badge(9), badgeLayout(ctx, badge(9), look), look, 0, 0);
     assert.equal(ctx.globalAlpha, 1);
+});
+
+// Une journée d'un seul long trajet en ligne droite : A (lon 6.0) → B
+// (lon 4.6), 100 km en voiture de 9:00 à 15:00.
+function longLegTimeline({ km = 100, mode = 'car', path = null, secondDay = false } = {}) {
+    const stop = (key, minutes, lon, lat = 45) => ({
+        key, kind: 'find', lat, lon, arrivalMin: minutes, visitMin: 10, confidence: 'anchored',
+    });
+    const day = {
+        date: '2024-08-14', excluded: [],
+        stops: [stop('A', 540, 6.0), stop('B', 900, 4.6)],
+        legs: [{ from: 'A', to: 'B', km, mode, minutes: 300 }],
+    };
+    const days = [day];
+    if (secondDay) days.push({ date: '2024-08-15', excluded: [], stops: [stop('C', 540, 2.0)] });
+    const options = path ? { legPaths: new Map([['A>B', path]]) } : {};
+    return buildParcoursTimeline({ days }, options);
+}
+
+// Ciel de la piste à un quantum (le dernier passage ouvert).
+function skyAt(track, q) {
+    let run = track.runs[0] || null;
+    for (const candidate of track.runs) if (candidate.fromQ <= q) run = candidate;
+    return run?.sky ?? null;
+}
+
+// Quanta passés dans le premier trajet, avec leur progression (0..1).
+function legProgress(timeline, legIndex = 0) {
+    const leg = timeline.legs[legIndex];
+    const rows = [];
+    for (let q = Math.ceil(leg.startQ); q <= leg.endQ; q++) {
+        const head = headAt(timeline, q);
+        if (head.leg === legIndex) rows.push([q, head.progress]);
+    }
+    return rows;
+}
+
+test('échantillons des trajets : nombre, répartition, date, mémoïsation', () => {
+    const timeline = longLegTimeline();
+    const [samples] = legWeatherSamples(timeline);
+    // 100 km / 20 km → 5 points, également répartis en distance (f = i/(n+1)).
+    assert.equal(Math.floor(100 / LEG_SAMPLE_KM), 5);
+    assert.equal(samples.length, 5);
+    assert.deepEqual(samples.map((s) => s.f), [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6]);
+    // En ligne droite : la longitude décroît linéairement de 6.0 à 4.6.
+    for (const s of samples) {
+        assert.ok(Math.abs(s.lon - (6.0 - 1.4 * s.f)) < 1e-9, `lon ${s.lon}`);
+        assert.ok(Math.abs(s.lat - 45) < 1e-9);
+        assert.equal(s.date, '2024-08-14');
+    }
+    // Plafond : 300 km en donneraient 15, borné à LEG_SAMPLE_MAX.
+    const far = longLegTimeline({ km: 300 });
+    const capped = legWeatherSamples(far)[0];
+    assert.equal(capped.length, LEG_SAMPLE_MAX);
+    assert.deepEqual([capped[0].f, capped.at(-1).f], [1 / (LEG_SAMPLE_MAX + 1), LEG_SAMPLE_MAX / (LEG_SAMPLE_MAX + 1)]);
+    // Mémoïsée par chronologie : même tableau, positions au bit près identiques.
+    assert.equal(legWeatherSamples(timeline), legWeatherSamples(timeline));
+});
+
+test('échantillons des trajets : le chemin réel est suivi quand il existe', () => {
+    // Chemin en L : le premier bras monte au nord, le second part à l'ouest.
+    const path = [[6.0, 45], [6.0, 45.5], [5.4, 45.5]];
+    const timeline = longLegTimeline({ path });
+    const samples = legWeatherSamples(timeline)[0];
+    assert.ok(samples.length > 0);
+    // Les points de la première moitié du chemin sont sur le bras vertical
+    // (lon 6.0), ceux de la seconde sur le bras horizontal (lat 45.5) —
+    // jamais sur la ligne droite A→B.
+    const first = samples[0];
+    const last = samples.at(-1);
+    assert.ok(Math.abs(first.lon - 6.0) < 1e-9 && first.lat > 45.01, `vertical ${first.lon},${first.lat}`);
+    assert.ok(Math.abs(last.lat - 45.5) < 1e-9 && last.lon < 5.99, `horizontal ${last.lon},${last.lat}`);
+    // La ligne droite donnerait des positions très différentes.
+    const straight = legWeatherSamples(longLegTimeline())[0];
+    assert.ok(Math.abs(first.lat - straight[0].lat) > 0.05);
+});
+
+test('échantillons des trajets : exclus la nuit, les vols, les trajets courts', () => {
+    // Trajet court : 19 km → 0 point, entrée null (pas de tableau vide).
+    assert.equal(legWeatherSamples(longLegTimeline({ km: 19 }))[0], null);
+    assert.equal(legWeatherSamples(longLegTimeline({ km: 20 }))[0].length, 1);
+    // Vol : la météo au sol le long de l'arc n'a pas de sens.
+    assert.equal(legWeatherSamples(longLegTimeline({ km: 300, mode: 'plane' }))[0], null);
+    // Deux journées : le trajet de jour est échantillonné, celui de nuit non.
+    const twoDays = longLegTimeline({ secondDay: true });
+    const samples = legWeatherSamples(twoDays);
+    assert.equal(samples.length, twoDays.legs.length);
+    const nightIndex = twoDays.legs.findIndex((leg) => leg.night);
+    assert.ok(nightIndex > 0);
+    assert.equal(samples[nightIndex], null);
+    assert.ok(samples[0].length > 0);
+});
+
+test('piste échantillonnée : le ciel change à la frontière du point le plus proche', () => {
+    const timeline = longLegTimeline();
+    // Pluie au milieu du trajet seulement (lon 4.9 à 5.6) : les deux étapes
+    // sont au sec — sans échantillons, cette averse n'apparaîtrait jamais.
+    const resolve = (s) => ({
+        sky: s.lon >= 4.9 && s.lon <= 5.6 ? 'rain' : 'clear',
+        temp: 20, night: false, utc: Date.parse('2024-08-14T10:00:00Z') / 1000,
+    });
+    const track = buildWeatherTrack(timeline, resolve, 1);
+    const rows = legProgress(timeline);
+    // Zone de pluie attendue : échantillons f = 2/6, 3/6, 4/6 (lon 5.53, 5.3,
+    // 5.07). Leur territoire va du milieu de la paire [1/6, 2/6] — progress
+    // 0.25 — au milieu de la paire [4/6, 5/6] — progress 0.75. Pas à mi-trajet.
+    const firstRain = rows.find(([q]) => skyAt(track, q) === 'rain');
+    const lastRain = rows.findLast(([q]) => skyAt(track, q) === 'rain');
+    assert.ok(firstRain, 'la pluie du milieu de trajet apparaît');
+    assert.ok(firstRain[1] > 0.15 && firstRain[1] < 0.35, `frontière à ${firstRain[1]}, pas à mi-trajet`);
+    assert.ok(lastRain[1] > 0.65 && lastRain[1] < 0.85, `sortie à ${lastRain[1]}`);
+    // À mi-trajet, il pleut — l'ancienne lecture aux étapes gardait le sec.
+    const middle = rows.find(([, p]) => p >= 0.45 && p <= 0.55);
+    assert.equal(skyAt(track, middle[0]), 'rain');
+    // Aux bouts du trajet, le ciel des étapes.
+    assert.equal(skyAt(track, rows[0][0]), 'clear');
+    assert.equal(skyAt(track, rows.at(-1)[0]), 'clear');
+});
+
+test('piste échantillonnée : la température glisse par morceaux', () => {
+    const timeline = longLegTimeline();
+    // 20° aux étapes, 2° aux échantillons : entre les deux, l'interpolation
+    // se fait morceau par morceau — pas d'une étape à l'autre en une fois.
+    const resolve = (s) => ({
+        sky: 'clear', temp: (s.lon === 6.0 || s.lon === 4.6) ? 20 : 2, night: false,
+    });
+    const track = buildWeatherTrack(timeline, resolve, 1);
+    const rows = legProgress(timeline);
+    // Au cœur du trajet (paire [2/6, 3/6], les deux échantillons à 2°) : 2°
+    // exactement — l'ancienne interpolation d'étape à étape aurait gardé 20°.
+    const heart = rows.filter(([, p]) => p >= 1 / 3 && p <= 0.5);
+    assert.ok(heart.length > 0);
+    for (const [q] of heart) assert.ok(Math.abs(track.temps[q] - 2) < 1e-9, `q${q} : ${track.temps[q]}`);
+    // En début de trajet, la température glisse de 20° vers 2° : strictement
+    // entre les deux, et décroissante.
+    const start = rows.filter(([, p]) => p > 0.01 && p < 1 / 6);
+    assert.ok(start.length > 0);
+    for (const [q] of start) {
+        assert.ok(track.temps[q] < 20 && track.temps[q] > 2, `q${q} : ${track.temps[q]}`);
+    }
+    const firstQ = start[0][0];
+    const lastQ = start.at(-1)[0];
+    assert.ok(track.temps[lastQ] < track.temps[firstQ]);
+});
+
+test('piste échantillonnée : repli quand une cellule manque', () => {
+    const timeline = longLegTimeline();
+    const rain = (lon) => (lon >= 4.9 && lon <= 5.6 ? 'rain' : 'clear');
+    // L'échantillon du milieu (lon 5.3) n'a pas de relevé : le ciel reste
+    // celui de l'autre point de la paire — pas de trou au milieu du trajet.
+    const holed = (s) => (Math.abs(s.lon - 5.3) < 0.01 ? null
+        : { sky: rain(s.lon), temp: 10, night: false });
+    const track = buildWeatherTrack(longLegTimeline(), holed, 1);
+    for (const [q, p] of legProgress(timeline)) {
+        if (p > 0.3 && p < 0.7) assert.equal(skyAt(track, q), 'rain', `q${q} à ${p}`);
+    }
+    // Sans relevé aux étapes, les échantillons portent le trajet à eux seuls.
+    const onlySamples = (s) => ((s.lon === 6.0 || s.lon === 4.6) ? null
+        : { sky: rain(s.lon), temp: 10, night: false });
+    const carried = buildWeatherTrack(timeline, onlySamples, 1);
+    const rows = legProgress(timeline);
+    const middle = rows.find(([, p]) => p >= 0.45 && p <= 0.55);
+    assert.equal(skyAt(carried, middle[0]), 'rain');
+});
+
+test('piste échantillonnée : le soleil suit la position exacte de la tête', () => {
+    const timeline = longLegTimeline();
+    const utc = Date.parse('2024-08-14T10:00:00Z') / 1000;
+    const resolve = () => ({ sky: 'clear', temp: 20, night: false, utc });
+    const track = buildWeatherTrack(timeline, resolve, 1);
+    const rows = legProgress(timeline);
+    const [q] = rows[Math.floor(rows.length / 2)];
+    const head = headAt(timeline, q);
+    const expected = sunPosition(utc, head.lat, head.lon).altitude;
+    // Exactement la hauteur calculée à la position de la tête…
+    assert.ok(Math.abs(track.sun[q].altitude - expected) < 1e-9, `${track.sun[q].altitude} != ${expected}`);
+    // … distincte de celle des étapes aux bouts sur ce trajet est-ouest.
+    const atA = sunPosition(utc, 45, 6.0).altitude;
+    const atB = sunPosition(utc, 45, 4.6).altitude;
+    assert.ok(Math.abs(expected - atA) > 0.05 && Math.abs(expected - atB) > 0.05);
 });

@@ -650,7 +650,7 @@ export function legPoints(timeline, legIndex, progress) {
 
 // Position à `progress` le long du trajet `legIndex` ([lon, lat]) : le
 // dernier point de legPoints, sans recopier le chemin.
-function pointOnLeg(timeline, legIndex, progress) {
+export function pointOnLeg(timeline, legIndex, progress) {
     const leg = timeline.legs[legIndex];
     const a = timeline.stops[leg.from];
     const b = timeline.stops[leg.to];

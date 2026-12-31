@@ -12,8 +12,8 @@ import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from 
 import { isDerivedStop } from './parcours_reconstruct.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures,
-    normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt, weatherAt, withFix,
-    zoneOffsetMinutes,
+    legWeatherSamples, normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
+    weatherAt, withFix, zoneOffsetMinutes,
 } from './parcours_weather.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -178,6 +178,18 @@ export function createParcoursWeather(deps) {
             if (!date || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) continue;
             const key = pointKey(stop, date);
             if (!known.has(key)) points.set(key, { key, lat: stop.lat, lon: stop.lon, date });
+        }
+        // Points de lecture le long des longs trajets (LEG_SAMPLE_KM de
+        // parcours_weather.mjs) : mêmes clés, même pipeline de lots — le
+        // serveur arrondit en cellules et déduplique son cache, un
+        // échantillon proche d'une étape ne coûte rien.
+        for (const samples of legWeatherSamples(timeline)) {
+            if (!samples) continue;
+            for (const sample of samples) {
+                if (!Number.isFinite(sample.lat) || !Number.isFinite(sample.lon)) continue;
+                const key = pointKey(sample, sample.date);
+                if (!known.has(key)) points.set(key, { key, lat: sample.lat, lon: sample.lon, date: sample.date });
+            }
         }
         return [...points.values()];
     }

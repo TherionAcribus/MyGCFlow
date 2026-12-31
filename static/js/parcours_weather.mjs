@@ -9,7 +9,7 @@
 // Module pur (aucun DOM) : testé par node --test.
 import { AMBIENCES, ambienceAt, sunPosition } from './parcours_ambience.mjs';
 import { CONFIDENCE_ANCHORED } from './parcours_reconstruct.mjs';
-import { headAt, legIndexAt, legTravelMode, reachedIndex, stateAt } from './parcours_timeline.mjs';
+import { headAt, isFlight, legIndexAt, legTravelMode, pointOnLeg, reachedIndex, stateAt } from './parcours_timeline.mjs';
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
 export const WET_SKIES = Object.freeze(['drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
@@ -302,6 +302,54 @@ export function dayTimeEstimated(timeline, dayIndex) {
     return stops.length > 0 && !stops.some((stop) => stop.confidence === CONFIDENCE_ANCHORED);
 }
 
+// Espacement nominal des points de lecture de la météo le long d'un trajet
+// (km) et plafond par trajet. Sans eux, le temps d'un trajet n'était lu
+// qu'aux étapes — une averse traversée pendant trois heures de route
+// n'apparaissait jamais.
+export const LEG_SAMPLE_KM = 20;
+export const LEG_SAMPLE_MAX = 8;
+
+// Points de lecture de la météo le long des trajets : tableau aligné sur
+// `timeline.legs` — pour chaque trajet concerné, [{ f, lat, lon, date }] à
+// fractions de distance également réparties (f = i/(n+1)), null sinon.
+// Exclus : les trajets de nuit (leur heure est celle du lendemain, lue à
+// l'étape d'arrivée), les vols (la météo au sol le long de l'arc n'a pas de
+// sens — on ne l'a pas vécue au sol), les trajets courts (n = 0) et ceux
+// dont un bout n'a pas de coordonnées valides. Les positions suivent le
+// chemin réel (itinéraire, trace) quand il existe — `pointOnLeg`. Mémoïsé
+// par chronologie : les positions sont ainsi au bit près les mêmes entre
+// la collecte (missingPoints de parcours_weather_ui.mjs) et la consommation
+// (buildWeatherTrack) — leurs clés de relevé se rejoignent — et le calcul
+// n'est pas refait à chaque demande.
+const legSamplesMemo = new WeakMap();
+export function legWeatherSamples(timeline) {
+    const legs = timeline?.legs;
+    if (!legs) return [];
+    const memoed = legSamplesMemo.get(timeline);
+    if (memoed) return memoed;
+    const stops = timeline.stops || [];
+    const memo = legs.map((leg, legIndex) => {
+        if (leg.night || isFlight(leg) || !Number.isFinite(leg.km)) return null;
+        const from = stops[leg.from];
+        const to = stops[leg.to];
+        if (!Number.isFinite(from?.lat) || !Number.isFinite(from?.lon)
+            || !Number.isFinite(to?.lat) || !Number.isFinite(to?.lon)) return null;
+        const date = timeline.days?.[to.day]?.date;
+        if (!date) return null;
+        const n = Math.min(LEG_SAMPLE_MAX, Math.floor(leg.km / LEG_SAMPLE_KM));
+        if (n < 1) return null;
+        const points = [];
+        for (let i = 1; i <= n; i++) {
+            const f = i / (n + 1);
+            const [lon, lat] = pointOnLeg(timeline, legIndex, f);
+            points.push({ f, lat, lon, date });
+        }
+        return points;
+    });
+    legSamplesMemo.set(timeline, memo);
+    return memo;
+}
+
 // Piste de la météo : { temps (par quantum, null sans relevé), sun (hauteur
 // du soleil par quantum : { altitude, east }, null sans relevé), runs :
 // [{ fromQ, sky, night, wind }] }. Un temps qui dure moins de `minQ` quanta à
@@ -315,6 +363,26 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
     const sun = new Array(quanta + 1).fill(null);
     const winds = new Array(quanta + 1).fill(null);
     if (!stops.length) return { temps, sun, runs };
+    // Points de passage météo de chaque trajet de jour, précalculés une fois
+    // pour toute la piste : les échantillons du trajet entre les deux
+    // extrémités. Celles-ci sont des COPIES des étapes (pas les bouts du
+    // chemin) : leurs clés de relevé restent celles des étapes, et resolve
+    // y retrouve tout ce qu'une étape porte. Sans échantillon (trajet court,
+    // vol, nuit), les points de passage se réduisent aux deux étapes : le
+    // ciel bascule alors à mi-chemin et la température glisse de l'une à
+    // l'autre, comme avant l'échantillonnage.
+    const samples = legWeatherSamples(timeline);
+    const waypointsByLeg = (timeline.legs || []).map((leg, i) => {
+        if (leg.night) return null;
+        const from = stops[leg.from];
+        const to = stops[leg.to];
+        if (!from || !to) return null;
+        return [
+            { ...from, f: 0 },
+            ...(samples[i] || []),
+            { ...to, f: 1 },
+        ];
+    });
     const sunOf = (w, stop) => {
         if (!w || !stop || !Number.isFinite(w.utc)) return null;
         const { altitude, azimuth } = sunPosition(w.utc, stop.lat, stop.lon);
@@ -327,12 +395,25 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
         const at = (stop) => (stop ? resolve(stop, state.date, state.minutes) : null);
         let w;
         if (leg && !leg.night) {
-            // En chemin : la température glisse d'une étape à l'autre.
-            const a = at(stops[leg.from]);
-            const b = at(stops[leg.to]);
-            w = (head.progress < 0.5 ? a : b) || a || b;
-            if (Number.isFinite(a?.temp) && Number.isFinite(b?.temp)) {
-                w = { ...w, temp: a.temp + (b.temp - a.temp) * head.progress };
+            // En chemin : le ciel est celui du point de passage le plus
+            // proche, la température glisse de l'un au suivant.
+            const waypoints = waypointsByLeg[head.leg];
+            if (!waypoints) {
+                w = null;
+            } else {
+                let i = 0;
+                while (i + 1 < waypoints.length && waypoints[i + 1].f < head.progress) i++;
+                if (i + 1 >= waypoints.length) i = waypoints.length - 2;
+                const wa = waypoints[i];
+                const wb = waypoints[i + 1];
+                const span = wb.f - wa.f;
+                const rel = span > 0 ? Math.min(1, Math.max(0, (head.progress - wa.f) / span)) : 0;
+                const a = at(wa);
+                const b = at(wb);
+                w = (rel < 0.5 ? a : b) || a || b;
+                if (Number.isFinite(a?.temp) && Number.isFinite(b?.temp)) {
+                    w = { ...w, temp: a.temp + (b.temp - a.temp) * rel };
+                }
             }
         } else {
             w = at(stops[leg ? leg.to : Math.max(0, state.reached)]);
@@ -348,7 +429,10 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
                 ? { altitude: from.altitude + (to.altitude - from.altitude) * head.progress, east: head.progress > 0.5 ? to.east : from.east }
                 : to || from;
         } else {
-            sun[q] = sunOf(w, stops[leg ? (head.progress < 0.5 ? leg.from : leg.to) : Math.max(0, state.reached)]) || sun[q - 1] || null;
+            // Le soleil se calcule à la position exacte de la tête : sur un
+            // long trajet est-ouest, il suit le voyageur (à une étape, la
+            // tête est l'étape — même résultat qu'avant).
+            sun[q] = sunOf(w, head) || sun[q - 1] || null;
         }
         const sky = w?.sky ?? null;
         // Jour et nuit ne se distinguent que par le soleil ou la lune.
