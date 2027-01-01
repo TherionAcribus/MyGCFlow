@@ -97,7 +97,7 @@ export function lifecycleEngine() {
 }
 
 // Vue 3D de la page principale (globe3d.js), qui n'a pas de moteur : elle
-// fournit les seuls crochets liés à la carte affichée — playbackRate,
+// fournit les seuls crochets liés à la carte affichée — beforePlay, playbackRate,
 // captureReady, forcesImageCapture, attributionText.
 let mapView = null;
 

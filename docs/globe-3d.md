@@ -19,6 +19,7 @@ second chemin à tenir à jour. Seule la projection est remplacée.
 | `static/js/globe_camera.mjs` | Caméra (pur) : valeurs d'usine, styles de survol, redressement de loin (`pitchAt`), rotation (`stepHeading`) |
 | `static/js/globe3d_settings.js`, `templates/_globe_camera.html` | Commandes de la caméra et de l'ambiance, mêmes ids que le Parcours |
 | `static/js/look_drag.mjs`, `static/js/quick_targets.mjs` | Regard libre et menu d'accès rapide (partagés avec `parcours_3d.js`) |
+| `static/js/prepare_window.mjs` | Fenêtre de préparation de la carte (partagée avec `parcours_3d.js`) |
 | `static/js/ol_aside.mjs` | Couches et gestes d'OpenLayers mis de côté (partagé avec `parcours_3d.js`) |
 | `lifecycle_engine.mjs` › `registerMapView`, `mapHooks` | Attente des tuiles, mode image par image, attribution : mêmes crochets que le Parcours |
 
@@ -63,6 +64,27 @@ orientation, douceur, ombrage du relief, étoiles et atmosphère.
 - **Ombrage du relief, pas de relief en volume** : les points d'OpenLayers n'ont
   pas d'altitude, ils seraient décalés sur des montagnes soulevées.
 
+## Préparation avant l'aperçu
+
+Comme au Parcours : le mouvement de caméra est rejoué à vide, la carte chargée vue
+par vue, puis l'aperçu démarre (crochet `beforePlay`). L'export n'en a pas besoin.
+
+- **Le plan est celui de l'aperçu** : `planPreviewCamera` (mapgl.js) construit la
+  piste comme le lancement et rend l'état intact. Écart mesuré avec la caméra
+  réelle : 0 pixel. Le suivi « tête du trait » est approché par les trajets d'une
+  zone à l'autre.
+- **Le globe bouge seul**, points masqués. La vue de la page ne change pas :
+  annuler n'a rien à restituer.
+- **Rien à préparer** sans suivi de caméra, ou sur la carte vectorielle sans
+  ombrage : l'aperçu part aussitôt.
+- **Trois modes**, ceux du Parcours, « Démarrage rapide » (20 s) par défaut. Au plus
+  200 vues (`PREPARE_MAX_POSES`) : suivre de près 19 644 trouvailles en demanderait
+  plus de 3 000, soit des dizaines de minutes et un téléchargement de masse.
+- Faite une fois pour les mêmes vues, le même fond et la même taille.
+
+Mesure, réseau bridé (120 ms, 12 Mbit/s), cache vide, zoom 9, 20 s de lecture :
+zones vides sur 41 % des relevés sans préparation, 8 % avec (15 s d'attente).
+
 ## Mesures (1ᵉʳ janvier 2027)
 
 Base réelle, 19 644 points, RTX 5070 Ti, 1500 × 850 : aperçu à 60 images/s (95 %
@@ -73,7 +95,6 @@ des images en 16,8 ms). **Aucun PC à carte graphique intégrée n'a été mesur
 - Étiquettes de valeurs des zones : pas dessinées en 3D.
 - Réglages du Parcours 3D sans équivalent ici : zoom de base et éloignement (le
   suivi de caméra s'en charge), relief en volume, éclairage selon l'heure.
-- Pas de préparation de la carte avant l'aperçu : il ralentit sur une zone vide.
 
 Un premier prototype, en page autonome (`/proto/globe`), groupait les jours en
 séjours pour donner plus de temps aux voyages : voir le commit `397feec9`.

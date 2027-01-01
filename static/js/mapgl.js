@@ -2274,6 +2274,49 @@ export function estimateCameraTrackHold(dayMs, { budgetMs } = {}) {
     return { dayMs: step, holdTotalMs: track.holdTotalMs, holdCount: track.holdCount };
 }
 
+// Mouvement de caméra de l'aperçu à venir, pour préparer la carte du globe
+// (globe3d.js) : `at(ms)` donne la vue { center, resolution } à cet instant,
+// `endMs` la fin du dernier trajet. null si la vue ne bougera pas. Ne change ni la
+// vue ni l'état de la lecture. Suivi « tête du trait » : approché par les trajets
+// d'une zone à l'autre — le trait les relie dans le même ordre.
+export function planPreviewCamera() {
+    if (animationInProgress || isRecording || isMediaRecording) return null;
+    if (!pkg.options.animation?.cameraFollow || isLifecyclePage()) return null;
+    let track = null;
+    let back = null;
+    try {
+        prepareCameraPacing({ forRecording: false });
+        track = cameraTrack;
+        back = cameraReturnPlan;
+    } finally {
+        cameraPacing = null;
+        cameraTrack = null;
+        cameraReturnPlan = null;
+    }
+    const simulation = simulateCurrentCameraJourneys({ forRecording: false });
+    if (!simulation) return null;
+    track ||= buildCameraTrack(simulation.journeysByDay, {
+        dayMs: Number(pkg.options.animation.timePerDay) || 0,
+        leadMs: Number(simulation.journeysByDay[0]?.totalDurationMs) || 0,
+        holdLate: true,
+    });
+    const view = map.getView();
+    const home = { center: view.getCenter(), zoom: view.getZoom() };
+    const last = track.events[track.events.length - 1];
+    const travelEnd = last ? last.startMs + last.durationMs : 0;
+    const journey = back && simulation.returnJourney;
+    const backAt = Math.max(travelEnd, track.totalMs + (back?.delayMs || 0));
+    if (!last && !journey) return null;
+    return {
+        endMs: journey ? backAt + journey.totalDurationMs : travelEnd,
+        at(ms) {
+            const pose = (journey && ms >= backAt && sampleCameraJourney(journey, ms - backAt))
+                || cameraTrackStateAt(track, ms) || home;
+            return { center: canonicalCameraCenter(pose.center), resolution: view.getResolutionForZoom(pose.zoom) };
+        },
+    };
+}
+
 // À appeler au lancement d'une lecture ou d'un enregistrement, la vue étant
 // celle du départ. Simule les trajets et, si la durée est imposée, partage
 // cette durée entre dates et trajets : la vidéo finit alors à l'heure au lieu

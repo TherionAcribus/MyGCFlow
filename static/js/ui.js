@@ -7124,14 +7124,13 @@ function showPauseStopButtons(){
 }
 
 // Bouton Prévisualiser : la page peut préparer la carte avant la lecture
-// (crochet `beforePlay` du moteur — vue 3D du Parcours : tuiles chargées pose
-// par pose). Les lancements internes (saut depuis le repos, Espace sur la
+// (crochet `beforePlay` — vues 3D : tuiles chargées pose par pose). Les lancements internes (saut depuis le repos, Espace sur la
 // barre) restent immédiats : ils attendent un état « playing » synchrone.
 let preparingPreview = false;
 async function clickStartAnimationPrepared() {
     if (preparingPreview || !hasAnimationData()) return;
     let preparation = null;
-    try { preparation = isLifecyclePage() ? lifecycleEngine()?.beforePlay?.() : null; } catch (e) { console.warn('beforePlay error:', e); }
+    try { preparation = mapHooks()?.beforePlay?.(); } catch (e) { console.warn('beforePlay error:', e); }
     if (preparation && typeof preparation.then === 'function') {
         preparingPreview = true;
         let outcome = null;

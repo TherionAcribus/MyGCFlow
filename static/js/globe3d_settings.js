@@ -1,5 +1,5 @@
 // Réglages du globe de « Mes Géocaches » : mêmes blocs, mêmes ids et même place
-// que ceux de la vue 3D du Parcours (Animation › Caméra, Style › Cartes), pour
+// que ceux de la vue 3D du Parcours (Animation, Style › Cartes), pour
 // les seuls réglages qui ont un effet ici. Préférence globale `globe3d`.
 
 import { showBsTab } from './ui_bootstrap.js';
@@ -13,10 +13,10 @@ const el = (id) => document.getElementById(id);
 
 const CONTROLS = Object.freeze({
     pitch: 'p3dPitch', orientation: 'p3dOrientation', smoothness: 'p3dSmoothness',
-    hillshade: 'p3dHillshade', sky: 'p3dSky',
+    hillshade: 'p3dHillshade', sky: 'p3dSky', prepare: 'p3dPrepare', hold_tiles: 'p3dHoldTiles',
 });
 // Blocs affichés en vue 3D seulement.
-const BLOCKS_3D = ['parcours3dSettings', 'parcours3dMapSettings', 'parcours3dQuick'];
+const BLOCKS_3D = ['parcours3dSettings', 'parcours3dPreviewSettings', 'parcours3dMapSettings', 'parcours3dQuick'];
 
 const save = makeDebouncedSettingsSaver(500);
 // Seule vérité du module : window.userSettings est remplacé à chaque réponse du

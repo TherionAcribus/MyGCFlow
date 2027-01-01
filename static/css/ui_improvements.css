@@ -6838,4 +6838,6 @@ body.parcours-photo-dragging .parcours-photo-section.is-empty {
 .parcours-3d-prepare button { pointer-events: auto; padding: 1px 8px; }
 .ol-viewport.is-survol3d > .ol-layers { pointer-events: none; }
 .ol-viewport.is-survol3d .ol-attribution { display: none; }
+/* Globe de « Mes Géocaches » : pendant la préparation, il bouge seul. */
+.ol-viewport.is-globe-preparing > .ol-layers { visibility: hidden; }
 #parcours3dSettings[hidden] { display: none !important; }

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:55+0100\n"
+"POT-Creation-Date: 2027-01-01 21:30+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -235,7 +235,7 @@ msgstr "Video processing"
 msgid "Traitement ffmpeg"
 msgstr "ffmpeg processing"
 
-#: capture.py:1364 static/js/mapgl.js:4814 templates/guide.html:376
+#: capture.py:1364 static/js/mapgl.js:4857 templates/guide.html:376
 #: templates/modal_video_ready.html:9
 msgid "Vidéo prête"
 msgstr "Video ready"
@@ -653,11 +653,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3297
-#: static/js/ui.js:10471 templates/menu_data_parcours.html:648
+#: static/js/ui.js:10470 templates/menu_data_parcours.html:648
 msgid "Type"
 msgstr "Type"
 
-#: poses_dataset.py:629 static/js/ui.js:10470
+#: poses_dataset.py:629 static/js/ui.js:10469
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
 #: templates/menu_cards_parcours.html:220
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -745,24 +745,24 @@ msgstr "Beta find"
 msgid "Premier log"
 msgstr "First log"
 
-#: poses_dataset.py:660 static/js/evolution_data.js:737 static/js/mapgl.js:3322
+#: poses_dataset.py:660 static/js/evolution_data.js:737 static/js/mapgl.js:3365
 #: static/js/poses_data.js:924 templates/menu_data_poses.html:84
 msgid "Active"
 msgstr "Active"
 
-#: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3322
+#: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3365
 #: static/js/parcours_weather_ui.mjs:874 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr "Disabled"
 
 #: poses_dataset.py:662 static/js/chart_labels.mjs:770
-#: static/js/chart_labels.mjs:818 static/js/mapgl.js:3322
+#: static/js/chart_labels.mjs:818 static/js/mapgl.js:3365
 #: static/js/poses_data.js:926 templates/menu_data_poses.html:86
 msgid "Archivée"
 msgstr "Archived"
 
-#: settings_manager.py:166 settings_manager.py:1432 static/js/profiles.js:2292
+#: settings_manager.py:166 settings_manager.py:1436 static/js/profiles.js:2292
 msgid "Ma carte de géocaching"
 msgstr "My Geocaching Map"
 
@@ -775,7 +775,7 @@ msgstr ""
 "The theme file '%(name)s' is unreadable and no valid backup copy could be"
 " restored"
 
-#: settings_manager.py:2834
+#: settings_manager.py:2838
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -784,45 +784,45 @@ msgstr ""
 "The name '%(name)s' contains no usable character (at least one letter or "
 "digit is required)"
 
-#: blueprints/profiles.py:377 settings_manager.py:2881 settings_manager.py:2950
-#: settings_manager.py:3011
+#: blueprints/profiles.py:377 settings_manager.py:2885 settings_manager.py:2954
+#: settings_manager.py:3015
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Theme '%(name)s' not found"
 
-#: settings_manager.py:2891
+#: settings_manager.py:2895
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "No theme found with UUID: %(uid)s"
 
-#: settings_manager.py:2930 settings_manager.py:2955
+#: settings_manager.py:2934 settings_manager.py:2959
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "A theme named '%(name)s' already exists"
 
-#: settings_manager.py:2967
+#: settings_manager.py:2971
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Source theme '%(name)s' not found"
 
-#: settings_manager.py:2983
+#: settings_manager.py:2987
 msgid "Mode de thème inconnu"
 msgstr "Unknown theme mode"
 
-#: settings_manager.py:2986
+#: settings_manager.py:2990
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Theme '%(name)s' already belongs to this mode"
 
-#: settings_manager.py:3104
+#: settings_manager.py:3108
 msgid "Payload invalide"
 msgstr "Invalid payload"
 
-#: settings_manager.py:3107
+#: settings_manager.py:3111
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Invalid theme file (missing marker)"
 
-#: settings_manager.py:3111
+#: settings_manager.py:3115
 msgid "Section 'profile' manquante"
 msgstr "Missing 'profile' section"
 
@@ -934,8 +934,8 @@ msgid "Confirmer"
 msgstr "Confirm"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1362 static/js/parcours_photos_panel.mjs:1562
-#: static/js/parcours_plan.mjs:962 static/js/stats_page_card_actions.js:45
+#: static/js/parcours_photos_panel.mjs:1562 static/js/parcours_plan.mjs:962
+#: static/js/prepare_window.mjs:53 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
 #: static/js/stats_page_links.js:328 static/js/stats_page_video.js:61
@@ -1556,7 +1556,7 @@ msgstr "A video export is in progress: try again once the video is finished."
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr "A sequence has from 2 to %(max)d tracks."
 
-#: blueprints/media.py:299 static/js/ui.js:10904
+#: blueprints/media.py:299 static/js/ui.js:10903
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr "One of the tracks cannot be found on the server."
 
@@ -1982,13 +1982,13 @@ msgid ""
 "endommagé)."
 msgstr "This music cannot be played (unsupported format or damaged file)."
 
-#: static/js/background_audio.js:121 static/js/mapgl.js:4815
+#: static/js/background_audio.js:121 static/js/mapgl.js:4858
 #: static/js/stats_page_video.js:810 static/js/ui.js:1132 static/js/ui.js:1189
-#: static/js/ui.js:2288 static/js/ui.js:10531 static/js/ui.js:10584
-#: static/js/ui.js:10767 static/js/ui.js:10864 static/js/ui.js:10918
-#: static/js/ui.js:10942 static/js/ui.js:10996 static/js/ui.js:11004
-#: static/js/ui.js:11012 static/js/ui.js:11153 templates/guide.html:322
-#: templates/menu_animation.html:27 templates/menu_animation.html:532
+#: static/js/ui.js:2288 static/js/ui.js:10530 static/js/ui.js:10583
+#: static/js/ui.js:10766 static/js/ui.js:10863 static/js/ui.js:10917
+#: static/js/ui.js:10941 static/js/ui.js:10995 static/js/ui.js:11003
+#: static/js/ui.js:11011 static/js/ui.js:11152 templates/guide.html:322
+#: templates/menu_animation.html:27 templates/menu_animation.html:536
 #: templates/stats_page.html:982
 msgid "Musique"
 msgstr "Music"
@@ -2042,7 +2042,7 @@ msgstr ""
 "IGN map unavailable: ${count} displayed cache(s) outside France. Filter "
 "the caches to France (overseas included) to use it."
 
-#: static/js/bdd.js:180 static/js/mapgl.js:5816
+#: static/js/bdd.js:180 static/js/mapgl.js:5859
 msgid "Terminé"
 msgstr "Done"
 
@@ -5969,8 +5969,8 @@ msgid "Arrêtez l'animation avant de changer de base."
 msgstr "Stop the animation before switching datasets."
 
 #: static/js/evolution_data.js:261 static/js/evolution_data.js:1390
-#: static/js/mapgl.js:4251 static/js/mapgl.js:4293 static/js/mapgl.js:4300
-#: static/js/mapgl.js:5223 static/js/notifications.js:425
+#: static/js/mapgl.js:4294 static/js/mapgl.js:4336 static/js/mapgl.js:4343
+#: static/js/mapgl.js:5266 static/js/notifications.js:425
 msgid "Attention"
 msgstr "Warning"
 
@@ -6310,7 +6310,7 @@ msgstr "${n} months"
 #: static/js/evolution_data.js:1495 static/js/parcours_data.js:1245
 #: static/js/parcours_list.mjs:108 static/js/parcours_list.mjs:565
 #: static/js/parcours_stops_panel.mjs:583 static/js/stats_panels.js:1844
-#: static/js/ui.js:7765
+#: static/js/ui.js:7764
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
@@ -6778,12 +6778,12 @@ msgstr ""
 "Drag this button into your browser's bookmark bar, then click it from a "
 "geocaching.com page."
 
-#: static/js/globe3d.js:112 static/js/globe3d.js:428
-#: static/js/parcours_3d.js:1235
+#: static/js/globe3d.js:118 static/js/globe3d.js:441
+#: static/js/parcours_3d.js:1236
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Terrain: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/globe3d.js:414 static/js/parcours_3d.js:1168
+#: static/js/globe3d.js:427 static/js/parcours_3d.js:1169
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -6793,18 +6793,18 @@ msgstr ""
 "empty areas. Check the connection or choose another basemap, then restart"
 " the export."
 
-#: static/js/globe3d.js:469
+#: static/js/globe3d.js:545
 msgid "la carte ne répond pas"
 msgstr "the map is not responding"
 
-#: static/js/globe3d.js:572 static/js/parcours_3d.js:1727
+#: static/js/globe3d.js:651 static/js/parcours_3d.js:1578
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "The 3D view could not start: ${message}"
 
-#: static/js/globe3d.js:572 static/js/parcours_3d.js:1182
-#: static/js/parcours_3d.js:1618 static/js/parcours_3d.js:2410
-#: static/js/parcours_3d.js:2509 static/js/ui.js:7837
+#: static/js/globe3d.js:651 static/js/parcours_3d.js:1183
+#: static/js/parcours_3d.js:1469 static/js/parcours_3d.js:2261
+#: static/js/parcours_3d.js:2360 static/js/ui.js:7836
 #: templates/menu_style.html:403
 msgid "Vue 3D"
 msgstr "3D view"
@@ -7770,181 +7770,181 @@ msgstr "${found}/${total} stages found"
 msgid "Position approximative (centre de l’Adventure)"
 msgstr "Approximate position (Adventure center)"
 
-#: static/js/mapgl.js:3317 static/js/poses_data.js:963
+#: static/js/mapgl.js:3360 static/js/poses_data.js:963
 #, python-brace-format
 msgid "Publiée le ${date}"
 msgstr "Published on ${date}"
 
-#: static/js/mapgl.js:3318 static/js/poses_data.js:964
+#: static/js/mapgl.js:3361 static/js/poses_data.js:964
 #, python-brace-format
 msgid "Posée le ${date}"
 msgstr "Placed on ${date}"
 
-#: static/js/mapgl.js:3319 static/js/poses_data.js:965
+#: static/js/mapgl.js:3362 static/js/poses_data.js:965
 #, python-brace-format
 msgid "Trouvée avant sa publication le ${date}"
 msgstr "Found before its publication on ${date}"
 
-#: static/js/mapgl.js:3320 static/js/poses_data.js:966
+#: static/js/mapgl.js:3363 static/js/poses_data.js:966
 #, python-brace-format
 msgid "Premier log le ${date}"
 msgstr "First log on ${date}"
 
-#: static/js/mapgl.js:3333
+#: static/js/mapgl.js:3376
 #, python-brace-format
 msgid "Dernière maintenance le ${date}"
 msgstr "Last maintenance on ${date}"
 
-#: static/js/mapgl.js:3334
+#: static/js/mapgl.js:3377
 msgid "Aucune maintenance enregistrée"
 msgstr "No maintenance recorded"
 
-#: static/js/mapgl.js:3340
+#: static/js/mapgl.js:3383
 msgid "Ma cache"
 msgstr "My cache"
 
-#: static/js/mapgl.js:3353 static/js/poses_data.js:1029
+#: static/js/mapgl.js:3396 static/js/poses_data.js:1029
 msgid "Statistiques de cette cache"
 msgstr "Statistics for this cache"
 
-#: static/js/mapgl.js:3861
+#: static/js/mapgl.js:3904
 msgid "Aucune vidéo n'a été créée."
 msgstr "No video was created."
 
-#: static/js/mapgl.js:3861
+#: static/js/mapgl.js:3904
 msgid "Arrêt de l'enregistrement"
 msgstr "Recording stopped"
 
-#: static/js/mapgl.js:4236
+#: static/js/mapgl.js:4279
 msgid "Capture rapide non supportée, bascule en mode image par image."
 msgstr "Fast capture not supported, switching to frame-by-frame mode."
 
-#: static/js/mapgl.js:4236 static/js/mapgl.js:5515
+#: static/js/mapgl.js:4279 static/js/mapgl.js:5558
 msgid "Compatibilité"
 msgstr "Compatibility"
 
-#: static/js/mapgl.js:4244
+#: static/js/mapgl.js:4287
 msgid ""
 "Vue 3D : export image par image, pour qu’aucune zone de la carte ne "
 "manque."
 msgstr "3D view: frame-by-frame export, so that no part of the map is missing."
 
-#: static/js/mapgl.js:4244 static/js/mapgl.js:4319 static/js/mapgl.js:4359
-#: static/js/mapgl.js:4814 static/js/mapgl.js:5362 static/js/mapgl.js:5592
-#: static/js/mapgl.js:5606 static/js/mapgl.js:5925 static/js/mapgl.js:6017
-#: static/js/mapgl.js:6021
+#: static/js/mapgl.js:4287 static/js/mapgl.js:4362 static/js/mapgl.js:4402
+#: static/js/mapgl.js:4857 static/js/mapgl.js:5405 static/js/mapgl.js:5635
+#: static/js/mapgl.js:5649 static/js/mapgl.js:5968 static/js/mapgl.js:6060
+#: static/js/mapgl.js:6064
 msgid "Enregistrement"
 msgstr "Recording"
 
-#: static/js/mapgl.js:4251
+#: static/js/mapgl.js:4294
 msgid "Données en cours de chargement. Veuillez réessayer."
 msgstr "Data is still loading. Please try again."
 
-#: static/js/mapgl.js:4266
+#: static/js/mapgl.js:4309
 msgid "Préparation de l'enregistrement..."
 msgstr "Preparing the recording..."
 
-#: static/js/mapgl.js:4266
+#: static/js/mapgl.js:4309
 msgid "Nettoyage initial"
 msgstr "Initial cleanup"
 
-#: static/js/mapgl.js:4285
+#: static/js/mapgl.js:4328
 msgid "Un assemblage vidéo est en cours. Réessayez à la fin du traitement."
 msgstr "A video assembly is running. Try again when processing is done."
 
-#: static/js/mapgl.js:4286
+#: static/js/mapgl.js:4329
 msgid "Enregistrement annulé"
 msgstr "Recording cancelled"
 
-#: static/js/mapgl.js:4291
+#: static/js/mapgl.js:4334
 msgid "Répertoire d’images nettoyé."
 msgstr "Image directory cleaned."
 
-#: static/js/mapgl.js:4291
+#: static/js/mapgl.js:4334
 msgid "Préparation"
 msgstr "Preparation"
 
-#: static/js/mapgl.js:4293
+#: static/js/mapgl.js:4336
 msgid "Nettoyage initial impossible. Poursuite de l'enregistrement."
 msgstr "Initial cleanup failed. Continuing with the recording."
 
-#: static/js/mapgl.js:4300
+#: static/js/mapgl.js:4343
 msgid "Erreur nettoyage initial. Poursuite."
 msgstr "Initial cleanup error. Continuing."
 
-#: static/js/mapgl.js:4317
+#: static/js/mapgl.js:4360
 msgid "Préparation des photos…"
 msgstr "Preparing photos…"
 
-#: static/js/mapgl.js:4318
+#: static/js/mapgl.js:4361
 msgid "Filmer sans les photos restantes"
 msgstr "Record without the remaining photos"
 
-#: static/js/mapgl.js:4325
+#: static/js/mapgl.js:4368
 #, python-brace-format
 msgid "Préparation des photos : ${done} / ${total}"
 msgstr "Preparing photos: ${done} / ${total}"
 
-#: static/js/mapgl.js:4357
+#: static/js/mapgl.js:4400
 #, python-brace-format
 msgid ""
 "${n} photos du parcours n’ont pas pu être chargées — elles peuvent "
 "manquer dans la vidéo."
 msgstr "${n} trip photos could not be loaded — they may be missing from the video."
 
-#: static/js/mapgl.js:4358
+#: static/js/mapgl.js:4401
 #, python-brace-format
 msgid ""
 "${n} photo du parcours n’a pas pu être chargée — elle peut manquer dans "
 "la vidéo."
 msgstr "${n} trip photo could not be loaded — it may be missing from the video."
 
-#: static/js/mapgl.js:4489
+#: static/js/mapgl.js:4532
 msgid "0% | préparation..."
 msgstr "0% | preparing..."
 
-#: static/js/mapgl.js:4497 static/js/mapgl.js:5234
+#: static/js/mapgl.js:4540 static/js/mapgl.js:5277
 msgid " ♪ La musique sera intégrée automatiquement après la capture."
 msgstr " ♪ The music will be added automatically after capture."
 
-#: static/js/mapgl.js:4503
+#: static/js/mapgl.js:4546
 msgid "Capture en cours – Ne pas bouger la fenêtre"
 msgstr "Capturing – Do not move the window"
 
-#: static/js/mapgl.js:4504
+#: static/js/mapgl.js:4547
 msgid "Préparation de la capture..."
 msgstr "Preparing capture..."
 
-#: static/js/mapgl.js:4527
+#: static/js/mapgl.js:4570
 msgid "Capture en pause : revenez sur cet onglet pour la poursuivre."
 msgstr "Capture paused: return to this tab to resume."
 
-#: static/js/mapgl.js:4527 static/js/mapgl.js:5682
+#: static/js/mapgl.js:4570 static/js/mapgl.js:5725
 msgid "Onglet masqué"
 msgstr "Tab hidden"
 
-#: static/js/mapgl.js:4614
+#: static/js/mapgl.js:4657
 msgid "Le rendu initial de la carte n'a pas abouti (timeout)"
 msgstr "The initial map render did not complete (timeout)"
 
-#: static/js/mapgl.js:4713
+#: static/js/mapgl.js:4756
 msgid "Nettoyage en cours..."
 msgstr "Cleaning up..."
 
-#: static/js/mapgl.js:4792
+#: static/js/mapgl.js:4835
 msgid "erreur inconnue"
 msgstr "unknown error"
 
-#: static/js/mapgl.js:4794
+#: static/js/mapgl.js:4837
 #, python-brace-format
 msgid "La capture a été interrompue suite à une erreur : ${message}"
 msgstr "The capture was interrupted by an error: ${message}"
 
-#: static/js/mapgl.js:4796
+#: static/js/mapgl.js:4839
 msgid "Capture interrompue"
 msgstr "Capture interrupted"
 
-#: static/js/mapgl.js:4824
+#: static/js/mapgl.js:4867
 msgid ""
 "La musique n'a pas pu être envoyée au serveur : la vidéo a été créée sans"
 " musique."
@@ -7952,89 +7952,89 @@ msgstr ""
 "The music could not be sent to the server: the video was created without "
 "music."
 
-#: static/js/mapgl.js:4828
+#: static/js/mapgl.js:4871
 msgid ""
 "La musique n'a pas pu être ajoutée à la vidéo : elle a été créée sans "
 "musique."
 msgstr "The music could not be added to the video: it was created without music."
 
-#: static/js/mapgl.js:4924
+#: static/js/mapgl.js:4967
 msgid "Envoi des dernières images..."
 msgstr "Sending last images..."
 
-#: static/js/mapgl.js:5004 static/js/ui.js:8321
+#: static/js/mapgl.js:5047 static/js/ui.js:8320
 msgid "Assemblage en cours"
 msgstr "Assembly in progress"
 
-#: static/js/mapgl.js:5004
+#: static/js/mapgl.js:5047
 msgid "Création de la vidéo à partir des images..."
 msgstr "Creating video from images..."
 
-#: static/js/mapgl.js:5076
+#: static/js/mapgl.js:5119
 msgid "Impossible de lancer l'assemblage vidéo"
 msgstr "Unable to start the GPX import"
 
-#: static/js/mapgl.js:5082
+#: static/js/mapgl.js:5125
 msgid "Création de la vidéo..."
 msgstr "Creating the video..."
 
-#: static/js/mapgl.js:5089
+#: static/js/mapgl.js:5132
 msgid "Vidéo créée. Nettoyage des images..."
 msgstr "Video created. Cleaning up images..."
 
-#: static/js/mapgl.js:5090
+#: static/js/mapgl.js:5133
 msgid "Nettoyage en cours"
 msgstr "Cleaning up..."
 
-#: static/js/mapgl.js:5090
+#: static/js/mapgl.js:5133
 msgid "Vidéo créée avec succès. Nettoyage des images..."
 msgstr "Video created successfully. Cleaning up images..."
 
-#: static/js/mapgl.js:5106
+#: static/js/mapgl.js:5149
 msgid "Nettoyage terminé"
 msgstr "Cleanup finished"
 
-#: static/js/mapgl.js:5120
+#: static/js/mapgl.js:5163
 #, python-brace-format
 msgid "Erreur lors du traitement automatique: ${message}"
 msgstr "Error during automatic processing: ${message}"
 
-#: static/js/mapgl.js:5122
+#: static/js/mapgl.js:5165
 msgid "Erreur chaîne"
 msgstr "Pipeline error"
 
-#: static/js/mapgl.js:5223
+#: static/js/mapgl.js:5266
 msgid "Données en cours de chargement. Réessayez."
 msgstr "Data is still loading. Try again."
 
-#: static/js/mapgl.js:5312
+#: static/js/mapgl.js:5355
 msgid "Enregistrement en cours – Ne pas bouger la fenêtre"
 msgstr "Recording in progress – Do not move the window"
 
-#: static/js/mapgl.js:5313
+#: static/js/mapgl.js:5356
 msgid "Démarrage de la capture..."
 msgstr "Starting capture..."
 
-#: static/js/mapgl.js:5362
+#: static/js/mapgl.js:5405
 msgid "Erreur de la capture rapide, bascule en mode image par image."
 msgstr "Fast capture error, switching to frame-by-frame mode."
 
-#: static/js/mapgl.js:5514
+#: static/js/mapgl.js:5557
 #, python-brace-format
 msgid ""
 "Format ${wanted} non pris en charge par ce navigateur : enregistrement en"
 " ${used}."
 msgstr "${wanted} format not supported by this browser: recording in ${used}."
 
-#: static/js/mapgl.js:5558
+#: static/js/mapgl.js:5601
 msgid "Résolution réduite aux capacités du navigateur."
 msgstr "Resolution reduced to what the browser can handle."
 
-#: static/js/mapgl.js:5592
+#: static/js/mapgl.js:5635
 msgid "La copie de la vidéo a échoué. Arrêt de l'enregistrement."
 msgstr "Copying the video failed. Stopping the recording."
 
-#: static/js/mapgl.js:5606
+#: static/js/mapgl.js:5649
 msgid ""
 "Erreur de l'encodeur vidéo. Arrêt de l'enregistrement et récupération de "
 "la séquence déjà capturée."
@@ -8042,117 +8042,117 @@ msgstr ""
 "Video encoder error. Stopping the recording and recovering the captured "
 "sequence."
 
-#: static/js/mapgl.js:5682
+#: static/js/mapgl.js:5725
 msgid ""
 "Enregistrement en pause : revenez sur cet onglet pour reprendre la "
 "capture."
 msgstr "Recording paused: return to this tab to resume capture."
 
-#: static/js/mapgl.js:5836
+#: static/js/mapgl.js:5879
 msgid "Copie vers le dossier vidéo échouée"
 msgstr "Copy to video folder failed"
 
-#: static/js/mapgl.js:5857
+#: static/js/mapgl.js:5900
 msgid "Finalisation"
 msgstr "Finalizing"
 
-#: static/js/mapgl.js:5857
+#: static/js/mapgl.js:5900
 msgid "Écriture de la durée de la vidéo..."
 msgstr "Writing video duration..."
 
-#: static/js/mapgl.js:5870
+#: static/js/mapgl.js:5913
 msgid "Ajout audio"
 msgstr "Adding audio"
 
-#: static/js/mapgl.js:5870
+#: static/js/mapgl.js:5913
 msgid "Fusion de la piste audio avec la vidéo en cours..."
 msgstr "Merging audio track with video..."
 
-#: static/js/mapgl.js:5910 static/js/video_postprocess.js:31
+#: static/js/mapgl.js:5953 static/js/video_postprocess.js:31
 msgid "Normalisation"
 msgstr "Normalization"
 
-#: static/js/mapgl.js:5910
+#: static/js/mapgl.js:5953
 #, python-brace-format
 msgid "Accélération x${applicable} pour lecture à vitesse normale..."
 msgstr "Speeding up x${applicable} for normal-speed playback..."
 
-#: static/js/mapgl.js:5925
+#: static/js/mapgl.js:5968
 msgid "La vidéo n'a pas pu être assemblée."
 msgstr "The video could not be assembled."
 
-#: static/js/mapgl.js:5932
+#: static/js/mapgl.js:5975
 msgid "Traitement serveur"
 msgstr "Server processing"
 
-#: static/js/mapgl.js:5932
+#: static/js/mapgl.js:5975
 msgid "Envoi de la vidéo au serveur..."
 msgstr "Sending video to server..."
 
-#: static/js/mapgl.js:5973 static/js/mapgl.js:5980
+#: static/js/mapgl.js:6016 static/js/mapgl.js:6023
 msgid "Traitement serveur..."
 msgstr "Server processing..."
 
-#: static/js/mapgl.js:5978
+#: static/js/mapgl.js:6021
 msgid "Traitement serveur non démarré"
 msgstr "Server processing not started"
 
-#: static/js/mapgl.js:6017
+#: static/js/mapgl.js:6060
 msgid "L'enregistrement a été interrompu : la copie des données a échoué."
 msgstr "Recording was interrupted: copying the data failed."
 
-#: static/js/mapgl.js:6021
+#: static/js/mapgl.js:6064
 msgid "Traitement serveur indisponible, repli local..."
 msgstr "Server processing unavailable, falling back to local..."
 
-#: static/js/mapgl.js:6069
+#: static/js/mapgl.js:6112
 msgid "Élément non trouvé"
 msgstr "Element not found"
 
-#: static/js/mapgl.js:6087
+#: static/js/mapgl.js:6130
 msgid "Timeout rendercomplete (5s) : rendu carte bloqué"
 msgstr "rendercomplete timeout (5s): map rendering stalled"
 
-#: static/js/mapgl.js:6114
+#: static/js/mapgl.js:6157
 msgid "Aucun canvas trouvé dans la carte"
 msgstr "No canvas found in the map"
 
-#: static/js/mapgl.js:6179
+#: static/js/mapgl.js:6222
 msgid "Échec conversion canvas en blob"
 msgstr "Canvas to blob conversion failed"
 
-#: static/js/mapgl.js:6866 static/js/mapgl.js:6941
+#: static/js/mapgl.js:6909 static/js/mapgl.js:6984
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "No movement to draw for this selection."
 
-#: static/js/mapgl.js:6866 static/js/mapgl.js:6868 static/js/mapgl.js:6941
+#: static/js/mapgl.js:6909 static/js/mapgl.js:6911 static/js/mapgl.js:6984
 #: templates/guide.html:241 templates/guide.html:763
 #: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Route"
 
-#: static/js/mapgl.js:6868
+#: static/js/mapgl.js:6911
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
 msgstr "Very busy days: automatic grouping applied at the chosen radius."
 
-#: static/js/mapgl.js:7466 static/js/mapgl.js:7726
+#: static/js/mapgl.js:7509 static/js/mapgl.js:7769
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 msgstr "No cache visible on screen: move the map over your points."
 
-#: static/js/mapgl.js:7466 templates/guide.html:692
+#: static/js/mapgl.js:7509 templates/guide.html:692
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Names"
 
-#: static/js/mapgl.js:7722
+#: static/js/mapgl.js:7765
 msgid "Choisissez d’abord une forme de flash."
 msgstr "First choose a flash shape."
 
-#: static/js/mapgl.js:7722 static/js/mapgl.js:7726 templates/guide.html:237
+#: static/js/mapgl.js:7765 static/js/mapgl.js:7769 templates/guide.html:237
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"
@@ -8224,7 +8224,7 @@ msgstr "caches without a date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Active when owned caches are shown"
 
-#: static/js/parcours_3d.js:1171
+#: static/js/parcours_3d.js:1172
 msgid ""
 "Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu "
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
@@ -8234,7 +8234,7 @@ msgstr ""
 "incomplete terrain. Check the connection or disable relief, then start "
 "the export again."
 
-#: static/js/parcours_3d.js:1182
+#: static/js/parcours_3d.js:1183
 msgid ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
@@ -8242,97 +8242,71 @@ msgstr ""
 "The relief shading could not be fully loaded; the video will continue "
 "with partial shading."
 
-#: static/js/parcours_3d.js:1308 static/js/parcours_3d.js:1337
-msgid "Préparation du survol 3D"
-msgstr "Preparing the 3D flyover"
-
-#: static/js/parcours_3d.js:1316
+#: static/js/parcours_3d.js:1304
 msgid "Analyse du parcours"
 msgstr "Route analysis"
 
-#: static/js/parcours_3d.js:1317
-msgid "Calcul de la trajectoire"
-msgstr "Trajectory calculation"
-
-#: static/js/parcours_3d.js:1318
-msgid "Chargement des cartes"
-msgstr "Loading maps"
-
-#: static/js/parcours_3d.js:1350
-msgid "Le réseau semble lent, le chargement continue."
-msgstr "The network seems slow; loading continues."
-
-#: static/js/parcours_3d.js:1357
-msgid "Démarrer maintenant"
-msgstr "Start now"
-
-#: static/js/parcours_3d.js:1377
+#: static/js/parcours_3d.js:1304
 msgid "Mesure du relief du parcours…"
 msgstr "Measuring the terrain along the route…"
 
-#: static/js/parcours_3d.js:1378
+#: static/js/parcours_3d.js:1305
+msgid "Calcul de la trajectoire"
+msgstr "Trajectory calculation"
+
+#: static/js/parcours_3d.js:1305
 msgid "Calcul de la trajectoire de la caméra…"
 msgstr "Calculating the camera path…"
 
-#: static/js/parcours_3d.js:1434
-#, python-brace-format
-msgid "${percent} %"
-msgstr "${percent}%"
+#: static/js/parcours_3d.js:1306
+msgid "Chargement des cartes"
+msgstr "Loading maps"
 
-#: static/js/parcours_3d.js:1447
-msgid "Encore environ une seconde"
-msgstr "About one second left"
-
-#: static/js/parcours_3d.js:1448
-#, python-brace-format
-msgid "Encore environ ${left} secondes"
-msgstr "About ${left} seconds left"
-
-#: static/js/parcours_3d.js:1658
+#: static/js/parcours_3d.js:1509
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "The 3D view could not start: loading MapLibre failed."
 
-#: static/js/parcours_3d.js:1661
+#: static/js/parcours_3d.js:1512
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "The 3D view could not start: WebGL is unavailable in this browser."
 
-#: static/js/parcours_3d.js:1726
+#: static/js/parcours_3d.js:1577
 msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 msgstr "The 3D view could not start: the map is not responding."
 
-#: static/js/parcours_3d.js:2175 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2026 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "IGN aerial photos (France)"
 
-#: static/js/parcours_3d.js:2176 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2027 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Outdoors (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:2178
+#: static/js/parcours_3d.js:2029
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Basemap used for this trip: ${name}"
 
-#: static/js/parcours_3d.js:2316
+#: static/js/parcours_3d.js:2167
 msgid "non repris en 3D"
 msgstr "not carried over in 3D"
 
-#: static/js/parcours_3d.js:2353
+#: static/js/parcours_3d.js:2204
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Resume the style thumbnail animation"
 
-#: static/js/parcours_3d.js:2354 templates/menu_animation.html:365
-#: templates/menu_animation.html:366
+#: static/js/parcours_3d.js:2205 templates/menu_animation.html:369
+#: templates/menu_animation.html:370
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Pause the style thumbnail animation"
 
-#: static/js/parcours_3d.js:2410
+#: static/js/parcours_3d.js:2261
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Cannot switch views while recording."
 
-#: static/js/parcours_3d.js:2509
+#: static/js/parcours_3d.js:2360
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "This trip follows the global settings again."
 
@@ -10378,7 +10352,7 @@ msgid "Retirer ce point de passage"
 msgstr "Remove this waypoint"
 
 #: static/js/parcours_plan.mjs:790 static/js/parcours_stops_panel.mjs:3129
-#: templates/guide.html:323 templates/menu_animation.html:563
+#: templates/guide.html:323 templates/menu_animation.html:567
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Remove"
@@ -12133,6 +12107,37 @@ msgstr "grouped"
 #: static/js/poses_names_ui.js:353
 msgid "un par visiteur"
 msgstr "one per visitor"
+
+#: static/js/prepare_window.mjs:41 static/js/prepare_window.mjs:58
+msgid "Préparation du survol 3D"
+msgstr "Preparing the 3D flyover"
+
+#: static/js/prepare_window.mjs:49
+msgid "Le réseau semble lent, le chargement continue."
+msgstr "The network seems slow; loading continues."
+
+#: static/js/prepare_window.mjs:52
+msgid "Démarrer maintenant"
+msgstr "Start now"
+
+#: static/js/prepare_window.mjs:90
+#, python-brace-format
+msgid "${percent} %"
+msgstr "${percent}%"
+
+#: static/js/prepare_window.mjs:95
+#, python-brace-format
+msgid "Encore environ ${left} minutes"
+msgstr "About ${left} minutes left"
+
+#: static/js/prepare_window.mjs:96
+#, python-brace-format
+msgid "Encore environ ${left} secondes"
+msgstr "About ${left} seconds left"
+
+#: static/js/prepare_window.mjs:97
+msgid "Encore environ une seconde"
+msgstr "About one second left"
 
 #: static/js/profiles.js:55 static/js/stats_page_links.js:419
 #: templates/_app_header.html:19 templates/_app_header.html:21
@@ -14268,7 +14273,7 @@ msgstr "Animated video"
 msgid "Durée de chaque graphique"
 msgstr "Time per chart"
 
-#: static/js/stats_page_video.js:199 static/js/ui.js:10472
+#: static/js/stats_page_video.js:199 static/js/ui.js:10471
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr "Duration"
@@ -14390,7 +14395,7 @@ msgid "Réglages de la carte repris."
 msgstr "Map settings applied."
 
 #: static/js/stats_page_video.js:927 static/js/ui.js:1166
-#: templates/guide.html:332 templates/menu_animation.html:657
+#: templates/guide.html:332 templates/menu_animation.html:661
 #: templates/stats_page.html:987
 msgid "Écouter"
 msgstr "Listen"
@@ -15942,7 +15947,7 @@ msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Stop the animation to listen to the music on its own."
 
 #: static/js/ui.js:1167 templates/guide.html:332
-#: templates/menu_animation.html:661
+#: templates/menu_animation.html:665
 msgid "Écouter la fin"
 msgstr "Listen to the end"
 
@@ -15958,11 +15963,11 @@ msgstr ""
 msgid "Format non supporté"
 msgstr "Unsupported format"
 
-#: static/js/ui.js:2288 static/js/ui.js:10584
+#: static/js/ui.js:2288 static/js/ui.js:10583
 msgid "Durée de l'animation calée sur la musique"
 msgstr "Animation duration synced to the music"
 
-#: static/js/ui.js:2292 static/js/ui.js:11004
+#: static/js/ui.js:2292 static/js/ui.js:11003
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr "Error reading the audio file"
 
@@ -16120,273 +16125,273 @@ msgstr "Delete the preset “${name}”?"
 msgid "Supprimer le préréglage"
 msgstr "Delete preset"
 
-#: static/js/ui.js:7169
+#: static/js/ui.js:7168
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr "Pause unavailable while recording - use Stop"
 
-#: static/js/ui.js:7670
+#: static/js/ui.js:7669
 msgid "Valeur requise."
 msgstr "Value required."
 
-#: static/js/ui.js:7672
+#: static/js/ui.js:7671
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr "Expected format: mm:ss (e.g. 4:55)."
 
-#: static/js/ui.js:7673
+#: static/js/ui.js:7672
 msgid "Nombre attendu."
 msgstr "Number expected."
 
-#: static/js/ui.js:7674
+#: static/js/ui.js:7673
 msgid "La valeur doit être strictement positive."
 msgstr "The value must be strictly positive."
 
-#: static/js/ui.js:7676
+#: static/js/ui.js:7675
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr "Between ${min} and ${max} days/s."
 
-#: static/js/ui.js:7677
+#: static/js/ui.js:7676
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr "Between ${min} and ${max} s."
 
-#: static/js/ui.js:7678
+#: static/js/ui.js:7677
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr "Maximum ${max} s."
 
-#: static/js/ui.js:7679
+#: static/js/ui.js:7678
 msgid "Entre 100 et 10000 ms."
 msgstr "Between 100 and 10000 ms."
 
-#: static/js/ui.js:7680
+#: static/js/ui.js:7679
 msgid "Hors limites."
 msgstr "Out of bounds."
 
-#: static/js/ui.js:7681
+#: static/js/ui.js:7680
 msgid "Valeur invalide."
 msgstr "Invalid value."
 
-#: static/js/ui.js:7766
+#: static/js/ui.js:7765
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr "${n} days/s"
 
-#: static/js/ui.js:7769
+#: static/js/ui.js:7768
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr "minimum animation ${d}"
 
-#: static/js/ui.js:7770
+#: static/js/ui.js:7769
 #, python-brace-format
 msgid "animation ${d}"
 msgstr "animation ${d}"
 
-#: static/js/ui.js:7771
+#: static/js/ui.js:7770
 #, python-brace-format
 msgid "fin ${d}"
 msgstr "end ${d}"
 
-#: static/js/ui.js:7774
+#: static/js/ui.js:7773
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr "incl. camera travel ${d}"
 
-#: static/js/ui.js:7780
+#: static/js/ui.js:7779
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr "incl. camera lead-in ${d}"
 
-#: static/js/ui.js:7785
+#: static/js/ui.js:7784
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr "incl. camera pauses ${d}"
 
-#: static/js/ui.js:7791
+#: static/js/ui.js:7790
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr "incl. camera return ${d}"
 
-#: static/js/ui.js:7793
+#: static/js/ui.js:7792
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr "+ ${d} extra"
 
-#: static/js/ui.js:7795
+#: static/js/ui.js:7794
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr "minimum video ${d}"
 
-#: static/js/ui.js:7796
+#: static/js/ui.js:7795
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr "video ${d}"
 
-#: static/js/ui.js:7798
+#: static/js/ui.js:7797
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr "${n} frames minimum"
 
-#: static/js/ui.js:7799
+#: static/js/ui.js:7798
 #, python-brace-format
 msgid "${n} images"
 msgstr "${n} frames"
 
-#: static/js/ui.js:7801
+#: static/js/ui.js:7800
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr "≈ ${n} days per frame"
 
-#: static/js/ui.js:7807
+#: static/js/ui.js:7806
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr "${n} days without finds merged"
 
-#: static/js/ui.js:7808
+#: static/js/ui.js:7807
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr "${n} day without finds merged"
 
-#: static/js/ui.js:7829
+#: static/js/ui.js:7828
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr "Video ~${d}"
 
-#: static/js/ui.js:7838
+#: static/js/ui.js:7837
 msgid "Rendu image par image"
 msgstr "Frame-by-frame rendering"
 
-#: static/js/ui.js:7847 templates/menu_animation.html:27
+#: static/js/ui.js:7846 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr "music included"
 
-#: static/js/ui.js:7848
+#: static/js/ui.js:7847
 msgid "sans musique"
 msgstr "no music"
 
-#: static/js/ui.js:7852
+#: static/js/ui.js:7851
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr "destination: ${d}"
 
-#: static/js/ui.js:7879
+#: static/js/ui.js:7878
 msgid "Fond de carte disponible"
 msgstr "Basemap available"
 
-#: static/js/ui.js:7880
+#: static/js/ui.js:7879
 msgid "Fond de carte en cours de chargement"
 msgstr "Basemap loading"
 
-#: static/js/ui.js:7881
+#: static/js/ui.js:7880
 msgid "Fond de carte indisponible — l’export risque d’échouer"
 msgstr "Basemap unavailable — the export may fail"
 
-#: static/js/ui.js:7884
+#: static/js/ui.js:7883
 msgid "Relief désactivé"
 msgstr "Relief disabled"
 
-#: static/js/ui.js:7885
+#: static/js/ui.js:7884
 msgid "Relief disponible"
 msgstr "Relief available"
 
-#: static/js/ui.js:7886
+#: static/js/ui.js:7885
 msgid "Relief en cours de chargement"
 msgstr "Relief loading"
 
-#: static/js/ui.js:7887
+#: static/js/ui.js:7886
 msgid "Relief indisponible — l’export risque d’échouer"
 msgstr "Relief unavailable — the export may fail"
 
-#: static/js/ui.js:7890
+#: static/js/ui.js:7889
 msgid "Trajectoire calculée"
 msgstr "Trajectory computed"
 
-#: static/js/ui.js:7891
+#: static/js/ui.js:7890
 msgid "Trajectoire en cours de calcul"
 msgstr "Trajectory being computed"
 
-#: static/js/ui.js:7892
+#: static/js/ui.js:7891
 msgid "Altitudes indisponibles — trajectoire en mode dégradé"
 msgstr "Altitudes unavailable — degraded trajectory"
 
-#: static/js/ui.js:7893
+#: static/js/ui.js:7892
 msgid "Relief derrière la caméra indisponible — trajectoire moins protégée"
 msgstr "Terrain behind the camera unavailable — trajectory less protected"
 
-#: static/js/ui.js:7894
+#: static/js/ui.js:7893
 msgid "Trajectoire encore incertaine"
 msgstr "Trajectory still uncertain"
 
-#: static/js/ui.js:7897
+#: static/js/ui.js:7896
 #, python-brace-format
 msgid "Résolution compatible (${size})"
 msgstr "Resolution compatible (${size})"
 
-#: static/js/ui.js:7898
+#: static/js/ui.js:7897
 #, python-brace-format
 msgid "Résolution plafonnée à ${size}"
 msgstr "Resolution capped at ${size}"
 
-#: static/js/ui.js:7899
+#: static/js/ui.js:7898
 msgid "Résolution en cours d’estimation"
 msgstr "Resolution being estimated"
 
-#: static/js/ui.js:7907
+#: static/js/ui.js:7906
 msgid "1 trajet est estimé"
 msgstr "1 leg is estimated"
 
-#: static/js/ui.js:7908
+#: static/js/ui.js:7907
 #, python-brace-format
 msgid "${n} trajets sont estimés"
 msgstr "${n} legs are estimated"
 
-#: static/js/ui.js:7912
+#: static/js/ui.js:7911
 msgid "1 altitude est inconnue"
 msgstr "1 altitude is unknown"
 
-#: static/js/ui.js:7913
+#: static/js/ui.js:7912
 #, python-brace-format
 msgid "${n} altitudes sont inconnues"
 msgstr "${n} altitudes are unknown"
 
-#: static/js/ui.js:7960
+#: static/js/ui.js:7959
 msgid "Des erreurs peuvent faire échouer l’export."
 msgstr "Errors may cause the export to fail."
 
-#: static/js/ui.js:7961
+#: static/js/ui.js:7960
 msgid "Vérification du survol en cours…"
 msgstr "Checking the flyover…"
 
-#: static/js/ui.js:7962
+#: static/js/ui.js:7961
 msgid "L’export est possible avec certaines limitations."
 msgstr "Export is possible with some limitations."
 
-#: static/js/ui.js:7963
+#: static/js/ui.js:7962
 msgid "Aucun problème détecté avant l’export."
 msgstr "No problems detected before export."
 
-#: static/js/ui.js:8018
+#: static/js/ui.js:8017
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr "Example: ${name}"
 
-#: static/js/ui.js:8021
+#: static/js/ui.js:8020
 msgid "Vide : nom du thème actif."
 msgstr "Empty: name of the active theme."
 
-#: static/js/ui.js:8048
+#: static/js/ui.js:8047
 msgid "La plage de dates est invalide ou vide."
 msgstr "The date range is invalid or empty."
 
-#: static/js/ui.js:8049
+#: static/js/ui.js:8048
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr "Select an audio file for the \"Sync to music\" mode."
 
-#: static/js/ui.js:8054
+#: static/js/ui.js:8053
 msgid "En attente de la lecture de la durée de la musique."
 msgstr "Waiting for the music duration to be read."
 
-#: static/js/ui.js:8065
+#: static/js/ui.js:8064
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
@@ -16395,7 +16400,7 @@ msgstr ""
 "Requested duration (${req}) too short to show every day (minimum ${min}):"
 " ${app} applied."
 
-#: static/js/ui.js:8081
+#: static/js/ui.js:8080
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
@@ -16405,7 +16410,7 @@ msgstr ""
 "and frame count are minimums; the result will be longer and may exceed "
 "the music duration."
 
-#: static/js/ui.js:8085
+#: static/js/ui.js:8084
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -16416,7 +16421,7 @@ msgstr ""
 "it is sped up to fit in ${applied}. For calmer moves, lower the dynamism "
 "or lengthen the video."
 
-#: static/js/ui.js:8090
+#: static/js/ui.js:8089
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -16427,7 +16432,7 @@ msgstr ""
 "moves add about ${d} to the video. To hit an exact duration, choose “By "
 "duration” or “Sync to music”."
 
-#: static/js/ui.js:8102
+#: static/js/ui.js:8101
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -16437,7 +16442,7 @@ msgstr ""
 "${n} camera journeys will pause the dates (+${d} in total) so each day is"
 " framed when it appears. Reduce the dynamism or the pace to avoid it."
 
-#: static/js/ui.js:8142
+#: static/js/ui.js:8141
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
@@ -16446,7 +16451,7 @@ msgstr ""
 "High load: up to ~${n} simultaneous flashes. Suggestions: shorten the "
 "flash duration, slow down the animation, or use Images mode."
 
-#: static/js/ui.js:8146
+#: static/js/ui.js:8145
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
@@ -16455,75 +16460,75 @@ msgstr ""
 "${n} frames to produce (~${d} in Images mode). Consider a lower fps or a "
 "shorter animation."
 
-#: static/js/ui.js:8318
+#: static/js/ui.js:8317
 msgid "Images de capture supprimées"
 msgstr "Capture images deleted"
 
-#: static/js/ui.js:8318
+#: static/js/ui.js:8317
 msgid "Nettoyage"
 msgstr "Cleanup"
 
-#: static/js/ui.js:8341
+#: static/js/ui.js:8340
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr "Video folder: ${folder}"
 
-#: static/js/ui.js:8341 static/js/ui.js:8343 static/js/ui.js:8348
+#: static/js/ui.js:8340 static/js/ui.js:8342 static/js/ui.js:8347
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr "Opening"
 
-#: static/js/ui.js:8343
+#: static/js/ui.js:8342
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr "Unable to open the video folder"
 
-#: static/js/ui.js:8348
+#: static/js/ui.js:8347
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr "Error opening the video folder"
 
-#: static/js/ui.js:10386
+#: static/js/ui.js:10385
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Select an audio file first"
 
-#: static/js/ui.js:10427 templates/menu_animation.html:567
+#: static/js/ui.js:10426 templates/menu_animation.html:571
 msgid "Aucune musique sélectionnée"
 msgstr "No music selected"
 
-#: static/js/ui.js:10450
+#: static/js/ui.js:10449
 msgid "Non disponible"
 msgstr "Not available"
 
-#: static/js/ui.js:10471
+#: static/js/ui.js:10470
 msgid "Type inconnu"
 msgstr "Unknown type"
 
-#: static/js/ui.js:10473
+#: static/js/ui.js:10472
 msgid "Modifié"
 msgstr "Modified"
 
-#: static/js/ui.js:10510
+#: static/js/ui.js:10509
 msgid "Erreur lors du chargement du fichier audio"
 msgstr "Error loading the audio file"
 
-#: static/js/ui.js:10531 static/js/ui.js:10864 static/js/ui.js:10996
+#: static/js/ui.js:10530 static/js/ui.js:10863 static/js/ui.js:10995
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr "Wait for the recording to finish before changing the music."
 
-#: static/js/ui.js:10623
+#: static/js/ui.js:10622
 msgid "Chargement de la musique..."
 msgstr "Loading music..."
 
-#: static/js/ui.js:10695
+#: static/js/ui.js:10694
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr "from ${s}"
 
-#: static/js/ui.js:10708
+#: static/js/ui.js:10707
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr "Remove “${name}” from recent music"
 
-#: static/js/ui.js:10728
+#: static/js/ui.js:10727
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
@@ -16531,52 +16536,52 @@ msgstr ""
 "Selected music is copied for export; copies that are no longer used are "
 "deleted."
 
-#: static/js/ui.js:10741
+#: static/js/ui.js:10740
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr "Music copies: ${size}"
 
-#: static/js/ui.js:10767
+#: static/js/ui.js:10766
 msgid "La musique n'a pas pu être retirée."
 msgstr "The music could not be removed."
 
-#: static/js/ui.js:10832
+#: static/js/ui.js:10831
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr "Move “${name}” up"
 
-#: static/js/ui.js:10833
+#: static/js/ui.js:10832
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr "Move “${name}” down"
 
-#: static/js/ui.js:10834
+#: static/js/ui.js:10833
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr "Remove “${name}” from the sequence"
 
-#: static/js/ui.js:10869
+#: static/js/ui.js:10868
 msgid "Préparation de l'enchaînement…"
 msgstr "Preparing the sequence…"
 
-#: static/js/ui.js:10888 static/js/ui.js:10918
+#: static/js/ui.js:10887 static/js/ui.js:10917
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr "The tracks could not be joined."
 
-#: static/js/ui.js:10935
+#: static/js/ui.js:10934
 msgid "Envoi du morceau…"
 msgstr "Sending the track…"
 
-#: static/js/ui.js:10942
+#: static/js/ui.js:10941
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr "The track could not be sent to the server."
 
-#: static/js/ui.js:11011
+#: static/js/ui.js:11010
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr "“${name}” is no longer available: it has been removed from the list."
 
-#: static/js/ui.js:11152
+#: static/js/ui.js:11151
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
@@ -16584,7 +16589,7 @@ msgstr ""
 "This music cannot be read (unknown format or damaged file): it will not "
 "be added to the video."
 
-#: static/js/ui.js:11240
+#: static/js/ui.js:11239
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s of silence detected at the end of the music."
@@ -17395,7 +17400,7 @@ msgstr "Micro"
 msgid "Regular"
 msgstr "Regular"
 
-#: templates/_filter_cache_attrs.html:52 templates/menu_animation.html:337
+#: templates/_filter_cache_attrs.html:52 templates/menu_animation.html:341
 msgid "Large"
 msgstr "Large"
 
@@ -17441,11 +17446,11 @@ msgid "Code ou nom de cache"
 msgstr "Cache code or name"
 
 #: templates/_globe_camera.html:8 templates/app.html:119
-#: templates/menu_animation.html:349
+#: templates/menu_animation.html:353
 msgid "Caméra 3D"
 msgstr "3D camera"
 
-#: templates/_globe_camera.html:10 templates/menu_animation.html:363
+#: templates/_globe_camera.html:10 templates/menu_animation.html:367
 msgid "Style de survol"
 msgstr "Flyover style"
 
@@ -17461,12 +17466,12 @@ msgstr "Straight down"
 msgid "Sans inclinaison, nord en haut : la carte à plat, sur un globe."
 msgstr "No tilt, north up: the flat map, on a globe."
 
-#: templates/_globe_camera.html:14 templates/menu_animation.html:374
+#: templates/_globe_camera.html:14 templates/menu_animation.html:378
 msgid "Cinéma"
 msgstr "Cinematic"
 
-#: templates/_globe_camera.html:14 templates/menu_animation.html:336
-#: templates/menu_animation.html:374 templates/menu_points.html:566
+#: templates/_globe_camera.html:14 templates/menu_animation.html:340
+#: templates/menu_animation.html:378 templates/menu_points.html:566
 msgid "Équilibré"
 msgstr "Balanced"
 
@@ -17474,7 +17479,7 @@ msgstr "Balanced"
 msgid "Inclinaison 45°, nord en haut, ambiance par défaut."
 msgstr "45° tilt, north up, default ambiance."
 
-#: templates/_globe_camera.html:15 templates/menu_animation.html:375
+#: templates/_globe_camera.html:15 templates/menu_animation.html:379
 msgid "Panorama"
 msgstr "Panorama"
 
@@ -17486,7 +17491,7 @@ msgstr "Towards the horizon"
 msgid "Inclinaison 65°, nord en haut, relief ombré."
 msgstr "65° tilt, north up, shaded relief."
 
-#: templates/_globe_camera.html:16 templates/menu_animation.html:376
+#: templates/_globe_camera.html:16 templates/menu_animation.html:380
 msgid "Grands voyages"
 msgstr "Long journeys"
 
@@ -17498,11 +17503,11 @@ msgstr "Follows the route"
 msgid "Inclinaison 55°, la carte tourne en douceur dans le sens des trajets."
 msgstr "55° tilt, the map turns smoothly in the direction of travel."
 
-#: templates/_globe_camera.html:26 templates/menu_animation.html:390
+#: templates/_globe_camera.html:26 templates/menu_animation.html:394
 msgid "Personnalisé — les réglages ont été ajustés à la main."
 msgstr "Custom — the settings have been adjusted by hand."
 
-#: templates/_globe_camera.html:30 templates/menu_animation.html:394
+#: templates/_globe_camera.html:30 templates/menu_animation.html:398
 msgid "Inclinaison"
 msgstr "Tilt"
 
@@ -17510,16 +17515,16 @@ msgstr "Tilt"
 msgid "Vue de loin, la Terre se redresse pour rester entière dans le cadre."
 msgstr "Seen from afar, the Earth straightens up to stay fully in frame."
 
-#: templates/_globe_camera.html:38 templates/menu_animation.html:407
+#: templates/_globe_camera.html:38 templates/menu_animation.html:411
 #: templates/menu_images.html:278
 msgid "Orientation"
 msgstr "Orientation"
 
-#: templates/_globe_camera.html:40 templates/menu_animation.html:409
+#: templates/_globe_camera.html:40 templates/menu_animation.html:413
 msgid "Suit le trajet, en douceur"
 msgstr "Follows the route, smoothly"
 
-#: templates/_globe_camera.html:41 templates/menu_animation.html:410
+#: templates/_globe_camera.html:41 templates/menu_animation.html:414
 msgid "Nord en haut"
 msgstr "North up"
 
@@ -17532,23 +17537,23 @@ msgstr ""
 "centre and zoom."
 
 #: templates/_globe_camera.html:48 templates/guide.html:343
-#: templates/menu_animation.html:416 templates/menu_recording.html:107
+#: templates/menu_animation.html:420 templates/menu_recording.html:107
 msgid "Réglages avancés"
 msgstr "Advanced settings"
 
-#: templates/_globe_camera.html:51 templates/menu_animation.html:419
+#: templates/_globe_camera.html:51 templates/menu_animation.html:423
 msgid "Douceur de la caméra"
 msgstr "Camera smoothness"
 
-#: templates/_globe_camera.html:53 templates/menu_animation.html:421
+#: templates/_globe_camera.html:53 templates/menu_animation.html:425
 msgid "Réactive — suit les lacets de près"
 msgstr "Responsive — follows switchbacks closely"
 
-#: templates/_globe_camera.html:54 templates/menu_animation.html:422
+#: templates/_globe_camera.html:54 templates/menu_animation.html:426
 msgid "Équilibrée"
 msgstr "Balanced"
 
-#: templates/_globe_camera.html:55 templates/menu_animation.html:423
+#: templates/_globe_camera.html:55 templates/menu_animation.html:427
 msgid "Très douce — transitions longues"
 msgstr "Very smooth — long transitions"
 
@@ -17574,7 +17579,7 @@ msgstr ""
 "Resets tilt (45°), orientation (north up) and smoothness — ambiance and "
 "maps are left unchanged."
 
-#: templates/_globe_camera.html:66 templates/menu_animation.html:457
+#: templates/_globe_camera.html:66 templates/menu_animation.html:461
 #: templates/menu_style.html:393 templates/menu_style.html:410
 msgid "Valeurs d'usine"
 msgstr "Factory values"
@@ -17690,7 +17695,7 @@ msgstr "3D view settings"
 msgid "Fond, relief et ambiance"
 msgstr "Basemap, relief and atmosphere"
 
-#: templates/app.html:120 templates/menu_animation.html:288
+#: templates/app.html:120 templates/menu_animation.html:291
 msgid "Préparation avant l'aperçu"
 msgstr "Preview preparation"
 
@@ -18884,7 +18889,7 @@ msgid "Ces réglages se trouvent dans le sous-onglet"
 msgstr "These settings are in the sub-tab"
 
 #: templates/guide.html:306 templates/menu_animation.html:23
-#: templates/menu_animation.html:325
+#: templates/menu_animation.html:329
 msgid "Caméra"
 msgstr "Camera"
 
@@ -18892,7 +18897,7 @@ msgstr "Camera"
 msgid "Cochez"
 msgstr "Check"
 
-#: templates/guide.html:307 templates/menu_animation.html:471
+#: templates/guide.html:307 templates/menu_animation.html:475
 msgid "Activer le suivi de caméra"
 msgstr "Enable camera follow"
 
@@ -18900,7 +18905,7 @@ msgstr "Enable camera follow"
 msgid "pour que la vue glisse vers les caches du jour, puis choisissez le"
 msgstr "to make the view glide toward the day's caches, then choose the"
 
-#: templates/guide.html:307 templates/menu_animation.html:482
+#: templates/guide.html:307 templates/menu_animation.html:486
 msgid "Dynamisme de la caméra"
 msgstr "Camera dynamism"
 
@@ -18916,7 +18921,7 @@ msgstr ""
 msgid "La"
 msgstr "The"
 
-#: templates/guide.html:308 templates/menu_animation.html:475
+#: templates/guide.html:308 templates/menu_animation.html:479
 msgid "Cible du suivi"
 msgstr "Follow target"
 
@@ -18935,7 +18940,7 @@ msgstr ""
 msgid "Avec"
 msgstr "With"
 
-#: templates/guide.html:309 templates/menu_animation.html:501
+#: templates/guide.html:309 templates/menu_animation.html:505
 msgid "Revenir au cadrage de départ à la fin"
 msgstr "Return to the starting view at the end"
 
@@ -18949,7 +18954,7 @@ msgstr ""
 "position and zoom it had at launch, before the end pause. This return is "
 "counted in the duration, like the other moves."
 
-#: templates/guide.html:310 templates/menu_animation.html:494
+#: templates/guide.html:310 templates/menu_animation.html:498
 msgid "Privilégier le cadrage de départ"
 msgstr "Favour the starting view"
 
@@ -18990,7 +18995,7 @@ msgstr ""
 msgid "Ajoutez une musique (optionnel)"
 msgstr "Add music (optional)"
 
-#: templates/guide.html:323 templates/menu_animation.html:539
+#: templates/guide.html:323 templates/menu_animation.html:543
 msgid "Inclure la musique"
 msgstr "Include music"
 
@@ -18998,7 +19003,7 @@ msgstr "Include music"
 msgid "puis choisissez un fichier avec"
 msgstr "then pick a file with"
 
-#: templates/guide.html:323 templates/menu_animation.html:547
+#: templates/guide.html:323 templates/menu_animation.html:551
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
 #: templates/stats_page.html:818 templates/stats_page.html:972
 #: templates/stats_page.html:985
@@ -19009,7 +19014,7 @@ msgstr "Browse…"
 msgid "ou glissez-le sur la page. Le menu"
 msgstr "or drop it onto the page. The"
 
-#: templates/guide.html:323 templates/menu_animation.html:555
+#: templates/guide.html:323 templates/menu_animation.html:559
 msgid "Récentes"
 msgstr "Recent"
 
@@ -19021,7 +19026,7 @@ msgstr "reuses a previously used track without uploading it again, and"
 msgid "oublie la sélection."
 msgstr "forgets the selection."
 
-#: templates/guide.html:324 templates/menu_animation.html:581
+#: templates/guide.html:324 templates/menu_animation.html:585
 msgid "Ajouter un morceau à la suite"
 msgstr "Add a track after it"
 
@@ -19033,7 +19038,7 @@ msgstr ""
 "chains several tracks into one: their levels are balanced and the gaps at"
 " the joins removed. Tick"
 
-#: templates/guide.html:324 templates/menu_animation.html:586
+#: templates/guide.html:324 templates/menu_animation.html:590
 msgid "Enchaîner en fondu"
 msgstr "Crossfade between tracks"
 
@@ -19053,11 +19058,11 @@ msgstr ""
 "plays the track from that point; its two handles set where it starts and "
 "where it stops, like the fields"
 
-#: templates/guide.html:325 templates/menu_animation.html:668
+#: templates/guide.html:325 templates/menu_animation.html:672
 msgid "Commencer la musique à"
 msgstr "Start the music at"
 
-#: templates/guide.html:325 templates/menu_animation.html:679
+#: templates/guide.html:325 templates/menu_animation.html:683
 msgid "Terminer la musique à"
 msgstr "End the music at"
 
@@ -19065,7 +19070,7 @@ msgstr "End the music at"
 msgid "Musique plus courte que la vidéo :"
 msgstr "Music shorter than the video:"
 
-#: templates/guide.html:327 templates/menu_animation.html:756
+#: templates/guide.html:327 templates/menu_animation.html:760
 msgid "Répéter la musique en boucle"
 msgstr "Loop the music"
 
@@ -19073,7 +19078,7 @@ msgstr "Loop the music"
 msgid "la fait reprendre à son point de départ,"
 msgstr "makes it start over from its start point,"
 
-#: templates/guide.html:327 templates/menu_animation.html:761
+#: templates/guide.html:327 templates/menu_animation.html:765
 msgid "Enchaîner les reprises en fondu"
 msgstr "Crossfade the repeats"
 
@@ -19085,7 +19090,7 @@ msgstr "softens each join."
 msgid "Musique plus longue que la vidéo :"
 msgstr "Music longer than the video:"
 
-#: templates/guide.html:328 templates/menu_animation.html:693
+#: templates/guide.html:328 templates/menu_animation.html:697
 msgid "Garder la fin du morceau"
 msgstr "Keep the ending of the track"
 
@@ -19093,7 +19098,7 @@ msgstr "Keep the ending of the track"
 msgid "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 msgstr "shifts the start so its real ending lands with the video's, and"
 
-#: templates/guide.html:328 templates/menu_animation.html:787
+#: templates/guide.html:328 templates/menu_animation.html:791
 msgid "Terminer la musique en fondu"
 msgstr "Fade out the music at the end"
 
@@ -19101,7 +19106,7 @@ msgstr "Fade out the music at the end"
 msgid "évite une coupure nette. Si la piste se termine par un blanc,"
 msgstr "avoids a hard cut. If the track ends in silence,"
 
-#: templates/guide.html:328 templates/menu_animation.html:704
+#: templates/guide.html:328 templates/menu_animation.html:708
 msgid "Ignorer le blanc de fin"
 msgstr "Ignore trailing silence"
 
@@ -19109,7 +19114,7 @@ msgstr "Ignore trailing silence"
 msgid "le retire de la durée."
 msgstr "removes it from the duration."
 
-#: templates/guide.html:329 templates/menu_animation.html:775
+#: templates/guide.html:329 templates/menu_animation.html:779
 msgid "Commencer la musique en fondu"
 msgstr "Fade the music in"
 
@@ -19117,7 +19122,7 @@ msgstr "Fade the music in"
 msgid "monte progressivement le volume au début de la vidéo."
 msgstr "ramps the volume up at the start of the video."
 
-#: templates/guide.html:330 templates/menu_animation.html:714
+#: templates/guide.html:330 templates/menu_animation.html:718
 msgid "Volume musique"
 msgstr "Music volume"
 
@@ -19125,7 +19130,7 @@ msgstr "Music volume"
 msgid "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 msgstr "sets the level (above 100 % to lift a quiet track);"
 
-#: templates/guide.html:330 templates/menu_animation.html:732
+#: templates/guide.html:330 templates/menu_animation.html:736
 msgid "Niveau sonore standard"
 msgstr "Standard sound level"
 
@@ -19149,7 +19154,7 @@ msgstr ""
 msgid "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 msgstr "plays only its last seconds, to judge a fade-out or a cut."
 
-#: templates/guide.html:333 templates/menu_animation.html:743
+#: templates/guide.html:333 templates/menu_animation.html:747
 msgid "Caler sur la musique"
 msgstr "Sync to music"
 
@@ -19157,7 +19162,7 @@ msgstr "Sync to music"
 msgid "synchronise la durée sur celle du morceau —"
 msgstr "syncs the duration to the track length —"
 
-#: templates/guide.html:333 templates/menu_animation.html:748
+#: templates/guide.html:333 templates/menu_animation.html:752
 msgid "Dissocier"
 msgstr "Unlink"
 
@@ -22235,11 +22240,11 @@ msgstr "{heure} tag of the information line (Style › Titles tab)"
 msgid "Nuit et carton « Jour 2 » entre deux journées, carton final de synthèse"
 msgstr "Night and “Day 2” card between days, final summary card"
 
-#: templates/menu_animation.html:282
+#: templates/menu_animation.html:285
 msgid "Prévisualisation 3D"
 msgstr "3D preview"
 
-#: templates/menu_animation.html:284
+#: templates/menu_animation.html:287
 msgid ""
 "Ces réglages ne concernent que l'aperçu à l'écran : la vidéo exportée "
 "attend toujours que la carte soit complète, image par image."
@@ -22247,36 +22252,48 @@ msgstr ""
 "These settings only affect the on-screen preview: the exported video "
 "always waits for the map to be complete, frame by frame."
 
-#: templates/menu_animation.html:290
+#: templates/menu_animation.html:293
 msgid "Démarrage rapide — les premières secondes, la suite chargée en vol"
 msgstr "Quick start — the first seconds, the rest loaded on the fly"
 
-#: templates/menu_animation.html:291
+#: templates/menu_animation.html:294
 msgid "Lecture fluide — les principales zones"
 msgstr "Smooth playback — the main areas"
 
-#: templates/menu_animation.html:292
+#: templates/menu_animation.html:295
+msgid "Complète — toutes les zones"
+msgstr "Full — all areas"
+
+#: templates/menu_animation.html:295
 msgid "Complète — tout le parcours"
 msgstr "Full — the whole journey"
 
 #: templates/menu_animation.html:297
+msgid ""
+"Avec le suivi de caméra seulement. Au plus 200 vues d'avance, pour "
+"ménager les serveurs de cartes ; la suite se charge pendant l'aperçu."
+msgstr ""
+"With camera follow only. At most 200 views ahead, to go easy on the map "
+"servers; the rest loads during the preview."
+
+#: templates/menu_animation.html:301
 msgid "Ralentir tant que des zones de la carte sont vides"
 msgstr "Slow down while parts of the map are empty"
 
-#: templates/menu_animation.html:320
+#: templates/menu_animation.html:324
 msgid "Caméra 2D"
 msgstr "2D camera"
 
-#: templates/menu_animation.html:327
+#: templates/menu_animation.html:331
 msgid "Suit le géocacheur"
 msgstr "Follows the geocacher"
 
-#: templates/menu_animation.html:328 templates/menu_informations.html:369
+#: templates/menu_animation.html:332 templates/menu_informations.html:369
 #: templates/menu_names.html:91
 msgid "Fixe"
 msgstr "Fixed"
 
-#: templates/menu_animation.html:330
+#: templates/menu_animation.html:334
 msgid ""
 "Serrée à pied, elle s'éloigne pour un long trajet, la nuit et à la fin. "
 "Déplacer la carte pendant la lecture la laisse en place."
@@ -22284,16 +22301,16 @@ msgstr ""
 "Close up on foot, it pulls back for a long journey, at night and at the "
 "end. Moving the map during playback leaves it where it is."
 
-#: templates/menu_animation.html:333 templates/menu_photos_parcours.html:95
+#: templates/menu_animation.html:337 templates/menu_photos_parcours.html:95
 #: templates/stats_page.html:825
 msgid "Cadrage"
 msgstr "Framing"
 
-#: templates/menu_animation.html:335
+#: templates/menu_animation.html:339
 msgid "Serré"
 msgstr "Tight"
 
-#: templates/menu_animation.html:351
+#: templates/menu_animation.html:355
 msgid ""
 "Le fond de carte, le relief et l'ambiance se règlent dans Style › Cartes "
 "; la préparation de l'aperçu dans l'onglet Rythme."
@@ -22301,16 +22318,16 @@ msgstr ""
 "The basemap, relief and atmosphere are set under Style › Maps; preview "
 "preparation is in the Rhythm tab."
 
-#: templates/menu_animation.html:372 templates/menu_style.html:144
+#: templates/menu_animation.html:376 templates/menu_style.html:144
 #: templates/menu_style.html:292
 msgid "Randonnée"
 msgstr "Outdoors"
 
-#: templates/menu_animation.html:372
+#: templates/menu_animation.html:376
 msgid "Proche et naturel"
 msgstr "Close and natural"
 
-#: templates/menu_animation.html:372
+#: templates/menu_animation.html:376
 msgid ""
 "Caméra basse qui serre le sentier, relief naturel ombré, mouvements "
 "réactifs pour suivre les lacets."
@@ -22318,15 +22335,15 @@ msgstr ""
 "Low camera hugging the trail, natural shaded terrain, responsive "
 "movements to follow switchbacks."
 
-#: templates/menu_animation.html:373
+#: templates/menu_animation.html:377
 msgid "Balade"
 msgstr "Stroll"
 
-#: templates/menu_animation.html:373
+#: templates/menu_animation.html:377
 msgid "Proche du chemin"
 msgstr "Close to the path"
 
-#: templates/menu_animation.html:373
+#: templates/menu_animation.html:377
 msgid ""
 "Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief "
 "accentué et ombré, éclairage du soleil."
@@ -22334,7 +22351,7 @@ msgstr ""
 "Low camera hugging the geocacher (55°, close zoom), accentuated and "
 "shaded relief, sunlight."
 
-#: templates/menu_animation.html:374
+#: templates/menu_animation.html:378
 msgid ""
 "Inclinaison 62°, zoom moyen, suit le trajet, ambiance par défaut : "
 "l'équilibre du survol."
@@ -22342,11 +22359,11 @@ msgstr ""
 "62° tilt, medium zoom, follows the track, default ambiance: the balance "
 "of the flyover."
 
-#: templates/menu_animation.html:375
+#: templates/menu_animation.html:379
 msgid "Haut et large"
 msgstr "High and wide"
 
-#: templates/menu_animation.html:375
+#: templates/menu_animation.html:379
 msgid ""
 "Inclinaison 70°, zoom large, nord en haut, relief ombré et lumière stable"
 " : le paysage plutôt que le chemin."
@@ -22354,11 +22371,11 @@ msgstr ""
 "70° tilt, wide zoom, north up, shaded relief and steady light: the "
 "landscape rather than the path."
 
-#: templates/menu_animation.html:376
+#: templates/menu_animation.html:380
 msgid "Large et très doux"
 msgstr "Wide and very smooth"
 
-#: templates/menu_animation.html:376
+#: templates/menu_animation.html:380
 msgid ""
 "Cadrage plus haut et plus large, relief naturel, rotations amorties et "
 "transitions longues pour les grandes distances."
@@ -22366,15 +22383,15 @@ msgstr ""
 "Higher, wider framing, natural terrain, softened rotations and long "
 "transitions for long distances."
 
-#: templates/menu_animation.html:399
+#: templates/menu_animation.html:403
 msgid "Zoom de base"
 msgstr "Base zoom"
 
-#: templates/menu_animation.html:403
+#: templates/menu_animation.html:407
 msgid "Éloigner la caméra sur les trajets rapides"
 msgstr "Zoom out on fast sections"
 
-#: templates/menu_animation.html:425
+#: templates/menu_animation.html:429
 msgid ""
 "Agit sur la rotation, le zoom et le glissement de la caméra, sans changer"
 " la durée du survol."
@@ -22382,11 +22399,11 @@ msgstr ""
 "Affects camera rotation, zoom and movement without changing the flyover "
 "duration."
 
-#: templates/menu_animation.html:436 templates/menu_style.html:373
+#: templates/menu_animation.html:440 templates/menu_style.html:373
 msgid "Certains réglages 3D sont propres à ce parcours."
 msgstr "Some 3D settings are specific to this trip."
 
-#: templates/menu_animation.html:439
+#: templates/menu_animation.html:443
 msgid ""
 "Pour régler en situation : lancez l'aperçu et mettez-le en pause sur une "
 "étape — chaque réglage s'y voit aussitôt. Glisser sur la carte pivote le "
@@ -22398,7 +22415,7 @@ msgstr ""
 "double-click or the button at the bottom of the map realigns it with the "
 "route."
 
-#: templates/menu_animation.html:449 templates/menu_style.html:384
+#: templates/menu_animation.html:453 templates/menu_style.html:384
 msgid ""
 "Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance "
 "— suivront les préférences globales ; les personnalisations du parcours "
@@ -22407,11 +22424,11 @@ msgstr ""
 "All 3D settings of this trip — camera, maps, terrain and ambiance — will "
 "follow the global preferences; the trip's customizations are forgotten."
 
-#: templates/menu_animation.html:450 templates/menu_style.html:385
+#: templates/menu_animation.html:454 templates/menu_style.html:385
 msgid "Suivre les réglages globaux"
 msgstr "Follow global settings"
 
-#: templates/menu_animation.html:456
+#: templates/menu_animation.html:460
 msgid ""
 "Réinitialise les cinq réglages de la caméra : inclinaison 62°, zoom 15,5,"
 " zoom automatique, suit le trajet, douceur équilibrée — l'ambiance et les"
@@ -22421,39 +22438,39 @@ msgstr ""
 "follows the route, balanced smoothness — ambiance and maps are not "
 "affected."
 
-#: templates/menu_animation.html:465
+#: templates/menu_animation.html:469
 msgid "Suivi de caméra"
 msgstr "Camera follow"
 
-#: templates/menu_animation.html:477
+#: templates/menu_animation.html:481
 msgid "Chaque jour, quand il s'affiche"
 msgstr "Each day, when it appears"
 
-#: templates/menu_animation.html:478
+#: templates/menu_animation.html:482
 msgid "La tête du trajet"
 msgstr "The head of the route"
 
-#: templates/menu_animation.html:484
+#: templates/menu_animation.html:488
 msgid "1 — Minimal : hors champ uniquement"
 msgstr "1 — Minimal: off-screen only"
 
-#: templates/menu_animation.html:485
+#: templates/menu_animation.html:489
 msgid "2 — Discret : hors champ ou très périphérique"
 msgstr "2 — Subtle: off-screen or near the edge"
 
-#: templates/menu_animation.html:486
+#: templates/menu_animation.html:490
 msgid "3 — Dynamique : hors zone centrale"
 msgstr "3 — Dynamic: outside the central area"
 
-#: templates/menu_animation.html:487
+#: templates/menu_animation.html:491
 msgid "4 — Intense : recentrage et zoom systématiques"
 msgstr "4 — Intense: always recenter and zoom"
 
-#: templates/menu_animation.html:489
+#: templates/menu_animation.html:493
 msgid "Sans effet avec cette cible : la caméra suit le stylo en continu."
 msgstr "No effect with this target: the camera follows the pen continuously."
 
-#: templates/menu_animation.html:496
+#: templates/menu_animation.html:500
 msgid ""
 "Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
 "revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
@@ -22463,7 +22480,7 @@ msgstr ""
 "that view instead of centring on them. No effect with the “The head of "
 "the route” target."
 
-#: templates/menu_animation.html:503
+#: templates/menu_animation.html:507
 msgid ""
 "Après la dernière date, la caméra retrouve la position et le zoom du "
 "lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
@@ -22473,15 +22490,15 @@ msgstr ""
 " at launch: the final frame no longer depends on where the last caches "
 "are."
 
-#: templates/menu_animation.html:509
+#: templates/menu_animation.html:513
 msgid "Le trajet est désactivé : le suivi reste par jour."
 msgstr "The travel line is disabled: following stays per day."
 
-#: templates/menu_animation.html:510
+#: templates/menu_animation.html:514
 msgid "Ouvrir Style › Trajet"
 msgstr "Open Style › Route"
 
-#: templates/menu_animation.html:515
+#: templates/menu_animation.html:519
 msgid ""
 "La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
 "durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
@@ -22491,7 +22508,7 @@ msgstr ""
 " duration: with “By duration” or “Sync to music”, the video keeps the "
 "requested duration."
 
-#: templates/menu_animation.html:516
+#: templates/menu_animation.html:520
 msgid ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
@@ -22499,35 +22516,35 @@ msgstr ""
 "The view glides behind the pen drawing the travel line and adapts its "
 "zoom to the speed of the journey."
 
-#: templates/menu_animation.html:517
+#: templates/menu_animation.html:521
 msgid "En savoir plus"
 msgstr "Learn more"
 
-#: templates/menu_animation.html:544
+#: templates/menu_animation.html:548
 msgid "Fichier de musique"
 msgstr "Music file"
 
-#: templates/menu_animation.html:546
+#: templates/menu_animation.html:550
 msgid "Choisir un fichier audio"
 msgstr "Choose an audio file"
 
-#: templates/menu_animation.html:562
+#: templates/menu_animation.html:566
 msgid "Retirer la musique"
 msgstr "Remove the music"
 
-#: templates/menu_animation.html:575
+#: templates/menu_animation.html:579
 msgid "Morceaux enchaînés"
 msgstr "Tracks in sequence"
 
-#: templates/menu_animation.html:578
+#: templates/menu_animation.html:582
 msgid "Morceau à ajouter"
 msgstr "Track to add"
 
-#: templates/menu_animation.html:580
+#: templates/menu_animation.html:584
 msgid "Enchaîner un autre morceau après celui-ci"
 msgstr "Play another track after this one"
 
-#: templates/menu_animation.html:586
+#: templates/menu_animation.html:590
 msgid ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
@@ -22535,69 +22552,69 @@ msgstr ""
 "The end of each track fades out while the next one fades in, instead of "
 "playing back to back."
 
-#: templates/menu_animation.html:589
+#: templates/menu_animation.html:593
 msgid "Durée du fondu entre les morceaux, en secondes"
 msgstr "Length of the crossfade between tracks, in seconds"
 
-#: templates/menu_animation.html:606
+#: templates/menu_animation.html:610
 msgid "Cliquez pour écouter à partir d'ici"
 msgstr "Click to listen from here"
 
-#: templates/menu_animation.html:631
+#: templates/menu_animation.html:635
 msgid "Point de départ de la musique"
 msgstr "Music start point"
 
-#: templates/menu_animation.html:633
+#: templates/menu_animation.html:637
 msgid "Faites glisser pour choisir où commence la musique"
 msgstr "Drag to choose where the music starts"
 
-#: templates/menu_animation.html:635
+#: templates/menu_animation.html:639
 msgid "Point de fin de la musique"
 msgstr "Music end point"
 
-#: templates/menu_animation.html:637
+#: templates/menu_animation.html:641
 msgid "Faites glisser pour choisir où s'arrête la musique"
 msgstr "Drag to choose where the music stops"
 
-#: templates/menu_animation.html:643
+#: templates/menu_animation.html:647
 msgid "Début sauté"
 msgstr "Skipped intro"
 
-#: templates/menu_animation.html:644
+#: templates/menu_animation.html:648
 msgid "Non jouée"
 msgstr "Not played"
 
-#: templates/menu_animation.html:645
+#: templates/menu_animation.html:649
 msgid "Fondu d'entrée"
 msgstr "Fade-in"
 
-#: templates/menu_animation.html:646
+#: templates/menu_animation.html:650
 msgid "Fondu de sortie"
 msgstr "Fade-out"
 
-#: templates/menu_animation.html:647
+#: templates/menu_animation.html:651
 msgid "Reprise de la boucle"
 msgstr "Loop restarts"
 
-#: templates/menu_animation.html:648
+#: templates/menu_animation.html:652
 msgid "Fin de vidéo sans musique"
 msgstr "End of video without music"
 
-#: templates/menu_animation.html:656
+#: templates/menu_animation.html:660
 msgid "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 msgstr "Hear the music as in the video: start, fades, loop, end."
 
-#: templates/menu_animation.html:660
+#: templates/menu_animation.html:664
 msgid ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
 msgstr "Hear only the last seconds of the video, to judge how the music ends."
 
-#: templates/menu_animation.html:674 templates/menu_animation.html:685
+#: templates/menu_animation.html:678 templates/menu_animation.html:689
 msgid "ou faites glisser le repère de la forme d'onde"
 msgstr "or drag the marker on the waveform"
 
-#: templates/menu_animation.html:693
+#: templates/menu_animation.html:697
 msgid ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
@@ -22605,7 +22622,7 @@ msgstr ""
 "The music starts later, so that its real ending falls at the end of the "
 "video instead of being cut off."
 
-#: templates/menu_animation.html:704
+#: templates/menu_animation.html:708
 msgid ""
 "La durée de la musique est comptée sans son blanc de fin : une vidéo "
 "calée dessus se termine avec le dernier son."
@@ -22613,11 +22630,11 @@ msgstr ""
 "The music length is counted without its trailing silence: a video matched"
 " to it ends with the last sound."
 
-#: templates/menu_animation.html:716
+#: templates/menu_animation.html:720
 msgid "Aide : volume de la musique"
 msgstr "Help: music volume"
 
-#: templates/menu_animation.html:717
+#: templates/menu_animation.html:721
 msgid ""
 "Volume de la musique dans la vidéo, en part du volume du fichier : au-"
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
@@ -22627,11 +22644,11 @@ msgstr ""
 "above 100 %, a quiet track is raised. “Standard sound level” places the "
 "slider; moving it by hand takes back control."
 
-#: templates/menu_animation.html:734
+#: templates/menu_animation.html:738
 msgid "Aide : niveau sonore standard"
 msgstr "Help: standard sound level"
 
-#: templates/menu_animation.html:735
+#: templates/menu_animation.html:739
 msgid ""
 "Mesure le niveau moyen du morceau, sans ses silences, et place le curseur"
 " Volume sur ce qui l'amène à un niveau standard, sans jamais le faire "
@@ -22643,19 +22660,19 @@ msgstr ""
 " clipping: your videos sound equally loud, whatever the track. The whole "
 "track goes up or down as one, quiet passages stay quiet."
 
-#: templates/menu_animation.html:742
+#: templates/menu_animation.html:746
 msgid "Caler la durée de la vidéo sur celle de la musique"
 msgstr "Sync the video duration to the music"
 
-#: templates/menu_animation.html:746
+#: templates/menu_animation.html:750
 msgid "Calé sur la musique"
 msgstr "Synced to music"
 
-#: templates/menu_animation.html:749
+#: templates/menu_animation.html:753
 msgid "Différence"
 msgstr "Difference"
 
-#: templates/menu_animation.html:756
+#: templates/menu_animation.html:760
 msgid ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
@@ -22663,7 +22680,7 @@ msgstr ""
 "The music starts again from its start point each time it ends, until the "
 "end of the video."
 
-#: templates/menu_animation.html:761
+#: templates/menu_animation.html:765
 msgid ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
@@ -22671,19 +22688,19 @@ msgstr ""
 "The end of the music fades out while its beginning fades in, instead of "
 "an abrupt join."
 
-#: templates/menu_animation.html:764
+#: templates/menu_animation.html:768
 msgid "Durée du fondu entre les reprises, en secondes"
 msgstr "Crossfade duration between repeats, in seconds"
 
-#: templates/menu_animation.html:775
+#: templates/menu_animation.html:779
 msgid "Le volume de la musique monte progressivement au début de la vidéo."
 msgstr "The music volume rises gradually at the start of the video."
 
-#: templates/menu_animation.html:778
+#: templates/menu_animation.html:782
 msgid "Durée du fondu d'entrée, en secondes"
 msgstr "Fade-in duration, in seconds"
 
-#: templates/menu_animation.html:787
+#: templates/menu_animation.html:791
 msgid ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
@@ -22691,7 +22708,7 @@ msgstr ""
 "The music volume lowers gradually at the end of the video, instead of "
 "stopping abruptly."
 
-#: templates/menu_animation.html:790
+#: templates/menu_animation.html:794
 msgid "Durée du fondu de sortie, en secondes"
 msgstr "Fade-out duration, in seconds"
 

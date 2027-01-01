@@ -1176,6 +1176,10 @@ GLOBE3D_DEFAULTS = {
     "smoothness": "balanced",
     "hillshade": False,
     "sky": True,
+    # Une histoire de trouvailles compte souvent des centaines de trajets :
+    # tout préparer d'avance ferait attendre des minutes.
+    "prepare": "quick",
+    "hold_tiles": True,
 }
 
 

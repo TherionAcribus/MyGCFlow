@@ -12,7 +12,7 @@ import { importGpx } from './gpx-import.mjs';
 
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds.gpx');
 const PARIS = [2.3525, 48.853];
-const GLOBE3D = { pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true };
+const GLOBE3D = { pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true, prepare: 'quick', hold_tiles: true };
 
 const app = (page, body, arg) => page.evaluate(async ({ body, arg }) => {
   const pkg = await import('/static/js/index.js');
@@ -294,6 +294,76 @@ test('« Suit le trajet » : la carte tourne avec le suivi de caméra, puis revi
   await expect.poll(() => page.evaluate(() => Math.max(...window.headings)), { timeout: 30_000 }).toBeGreaterThan(3);
   await app(page, 'pkg.stopAnimation();');
   await expect.poll(async () => Math.abs((await globe(page)).heading), { timeout: 15_000 }).toBeLessThan(0.1);
+});
+
+test('préparation avant l’aperçu : annuler, démarrer maintenant, puis rien à refaire', async ({ page, request }) => {
+  await open(page);
+  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 45_000 });
+  await page.goto('about:blank');
+  await request.put('/api/settings', {
+    data: { main_view_3d: true, animation: { camera_follow: true, camera_dynamism: 4, rhythm_mode: 'duration', total_duration_seconds: 15 } },
+  });
+  // Tuiles lentes : la fenêtre reste ouverte le temps de cliquer.
+  let delay = 1500;
+  await page.route(/tile\.openstreetmap\.org/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    await route.fallback();
+  });
+  const errors = await open(page);
+  await expect.poll(async () => (await globe(page)).active, { timeout: 20_000 }).toBe(true);
+  await page.locator('#mainTabs a[href="#animation"]').click();
+  await expect(page.locator('#parcours3dPreviewSettings')).toBeVisible();
+  await expect(page.locator('#p3dPrepare')).toHaveValue('quick');
+  await look(page, PARIS, 8);
+  await expect.poll(async () => { const s = await globe(page); return s.viewZoom === 8 && s.missing === 0; }, { timeout: 30_000 }).toBe(true);
+  const state = () => app(page, 'return pkg.previewPlaybackState();');
+  const window3d = page.locator('.parcours-3d-prepare');
+
+  // Annuler : rien ne démarre, la vue n'a pas bougé et le globe y revient.
+  await page.locator('#btnQuickPreview').click();
+  await expect(window3d).toBeVisible();
+  await expect.poll(async () => { const s = await globe(page); return Math.hypot(s.center[0] - s.viewCenter[0], s.center[1] - s.viewCenter[1]); }, { timeout: 20_000 }).toBeGreaterThan(0.1);
+  await page.locator('.parcours-3d-prepare-abort').click();
+  await expect(window3d).toHaveCount(0);
+  await expect.poll(async () => { const s = await globe(page); return Math.hypot(s.center[0] - PARIS[0], s.center[1] - PARIS[1]); }).toBeLessThan(1e-4);
+  expect(await state()).toBe('idle');
+  expect((await globe(page)).preparation).toMatchObject({ aborted: true });
+
+  // Démarrer maintenant.
+  await page.locator('#btnQuickPreview').click();
+  await page.locator('.parcours-3d-prepare-skip').click();
+  await expect.poll(state).toBe('playing');
+  await expect(window3d).toHaveCount(0);
+  expect((await globe(page)).preparation).toMatchObject({ skipped: true });
+  await app(page, 'pkg.stopAnimation();');
+  await expect.poll(state).toBe('idle');
+
+  // Menée à terme, elle lance l'aperçu et n'est pas refaite.
+  delay = 0;
+  await look(page, PARIS, 8);
+  await page.locator('#btnQuickPreview').click();
+  await expect.poll(state, { timeout: 60_000 }).toBe('playing');
+  const made = (await globe(page)).preparation;
+  expect(made).toMatchObject({ skipped: false, aborted: false, timeouts: 0 });
+  expect(made.done).toBe(made.poses);
+  await app(page, 'pkg.stopAnimation();');
+  await expect.poll(state).toBe('idle');
+  await look(page, PARIS, 8);
+  await page.locator('#btnQuickPreview').click();
+  await expect.poll(state).toBe('playing');
+  expect((await globe(page)).preparation).toEqual(made);
+  await app(page, 'pkg.stopAnimation();');
+  expect(errors).toEqual([]);
+});
+
+test('sans suivi de caméra, l’aperçu part aussitôt', async ({ page }) => {
+  await open(page);
+  await open3d(page);
+  await page.locator('#btnQuickPreview').click();
+  expect((await globe(page)).preparation).toBeNull();
+  expect(await app(page, 'return pkg.previewPlaybackState();')).toBe('playing');
+  await app(page, 'pkg.stopAnimation();');
 });
 
 test('MapLibre absent : la page reste à plat et le dit', async ({ page }) => {

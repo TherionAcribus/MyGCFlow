@@ -272,11 +272,14 @@
                             </label>
                         </div>
                     </div>
+                    {% endif %}
 
+                    {% if mode in ('main', 'parcours') %}
                     <!-- Préparation et ralentissement de l'aperçu de la vue 3D
-                         (parcours_3d.js, préférence `survol3d`) : avec le rythme,
+                         (préférence `survol3d` du Parcours, `globe3d` de « Mes
+                         Géocaches ») : avec le rythme,
                          qu'ils conditionnent. Affiché seulement en vue 3D
-                         (syncButton de parcours_3d.js). -->
+                         (parcours_3d.js, globe3d_settings.js). -->
                     <div id="parcours3dPreviewSettings" hidden>
                         <div class="anim-section-divider mt-3 mb-2">
                             <span class="anim-section-label">{{ _("Prévisualisation 3D") }}{{ global_scope_badge() }}</span>
@@ -289,8 +292,9 @@
                                     <select id="p3dPrepare" class="form-select form-select-sm">
                                         <option value="quick">{{ _("Démarrage rapide — les premières secondes, la suite chargée en vol") }}</option>
                                         <option value="smooth">{{ _("Lecture fluide — les principales zones") }}</option>
-                                        <option value="full">{{ _("Complète — tout le parcours") }}</option>
+                                        <option value="full">{% if mode == 'main' %}{{ _("Complète — toutes les zones") }}{% else %}{{ _("Complète — tout le parcours") }}{% endif %}</option>
                                     </select>
+                                    {% if mode == 'main' %}<small class="form-hint text-muted">{{ _("Avec le suivi de caméra seulement. Au plus 200 vues d'avance, pour ménager les serveurs de cartes ; la suite se charge pendant l'aperçu.") }}</small>{% endif %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-6">

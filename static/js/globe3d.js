@@ -17,14 +17,16 @@
 import * as pkg from './index.js';
 import { isMainPage } from './app_mode.mjs';
 import { showGlobeBlocks, bindGlobeSettings, globeSettings } from './globe3d_settings.js';
-import { HEADING_REST, pitchAt, stepHeading } from './globe_camera.mjs';
+import { HEADING_REST, pitchAt, previewPoses, stepHeading } from './globe_camera.mjs';
 import { createProjector, globeProjector, globeShader, GLOBE_UNIFORMS, setGlobeProjector, unwrapRings, WORLD_M } from './globe_projection.mjs';
 import { registerMapView } from './lifecycle_engine.mjs';
 import { bindLookDrag } from './look_drag.mjs';
 import { setOlAside } from './ol_aside.mjs';
+import { openPrepareWindow } from './prepare_window.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { angleDelta, applyLookToPose } from './survol3d_camera.mjs';
 import { loadMapLibre, tileTools } from './survol3d_map.js';
+import { PREPARE_MODES, preparationMemorable } from './survol3d_prepare.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -60,6 +62,9 @@ let look = { bearing: 0, pitch: 0 }; // écart pris à la main, gardé jusqu'à 
 let unbindLook = null;
 let gestures = '';         // gestes ouverts : 'map', 'look' ou 'none'
 let requestedPitch = null;  // dernière inclinaison demandée par le geste en cours
+let preparing = null;      // fenêtre de préparation de la carte, ouverte
+let preparedKey = null;    // dernière préparation achevée
+let preparation = null;    // son bilan, pour les tests
 let gesturing = false;     // un geste sur le globe est en cours
 let aligning = false;      // le globe est en train de s'aligner sur OpenLayers
 let moved = false;         // geste en cours à répercuter sur les couches
@@ -278,7 +283,7 @@ function realign() {
 // Gestes, comme au Parcours : quand la lecture mène la caméra, glisser pivote le
 // regard ; sinon la carte se déplace à la main. Rien pendant un enregistrement.
 function syncGestures() {
-    const wanted = pkg.isRecordingActive() ? 'none' : following() ? 'look' : 'map';
+    const wanted = preparing || pkg.isRecordingActive() ? 'none' : following() ? 'look' : 'map';
     if (wanted === gestures) return;
     gestures = wanted;
     for (const handler of ['dragPan', 'dragRotate', 'scrollZoom', 'doubleClickZoom', 'keyboard', 'boxZoom', 'touchZoomRotate']) {
@@ -318,6 +323,12 @@ function updateProjector() {
 // Avant chaque rendu d'OpenLayers : le globe prend sa vue si elle a changé, et se
 // dessine dans la foulée — les deux cartes montrent toujours le même instant.
 function onPrecompose({ frameState }) {
+    if (preparing) {
+        // Lancé par un autre chemin (enregistrement, Espace) : la carte lui revient.
+        if (!playing()) return;
+        preparing.stop();
+        endPreparation();
+    }
     const { center, resolution } = frameState.viewState;
     updateHeading(frameState.viewState, frameState.size[0]);
     const { bearing, pitch } = applyLookToPose(basePose(center, resolution), look);
@@ -379,6 +390,7 @@ let stallSince = 0;
 let shadeMissing = false;
 
 function playbackRate(rawMs) {
+    if (!globeSettings().hold_tiles) return 1;
     const dt = Math.max(0, Number(rawMs) || 0) / 1000;
     const blank = tiles.uncoveredTiles() > 0;
     const wait = blank && held < MAX_HOLD_S;
@@ -431,7 +443,68 @@ function attributionText() {
         .filter((text, i, all) => text && all.indexOf(text) === i).join(' · ');
 }
 
-const hooks = { playbackRate, captureReady, attributionText, forcesImageCapture: () => true, keepsCameraFollow: () => gestures === 'look' };
+// Préparation de la carte avant un aperçu, comme au Parcours. Le globe seul
+// rejoue le mouvement de caméra : la vue de la page ne bouge pas, et il s'y
+// réaligne à la fin. Rien à faire sans suivi de caméra (la carte affichée suffit)
+// ni sans tuiles ; faite une fois pour les mêmes poses, le même fond et la même
+// taille. Résolue à false : ne pas lancer.
+function beforePlay() {
+    if (preparing) return null;
+    const def = pkg.basemapFor3d();
+    const { hillshade, orientation, smoothness, prepare } = globeSettings();
+    if (def.vector && !def.overlays.length && !hillshade) return null;
+    const plan = pkg.planPreviewCamera();
+    if (!plan) return null;
+    const mode = PREPARE_MODES[prepare];
+    const poses = previewPoses(plan, {
+        widthPx: host.clientWidth, follow: orientation === 'follow', smoothness,
+        fraction: mode.fraction, seconds: mode.seconds,
+    }).map(({ t, center, resolution, bearing }) => ({
+        t, center: window.ol.proj.toLonLat(center), zoom: zoomOf(resolution) - 1,
+        ...applyLookToPose({ ...basePose(center, resolution), bearing }, look),
+    }));
+    const key = JSON.stringify([poses, basemapKey, hillshade, host.clientWidth, host.clientHeight]);
+    return key === preparedKey ? null : prepareMap(poses, mode.idleMs, key);
+}
+
+async function prepareMap(poses, idleMs, key) {
+    const startedAt = performance.now();
+    pkg.hideMapPopup?.();
+    const overlay = openPrepareWindow(host, pkg.t);
+    preparing = overlay;
+    pkg.getMap().getViewport().classList.add('is-globe-preparing');
+    syncGestures();
+    const { done, timeouts } = await overlay.visit(poses, {
+        show: ({ center, zoom, bearing, pitch }) => {
+            aligning = true;
+            try { globe.jumpTo({ center, zoom, bearing, pitch }); } finally { aligning = false; }
+        },
+        whenIdle: (ms) => tiles.whenIdle(ms),
+        idleMs,
+        alive: () => active && preparing === overlay,
+    });
+    if (preparing === overlay) endPreparation();
+    const skipped = overlay.stopped === 'skip';
+    const aborted = overlay.stopped === 'abort';
+    if (preparationMemorable({ timeouts, skipped, aborted })) preparedKey = key;
+    preparation = {
+        poses: poses.length, done, timeouts, skipped, aborted,
+        coverT: poses[poses.length - 1].t, seconds: (performance.now() - startedAt) / 1000,
+    };
+    return active && !aborted;
+}
+
+// Rend la carte à la vue de la page, points compris.
+function endPreparation() {
+    preparing.close();
+    preparing = null;
+    synced = null;
+    pkg.getMap().getViewport().classList.remove('is-globe-preparing');
+    syncGestures();
+    pkg.getMap().render();
+}
+
+const hooks = { beforePlay, playbackRate, captureReady, attributionText, forcesImageCapture: () => true, keepsCameraFollow: () => gestures === 'look' };
 
 // --- Entrer, sortir --------------------------------------------------------------------
 
@@ -461,6 +534,8 @@ async function enter() {
     globe = new libre.Map({
         container: inner, style, center: [lng, lat], zoom: zoomOf(resolution) - 1,
         maxPitch: 85, transformCameraUpdate: onCameraUpdate,
+        // La lecture retrouve les tuiles préparées en mémoire (survol3d_map.js).
+        maxTileCacheZoomLevels: 40,
         fadeDuration: 0, attributionControl: { compact: false },
         canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
     });
@@ -529,6 +604,9 @@ function leave() {
     const olMap = pkg.getMap();
     active = false;
     registerMapView(null);
+    preparing?.stop();
+    if (preparing) endPreparation();
+    preparedKey = null;
     unbindLook?.();
     unbindLook = null;
     gestures = '';
@@ -619,6 +697,8 @@ export function getGlobeSnapshot() {
         heading: heading.bearing,
         look: { ...look },
         gestures,
+        preparing: Boolean(preparing),
+        preparation,
         shade: globe.getLayoutProperty('shade', 'visibility') === 'visible',
         patched: patched.size,
         points: (window.vectorSource?.getFeatures() || []).map((f) => ({

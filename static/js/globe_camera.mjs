@@ -9,12 +9,13 @@ import { angleDelta, smoothstep } from './survol3d_camera.mjs';
 // Miroir de GLOBE3D_DEFAULTS (settings_manager.py).
 export const GLOBE_DEFAULTS = Object.freeze({
     pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true,
+    prepare: 'quick', hold_tiles: true,
 });
 
 // Un style est un point de départ : tout ajustement donne « Personnalisé ».
 export const GLOBE_PRESETS = Object.freeze({
     ciel: Object.freeze({ pitch: 0, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true }),
-    cinema: GLOBE_DEFAULTS,
+    cinema: Object.freeze({ pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true }),
     panorama: Object.freeze({ pitch: 65, orientation: 'north', smoothness: 'balanced', hillshade: true, sky: true }),
     voyage: Object.freeze({ pitch: 55, orientation: 'follow', smoothness: 'gentle', hillshade: false, sky: true }),
 });
@@ -77,4 +78,44 @@ export function stepHeading(state, move, dt, level = 'balanced') {
     const rate = (state.rate - omega * temp) * decay;
     if (!move && Math.abs(angleDelta(bearing, 0)) < 0.05 && Math.abs(rate) < 0.5) return HEADING_REST;
     return { bearing: angleDelta(0, bearing), rate };
+}
+
+// --- Préparation de la carte avant l'aperçu ------------------------------------------
+
+// Vues préparées au plus : une longue histoire suivie de près en demanderait des
+// milliers — des minutes d'attente, et un téléchargement de masse que les
+// serveurs de tuiles interdisent. La suite se charge pendant l'aperçu.
+export const PREPARE_MAX_POSES = 200;
+
+// Poses à visiter pour charger la carte de l'aperçu à venir. `plan` : pose de la
+// vue à l'instant t (ms) par `plan.at(t)` → { center, resolution }, jusqu'à
+// `plan.endMs` (planPreviewCamera, mapgl.js). On rejoue la lecture à pas fixe,
+// rotation comprise, et on garde une pose dès que la vue a glissé d'une fraction
+// de sa largeur, changé d'échelle ou tourné.
+export function previewPoses(plan, {
+    widthPx, follow = false, smoothness = 'balanced', fraction = 0.3, seconds = null,
+    max = PREPARE_MAX_POSES, stepMs = 66, zoomStep = 0.6, bearingStep = 35,
+} = {}) {
+    const end = seconds == null ? plan.endMs : Math.min(plan.endMs, seconds * 1000);
+    const poses = [];
+    let kept = null;
+    let last = null;
+    let heading = HEADING_REST;
+    for (let t = 0; ; t = Math.min(end, t + stepMs)) {
+        const { center, resolution } = plan.at(t);
+        if (last && follow) {
+            const span = widthPx * resolution;
+            heading = stepHeading(heading, [(center[0] - last[0]) / span, (center[1] - last[1]) / span], stepMs / 1000, smoothness);
+        }
+        last = center;
+        const width = kept && widthPx * Math.min(resolution, kept.resolution);
+        if (!kept || t >= end
+            || Math.hypot(center[0] - kept.center[0], center[1] - kept.center[1]) > width * fraction
+            || Math.abs(Math.log2(resolution / kept.resolution)) > zoomStep
+            || Math.abs(angleDelta(kept.bearing, heading.bearing)) > bearingStep) {
+            kept = { t: t / 1000, center: [...center], resolution, bearing: heading.bearing };
+            poses.push(kept);
+        }
+        if (t >= end || poses.length >= max) return poses;
+    }
 }
