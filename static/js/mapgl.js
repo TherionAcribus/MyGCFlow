@@ -1424,8 +1424,9 @@ function updatePointAppearClock() {
     const now = sampleAppearClock();
     pointStyleVariables.now = now;
     // Lecture en pause : horloge figée, aucune frame ne diffère — ne pas
-    // entretenir une boucle de rendu pendant toute la pause.
-    if (livePausedAt !== null) return false;
+    // entretenir une boucle de rendu pendant toute la pause. Jamais `false` ici :
+    // OpenLayers y voit un arrêt, et le globe (globe3d.js) ne serait plus prévenu.
+    if (livePausedAt !== null) return;
     if (isLifecyclePage()) {
         const engine = lifecycleEngine();
         const vars = engine?.frameVars?.(now, animationMsPerDay());
@@ -1944,6 +1945,8 @@ function resetCameraFollow() {
             // En capture, un geste parasite ne doit pas figer le suivi pour
             // tout le reste de la vidéo.
             if (isRecordingActive()) return;
+            // Vue 3D : le geste y pivote le regard, le suivi continue.
+            if (mapHooks()?.keepsCameraFollow?.()) return;
             // L'annulation retire la piste/le trajet courant ; la suspension
             // empêche aussi les jours suivants d'en recréer un. Le prochain
             // lancement (resetCameraFollow) réactive normalement le suivi.
@@ -4140,6 +4143,16 @@ export function getCameraFollowSnapshot() {
         trackMs,
         pose: pose ? { center: canonicalCameraCenter(pose.center), zoom: pose.zoom } : null,
         view: view ? { center: view.getCenter(), zoom: view.getZoom() } : null,
+    };
+}
+
+// Vue 3D (globe3d.js) : mouvement de caméra en cours et horloge de la vidéo, pour
+// orienter la carte dans le sens du trajet, à l'écran comme à l'export.
+export function cameraMotionState() {
+    return {
+        following: animationInProgress && pkg.options.animation?.cameraFollow === true
+            && !cameraFollowSuspended && !cameraReturn,
+        clockMs: pointAppearClock.last,
     };
 }
 

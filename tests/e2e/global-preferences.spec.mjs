@@ -586,7 +586,9 @@ test('chaque section indique où son réglage est enregistré', async ({ page })
   // Une seule dérogation de portée dans l'onglet Style : la durée max. du
   // tracé (inputTimeTrail), préférence globale placée dans Style > Trajet
   // pour être réglée à côté de l'aperçu. Tout le reste est du thème.
-  await expect(page.locator('#style .gc-scope-badge.gc-scope-global')).toHaveCount(1);
+  // S'y ajoute l'ambiance du globe, visible en vue 3D seulement.
+  await expect(page.locator('#style #parcours3dMapSettings .gc-scope-badge.gc-scope-global')).toHaveCount(1);
+  await expect(page.locator('#style .gc-scope-badge.gc-scope-global')).toHaveCount(2);
   await page.locator('a[href="#tabTrail"]').click();
   await expect(page.locator('label[for="inputTimeTrail"] .gc-scope-badge.gc-scope-global')).toBeVisible();
 

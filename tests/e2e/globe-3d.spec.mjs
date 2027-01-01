@@ -1,7 +1,7 @@
 // Vue 3D de « Mes Géocaches » (docs/globe-3d.md) : le globe dans la page, avec
 // les mêmes filtres, dates, lecture, clics et export qu'à plat.
 //
-// Préférences globales remises en sortie : `main_view_3d`, `zones_display`,
+// Préférences globales remises en sortie : `main_view_3d`, `globe3d`, `zones_display`,
 // le rythme et la fin de vidéo posés par l'export.
 import { expect, test } from './base-test.mjs';
 import { readdirSync, rmSync, statSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { importGpx } from './gpx-import.mjs';
 
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds.gpx');
 const PARIS = [2.3525, 48.853];
+const GLOBE3D = { pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true };
 
 const app = (page, body, arg) => page.evaluate(async ({ body, arg }) => {
   const pkg = await import('/static/js/index.js');
@@ -45,8 +46,8 @@ const saved = (request, key) => expect.poll(async () => (await (await request.ge
 let settings;
 test.beforeEach(async ({ page, request }) => {
   const all = await (await request.get('/api/settings')).json();
-  settings = { main_view_3d: false, zones_display: false, animation: all.animation, recording: all.recording };
-  await request.put('/api/settings', { data: { main_view_3d: false } });
+  settings = { main_view_3d: false, globe3d: GLOBE3D, zones_display: false, animation: all.animation, recording: all.recording };
+  await request.put('/api/settings', { data: { main_view_3d: false, globe3d: GLOBE3D } });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
@@ -189,6 +190,112 @@ test('rechargée, la page rouvre le globe ; fond de carte et zones suivent', asy
   expect(errors).toEqual([]);
 });
 
+test('caméra 3D : styles, ajustement, valeurs d’usine et enregistrement', async ({ page, request }) => {
+  const errors = await open(page);
+  const openCamera = async () => {
+    await page.locator('#mainTabs a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+  };
+  await openCamera();
+  await expect(page.locator('#parcours3dSettings')).toBeHidden();
+  await open3d(page);
+  await expect(page.locator('#parcours3dSettings')).toBeVisible();
+  const preset = (name) => page.locator(`[data-p3d-preset="${name}"]`);
+  await expect(preset('cinema')).toHaveAttribute('aria-pressed', 'true');
+
+  // De près, l'inclinaison réglée ; de loin, la Terre reste droite.
+  await look(page, PARIS, 8);
+  await expect.poll(async () => (await globe(page)).pitch).toBeCloseTo(45, 3);
+  await look(page, PARIS, 1);
+  await expect.poll(async () => (await globe(page)).pitch).toBeCloseTo(0, 3);
+  await look(page, PARIS, 8);
+
+  await preset('panorama').click();
+  await expect.poll(async () => { const s = await globe(page); return [Math.round(s.pitch), s.shade]; }).toEqual([65, true]);
+  await page.locator('#p3dPitch').fill('30');
+  await expect.poll(async () => Math.round((await globe(page)).pitch)).toBe(30);
+  await expect(page.locator('#p3dPresetCustom')).toBeVisible();
+  await expect(preset('panorama')).toHaveAttribute('aria-pressed', 'false');
+  await saved(request, 'globe3d').toEqual({ ...GLOBE3D, pitch: 30, hillshade: true });
+
+  // Rechargée, la page garde ces réglages ; la caméra seule est réinitialisée.
+  await open(page);
+  await expect.poll(async () => (await globe(page)).active, { timeout: 20_000 }).toBe(true);
+  await openCamera();
+  await expect(page.locator('#p3dPitch')).toHaveValue('30');
+  await page.locator('#btnP3dCameraReset').click();
+  await saved(request, 'globe3d').toEqual({ ...GLOBE3D, hillshade: true });
+  expect(errors).toEqual([]);
+});
+
+test('gestes : zoomer ne détourne pas la caméra, pivoter se réaligne, la lecture reste juste', async ({ page }) => {
+  await open(page);
+  await open3d(page);
+  await look(page, PARIS, 4);
+  const box = await page.locator('#map').boundingBox();
+  const at = [box.x + box.width / 2, box.y + box.height / 2];
+  const notice = page.locator('#parcours3dLookNotice');
+  const interacting = () => app(page, 'return pkg.getMap().getView().getInteracting();');
+  await page.mouse.move(...at);
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(80);
+  }
+  await expect.poll(async () => (await globe(page)).viewZoom).toBeGreaterThan(4.5);
+  await expect.poll(interacting).toBe(false);
+  expect((await globe(page)).look).toEqual({ bearing: 0, pitch: 0 });
+  await expect(notice).toBeHidden();
+
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(at[0] + 80, at[1], { steps: 6 });
+  await page.mouse.up({ button: 'right' });
+  await expect(notice).toBeVisible();
+  expect(Math.abs((await globe(page)).bearing)).toBeGreaterThan(5);
+  await expect.poll(interacting).toBe(false);
+
+  // OpenLayers ne reconstruit pas ses points pendant un geste : un geste jamais
+  // terminé laissait toutes les trouvailles à l'écran pendant la lecture.
+  const painted = () => app(page, `
+    const layer = pkg.getMap().getAllLayers().find((l) => l.getSource() === window.vectorSource);
+    return layer.getRenderer().sourceRevision_;`);
+  const revision = () => app(page, 'return window.vectorSource.getRevision();');
+  expect(await app(page, 'return pkg.startPausedPreview();')).toBe(true);
+  await app(page, 'pkg.seekAnimationToDate(new Date(2026, 0, 2));');
+  await expect.poll(() => codes(page)).toHaveLength(2);
+  await expect.poll(async () => (await painted()) === (await revision())).toBe(true);
+
+  await page.locator('#btnParcours3dRealign').click();
+  await expect(notice).toBeHidden();
+  await expect.poll(async () => (await globe(page)).bearing).toBeCloseTo(0, 5);
+});
+
+test('« Suit le trajet » : la carte tourne avec le suivi de caméra, puis revient au nord', async ({ page, request }) => {
+  // Quatre départements : de vrais trajets, contrairement à la fixture de Paris.
+  await open(page);
+  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 45_000 });
+  await page.goto('about:blank');
+  await request.put('/api/settings', {
+    data: {
+      main_view_3d: true, globe3d: { ...GLOBE3D, orientation: 'follow', smoothness: 'reactive' },
+      animation: { camera_follow: true, camera_dynamism: 4, rhythm_mode: 'duration', total_duration_seconds: 10 },
+    },
+  });
+  await open(page);
+  await expect.poll(async () => (await globe(page)).active, { timeout: 20_000 }).toBe(true);
+  expect(await app(page, 'return pkg.options.animation.cameraFollow;')).toBe(true);
+  await page.evaluate(() => {
+    window.headings = [];
+    window.headingTimer = setInterval(async () => {
+      window.headings.push(Math.abs((await import('/static/js/index.js')).getGlobeSnapshot().heading));
+    }, 100);
+  });
+  await page.locator('#btnQuickPreview').click();
+  await expect.poll(() => page.evaluate(() => Math.max(...window.headings)), { timeout: 30_000 }).toBeGreaterThan(3);
+  await app(page, 'pkg.stopAnimation();');
+  await expect.poll(async () => Math.abs((await globe(page)).heading), { timeout: 15_000 }).toBeLessThan(0.1);
+});
+
 test('MapLibre absent : la page reste à plat et le dit', async ({ page }) => {
   await page.route('**/static/vendor/maplibre/maplibre-gl.js*', (route) => route.abort());
   const errors = await open(page);
@@ -199,15 +306,19 @@ test('MapLibre absent : la page reste à plat et le dit', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('la vidéo part du globe, fond de carte compris', async ({ page }) => {
+test('la vidéo part du globe, caméra inclinée, fond de carte et relief compris', async ({ page }) => {
   const dir = path.join(process.env.MYGCFLOW_E2E_RUNTIME, 'video');
   const videos = () => { try { return readdirSync(dir).filter((f) => f.endsWith('.mp4')); } catch { return []; } };
   const known = new Set(videos());
   await open(page);
   await open3d(page);
   // Terre entière, sans ciel au centre : couleur relevée dans l'image envoyée.
-  await page.evaluate(() => document.getElementById('vectorMap').click());
-  await look(page, PARIS, 3);
+  await page.evaluate(() => {
+    document.getElementById('vectorMap').click();
+    document.querySelector('[data-p3d-preset="panorama"]').click();
+  });
+  await look(page, PARIS, 6);
+  await expect.poll(async () => { const s = await globe(page); return [Math.round(s.pitch), s.shade]; }).toEqual([65, true]);
   await page.locator('a[href="#animation"]').click();
   await page.locator('#animationConfigTab').click();
   await page.locator('#inputDaysPerSecond').fill('12.5');

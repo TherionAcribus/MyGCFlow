@@ -2,7 +2,7 @@
 {# Récapitulatif avant export : durée, mode, définition, musique, destination.
    Rempli par updateExportSummary (ui.js) à chaque changement de réglage. #}
 <p class="export-summary form-hint text-muted border rounded px-3 py-2 mb-3" id="exportSummary" aria-live="polite"></p>
-{% if mode == 'parcours' %}
+{% if mode in ('main', 'parcours') %}
 {# Vue 3D : le regard pivoté dans l'aperçu est conservé et appliqué à la
    vidéo tant que la vue reste ouverte. Rappel explicite avant export, avec
    la même action de réalignement que la pilule posée sur la carte
@@ -18,6 +18,8 @@
         </button>
     </div>
 </div>
+{% endif %}
+{% if mode == 'parcours' %}
 {# Diagnostic de qualité du survol avant export : contrôles bloquants
    distingués des avertissements informatifs. Rempli par
    updateExportDiagnostic (ui.js) et jamais montré hors vue 3D. #}

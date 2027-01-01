@@ -1602,7 +1602,11 @@ Autres repères :
   dessine toujours les points : `vectorSource`, `seekAnimationToDate` et
   `forEachFeatureAtPixel` restent valables en 3D. Une nouvelle couche de la page
   principale est masquée en 3D sans `globeKeep: true` et un `postrender` qui
-  projette par `globeProjector()`. La fixture `my-finds.gpx` date ses trouvailles
+  projette par `globeProjector()`. Caméra et ambiance : préférence globale
+  `globe3d`, à remettre aux valeurs d'usine (`GLOBE3D` du même spec) ; relevés
+  `pitch`, `bearing`, `heading`, `look`, `shade`. Un écouteur `precompose` de la
+  carte ne doit jamais renvoyer `false` : OpenLayers coupe les suivants, dont
+  l'alignement du globe. La fixture `my-finds.gpx` date ses trouvailles
   du 1ᵉʳ au 6 janvier 2026 (date du log), pas 2025 (`<time>`).
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),

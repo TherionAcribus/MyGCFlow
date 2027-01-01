@@ -732,6 +732,8 @@ class AppSettings:
     # Vue 3D de « Mes Géocaches » : le globe (globe3d.js), retenue d'une
     # session à l'autre comme celle du Parcours (survol3d.enabled).
     main_view_3d: bool = False
+    # Caméra et ambiance de ce globe (globe_camera.mjs).
+    globe3d: dict = field(default_factory=lambda: dict(GLOBE3D_DEFAULTS))
     # Jeton embarqué dans le bookmarklet « MyGCFlow — Lab Caches » : protège
     # /api/labs/receive contre un POST forgé par un site tiers (CSRF local).
     # Généré à la première demande du bookmarklet ; conservé au reset — c'est
@@ -1162,6 +1164,30 @@ def coerce_survol3d(value, current: dict | None = None) -> dict:
                 item = clean(key, value[key])
                 if item is not None:
                     out[key] = item
+    return out
+
+
+# Globe de « Mes Géocaches » (globe3d.js) : mêmes réglages et mêmes bornes que le
+# survol du Parcours, sans ce qui n'a pas d'objet ici — centre et zoom viennent
+# de la carte et du suivi de caméra, l'éclairage suivait l'heure des étapes.
+GLOBE3D_DEFAULTS = {
+    "pitch": 45,
+    "orientation": "north",
+    "smoothness": "balanced",
+    "hillshade": False,
+    "sky": True,
+}
+
+
+def coerce_globe3d(value, current: dict | None = None) -> dict:
+    """Réglages du globe : patch partiel, valeur invalide → valeur courante
+    (sinon défaut)."""
+    out = dict(GLOBE3D_DEFAULTS)
+    for source in (current, value):
+        for key in out if isinstance(source, dict) else ():
+            kept = _clean_survol3d_value(key, source.get(key))
+            if kept is not None:
+                out[key] = kept
     return out
 
 
@@ -2065,6 +2091,7 @@ PREF_SPECS = tuple(_spec(**entry) for entry in (
     dict(name="zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
     dict(name="evolution_zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
     dict(name="main_view_3d", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="globe3d", write=WRITE_COERCED, coerce=coerce_globe3d),
     # --- Identifiants de l'installation (jamais écrits par PUT) ---
     dict(name="labs_receive_token", reload=lambda raw, d: str(raw) if raw else "", reset="preserve"),
     dict(name="logs_receive_token", reload=lambda raw, d: str(raw) if raw else "",

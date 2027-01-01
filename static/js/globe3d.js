@@ -16,10 +16,14 @@
 
 import * as pkg from './index.js';
 import { isMainPage } from './app_mode.mjs';
+import { showGlobeBlocks, bindGlobeSettings, globeSettings } from './globe3d_settings.js';
+import { HEADING_REST, pitchAt, stepHeading } from './globe_camera.mjs';
 import { createProjector, globeProjector, globeShader, GLOBE_UNIFORMS, setGlobeProjector, unwrapRings, WORLD_M } from './globe_projection.mjs';
 import { registerMapView } from './lifecycle_engine.mjs';
+import { bindLookDrag } from './look_drag.mjs';
 import { setOlAside } from './ol_aside.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
+import { angleDelta, applyLookToPose } from './survol3d_camera.mjs';
 import { loadMapLibre, tileTools } from './survol3d_map.js';
 
 const el = (id) => document.getElementById(id);
@@ -35,6 +39,9 @@ const CAPTURE_IDLE_MS = 15_000;
 const CAPTURE_BUDGET_MS = 45_000;
 const TILE_RETRY_MS = 20_000;
 const RASTERS = ['basemap', 'hillshade', 'contours'];
+// Ombrage du relief : un habillage. Attendu un temps, il ne bloque pas l'export.
+const SHADE = 'demShade';
+const SHADE_BUDGET_MS = 5_000;
 
 const SPACE = ['#101a33', '#05080f'];
 
@@ -46,7 +53,14 @@ let globe = null;          // carte MapLibre
 let tiles = null;          // tileTools
 let restoreOl = null;
 let flatView = null;       // vue OpenLayers de la 2D, rendue à la sortie
-let synced = null;         // pose commune : [x, y, résolution]
+let synced = null;         // pose commune : [x, y, résolution, cap, inclinaison]
+let heading = HEADING_REST; // orientation « suit le trajet »
+let headingFrom = null;    // { x, y, clockMs } du pas précédent
+let look = { bearing: 0, pitch: 0 }; // écart pris à la main, gardé jusqu'à « Réaligner »
+let unbindLook = null;
+let gestures = '';         // gestes ouverts : 'map', 'look' ou 'none'
+let requestedPitch = null;  // dernière inclinaison demandée par le geste en cours
+let gesturing = false;     // un geste sur le globe est en cours
 let aligning = false;      // le globe est en train de s'aligner sur OpenLayers
 let moved = false;         // geste en cours à répercuter sur les couches
 let basemapKey = '';
@@ -67,6 +81,11 @@ function loadCountries() {
         return data;
     }).catch((e) => { countries = null; throw e; });
     return countries;
+}
+
+// De près, l'atmosphère blanchirait la carte vers l'horizon.
+function skyStyle() {
+    return { 'atmosphere-blend': globeSettings().sky ? ['interpolate', ['linear'], ['zoom'], 1.5, 0.8, 3.5, 0.25, 8, 0] : 0 };
 }
 
 async function globeStyle(def) {
@@ -91,10 +110,16 @@ async function globeStyle(def) {
         layers.push({ id: 'background', type: 'background', paint: { 'background-color': '#dde3e6' } });
         raster('basemap', def.raster);
     }
+    sources[SHADE] = { type: 'raster-dem', tiles: [`${location.origin}/survol3d/terrain/{z}/{x}/{y}.png`], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') };
+    layers.push({
+        id: 'shade', type: 'hillshade', source: SHADE,
+        layout: { visibility: globeSettings().hillshade ? 'visible' : 'none' },
+        paint: { 'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#2b3440' },
+    });
     for (const overlay of def.overlays) raster(overlay.id, overlay, overlay.opacity);
     return {
         version: 8, projection: { type: 'globe' }, sources, layers,
-        sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.8, 5, 0.8, 8, 0] },
+        sky: skyStyle(),
     };
 }
 
@@ -123,6 +148,7 @@ function paintSpace() {
     SPACE.forEach((color, i) => gradient.addColorStop(i, color));
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
+    if (!globeSettings().sky) return;
     let seed = 7;
     const next = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (let i = Math.round(w * h / 5000); i > 0; i -= 1) {
@@ -195,6 +221,81 @@ function keepLayer(layer) {
     return layer.get('globeKeep') === true;
 }
 
+// --- Caméra : orientation du trajet, inclinaison, regard ------------------------------
+
+const playing = () => el('controlBar')?.getAttribute('data-playback-state') === 'running';
+const following = () => playing() && pkg.cameraMotionState().following;
+
+// Un pas de l'orientation, mené par le déplacement de la vue à l'heure de la
+// vidéo : image retentée ou pause, l'horloge n'avance pas et rien ne tourne.
+function updateHeading({ center: [x, y], resolution }, width) {
+    const { following: moving, clockMs } = pkg.cameraMotionState();
+    const from = headingFrom;
+    headingFrom = { x, y, clockMs };
+    const dt = from ? (clockMs - from.clockMs) / 1000 : 0;
+    if (!(dt > 0) || dt > 0.5) return;
+    const { orientation, smoothness } = globeSettings();
+    const dx = x - from.x;
+    const span = width * resolution;
+    const move = moving && orientation === 'follow'
+        ? [(dx - Math.round(dx / WORLD_M) * WORLD_M) / span, (y - from.y) / span] : null;
+    heading = stepHeading(heading, move, dt, smoothness);
+    // Au repos, rien d'autre n'entretient le rendu pendant le retour au nord.
+    if (!move && heading !== HEADING_REST && !pkg.isRecordingActive()) pkg.getMap().render();
+}
+
+// Pose réglée, sans le regard : elle dépend de la distance (`pitchAt`).
+function basePose(center, resolution) {
+    const lat = window.ol.proj.toLonLat(center)[1];
+    const earth = WORLD_M / Math.PI / (resolution * Math.cos(lat * Math.PI / 180));
+    return { bearing: heading.bearing, pitch: pitchAt(globeSettings().pitch, earth, host.clientHeight) };
+}
+
+// Geste sur le globe : zoomer suit l'inclinaison réglée à cette distance ;
+// seul un pivot voulu à la main devient un regard.
+// MapLibre garde à part la pose demandée, sans nos retouches, tout le geste.
+function onCameraUpdate(next) {
+    if (aligning || !active) return {};
+    const pivot = next.pitch - (requestedPitch ?? globe.getPitch());
+    requestedPitch = next.pitch;
+    if (Math.abs(pivot) > 1e-6) return { pitch: Math.min(85, Math.max(0, globe.getPitch() + pivot)) };
+    return { pitch: applyLookToPose(basePose(window.ol.proj.fromLonLat([next.center.lng, next.center.lat]), WORLD_M / 256 / 2 ** (next.zoom + 1)), look).pitch };
+}
+
+function setLook(next) {
+    look = next;
+    const shown = active && Boolean(look.bearing || look.pitch) && !pkg.isRecordingActive();
+    for (const id of ['parcours3dLookNotice', 'parcours3dLookExportNotice']) el(id).hidden = !shown;
+}
+
+function realign() {
+    if (pkg.isRecordingActive() || !(look.bearing || look.pitch)) return false;
+    setLook({ bearing: 0, pitch: 0 });
+    pkg.getMap().render();
+    return true;
+}
+
+// Gestes, comme au Parcours : quand la lecture mène la caméra, glisser pivote le
+// regard ; sinon la carte se déplace à la main. Rien pendant un enregistrement.
+function syncGestures() {
+    const wanted = pkg.isRecordingActive() ? 'none' : following() ? 'look' : 'map';
+    if (wanted === gestures) return;
+    gestures = wanted;
+    for (const handler of ['dragPan', 'dragRotate', 'scrollZoom', 'doubleClickZoom', 'keyboard', 'boxZoom', 'touchZoomRotate']) {
+        globe[handler][wanted === 'map' ? 'enable' : 'disable']();
+    }
+    setLook(look);
+}
+
+// Réglage changé : la pose au prochain rendu, l'ambiance tout de suite.
+function applySettings() {
+    if (!active) return;
+    if (globe.getLayer('shade')) globe.setLayoutProperty('shade', 'visibility', globeSettings().hillshade ? 'visible' : 'none');
+    globe.setSky(skyStyle());
+    paintSpace();
+    pkg.getMap().render();
+}
+
 // --- Une vue pour deux cartes --------------------------------------------------------
 
 const zoomOf = (resolution) => Math.log2(WORLD_M / 256 / resolution);
@@ -218,12 +319,15 @@ function updateProjector() {
 // dessine dans la foulée — les deux cartes montrent toujours le même instant.
 function onPrecompose({ frameState }) {
     const { center, resolution } = frameState.viewState;
-    if (!synced || center[0] !== synced[0] || center[1] !== synced[1] || resolution !== synced[2]) {
-        synced = [center[0], center[1], resolution];
+    updateHeading(frameState.viewState, frameState.size[0]);
+    const { bearing, pitch } = applyLookToPose(basePose(center, resolution), look);
+    const pose = [center[0], center[1], resolution, bearing, pitch];
+    if (!synced || pose.some((value, i) => Math.abs(value - synced[i]) > 1e-9 * Math.max(1, Math.abs(value)))) {
+        synced = pose;
         aligning = true;
         try {
             const [lng, lat] = window.ol.proj.toLonLat(center);
-            globe.jumpTo({ center: [lng, lat], zoom: zoomOf(resolution) - 1 });
+            globe.jumpTo({ center: [lng, lat], zoom: zoomOf(resolution) - 1, bearing, pitch });
             updateProjector();
             globe.redraw();
         } finally {
@@ -231,12 +335,7 @@ function onPrecompose({ frameState }) {
         }
         placePopup();
     }
-    const recording = pkg.isRecordingActive?.() === true;
-    if (globe.dragPan.isEnabled() === recording) {
-        for (const handler of ['dragPan', 'dragRotate', 'scrollZoom', 'doubleClickZoom', 'keyboard', 'boxZoom', 'touchZoomRotate']) {
-            globe[handler][recording ? 'disable' : 'enable']();
-        }
-    }
+    syncGestures();
 }
 
 // Geste sur le globe : la vue d'OpenLayers suit.
@@ -246,7 +345,13 @@ function onGlobeMove() {
     const view = pkg.getMap().getView();
     view.setCenter(window.ol.proj.fromLonLat([lng, lat]));
     view.setResolution(WORLD_M / 256 / 2 ** (globe.getZoom() + 1));
-    synced = [...view.getCenter(), view.getResolution()];
+    const base = basePose(view.getCenter(), view.getResolution());
+    const expected = applyLookToPose(base, look);
+    const turned = Math.abs(angleDelta(expected.bearing, globe.getBearing())) > 0.01
+        || Math.abs(expected.pitch - globe.getPitch()) > 0.01;
+    if (turned) setLook({ bearing: angleDelta(base.bearing, globe.getBearing()), pitch: globe.getPitch() - base.pitch });
+    const pose = turned ? applyLookToPose(base, look) : expected;
+    synced = [...view.getCenter(), view.getResolution(), pose.bearing, pose.pitch];
     updateProjector();
     moved = true;
 }
@@ -271,6 +376,7 @@ function placePopup() {
 let rate = 1;
 let held = 0;
 let stallSince = 0;
+let shadeMissing = false;
 
 function playbackRate(rawMs) {
     const dt = Math.max(0, Number(rawMs) || 0) / 1000;
@@ -297,8 +403,15 @@ async function captureReady(ratio) {
         await tiles.whenIdle(CAPTURE_IDLE_MS);
         if (!active) return;
         const missing = RASTERS.reduce((n, id) => n + tiles.uncoveredTiles(id, { includeErrored: true }), 0);
-        if (!missing) return;
-        if (performance.now() - started > (Number(window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS) || CAPTURE_BUDGET_MS)) {
+        const shade = globeSettings().hillshade ? tiles.uncoveredTiles(SHADE, { includeErrored: true }) : 0;
+        const waited = performance.now() - started;
+        if (!shade) shadeMissing = false;
+        if (!missing && (!shade || shadeMissing || waited > SHADE_BUDGET_MS)) {
+            // Panne constatée : les images suivantes ne l'attendent plus.
+            shadeMissing = shade > 0;
+            return;
+        }
+        if (missing && waited > (Number(window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS) || CAPTURE_BUDGET_MS)) {
             throw new Error(pkg.t('Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait contenu des zones vides. Vérifiez la connexion ou choisissez un autre fond de carte, puis relancez l’export.'));
         }
         // MapLibre ne retente jamais une tuile en erreur de lui-même.
@@ -313,11 +426,12 @@ async function captureReady(ratio) {
 
 function attributionText() {
     const def = pkg.basemapFor3d();
-    return [def?.raster, ...(def?.overlays || [])].filter(Boolean).map((r) => r.attribution)
+    const shade = globeSettings().hillshade ? pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') : '';
+    return [...[def?.raster, ...(def?.overlays || [])].filter(Boolean).map((r) => r.attribution), shade]
         .filter((text, i, all) => text && all.indexOf(text) === i).join(' · ');
 }
 
-const hooks = { playbackRate, captureReady, attributionText, forcesImageCapture: () => true };
+const hooks = { playbackRate, captureReady, attributionText, forcesImageCapture: () => true, keepsCameraFollow: () => gestures === 'look' };
 
 // --- Entrer, sortir --------------------------------------------------------------------
 
@@ -345,7 +459,8 @@ async function enter() {
     const { center, resolution } = olMap.getView().getState();
     const [lng, lat] = window.ol.proj.toLonLat(center);
     globe = new libre.Map({
-        container: inner, style, center: [lng, lat], zoom: zoomOf(resolution) - 1, maxPitch: 75,
+        container: inner, style, center: [lng, lat], zoom: zoomOf(resolution) - 1,
+        maxPitch: 85, transformCameraUpdate: onCameraUpdate,
         fadeDuration: 0, attributionControl: { compact: false },
         canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
     });
@@ -355,7 +470,20 @@ async function enter() {
         const timer = setTimeout(() => reject(new Error(pkg.t('la carte ne répond pas'))), STYLE_TIMEOUT_MS);
         globe.once('style.load', () => { clearTimeout(timer); resolve(); });
     });
-    tiles = tileTools(globe, RASTERS);
+    tiles = tileTools(globe, [...RASTERS, SHADE]);
+    // La boussole rend la vue réglée, pas une vue à plat nord en haut.
+    inner.querySelector('.maplibregl-ctrl-compass')?.addEventListener('click', (event) => {
+        event.stopImmediatePropagation();
+        realign();
+    }, true);
+    unbindLook = bindLookDrag(globe.getCanvas(), {
+        enabled: () => gestures === 'look',
+        onTurn: (bearing, pitch) => {
+            setLook({ bearing: look.bearing + bearing, pitch: Math.max(-85, Math.min(85, look.pitch + pitch)) });
+            pkg.getMap().render();
+        },
+        onRealign: realign,
+    });
     basemapKey = JSON.stringify(def);
     paintSpace();
 
@@ -364,6 +492,8 @@ async function enter() {
     flatView = olMap.getView();
     olMap.setView(new window.ol.View({ center, resolution, maxZoom: flatView.getMaxZoom(), multiWorld: true }));
     synced = null;
+    heading = HEADING_REST;
+    headingFrom = null;
     updateProjector();
     // Rendu immédiat : la pose du globe doit exister avant toute couche.
     mapKeys = [
@@ -373,8 +503,20 @@ async function enter() {
     ];
     restoreOl = setOlAside(olMap, keepLayer);
     olMap.getLayers().forEach((layer) => layer.changed());
-    globe.on('movestart', () => { if (!aligning) olMap.getView().beginInteraction(); });
-    globe.on('moveend', () => { if (!aligning && olMap.getView().getInteracting()) olMap.getView().endInteraction(0); });
+    // Un geste interrompu par un alignement se termine aussi : OpenLayers ne
+    // reconstruit plus ses points tant qu'il se croit manipulé.
+    gesturing = false;
+    globe.on('movestart', () => {
+        if (aligning || gesturing) return;
+        gesturing = true;
+        olMap.getView().beginInteraction();
+    });
+    globe.on('moveend', () => {
+        requestedPitch = null;
+        if (!gesturing) return;
+        gesturing = false;
+        olMap.getView().endInteraction(0);
+    });
     globe.on('move', onGlobeMove);
     globe.on('render', onGlobeRender);
     registerMapView(hooks);
@@ -387,6 +529,10 @@ function leave() {
     const olMap = pkg.getMap();
     active = false;
     registerMapView(null);
+    unbindLook?.();
+    unbindLook = null;
+    gestures = '';
+    setLook({ bearing: 0, pitch: 0 });
     window.ol.Observable.unByKey(mapKeys);
     mapKeys = [];
     for (const restore of patched.values()) restore();
@@ -440,8 +586,6 @@ async function setView3d(on, { save = true } = {}) {
 // --- Sélecteurs 2D / 3D ---------------------------------------------------------------------
 
 const switches = () => [el('parcoursViewSwitchToolbar'), el('parcoursViewSwitch')].filter(Boolean);
-const playing = () => el('controlBar')?.getAttribute('data-playback-state') === 'running';
-
 function syncSwitches() {
     for (const group of switches()) {
         group.classList.toggle('is-3d', active);
@@ -454,6 +598,7 @@ function syncSwitches() {
         }
     }
     document.body.classList.toggle('main-view-3d', active);
+    showGlobeBlocks(active);
 }
 
 // Relevé pour les tests et le débogage. `points` : pixels des trouvailles
@@ -469,6 +614,12 @@ export function getGlobeSnapshot() {
         zoom: globe.getZoom(),
         viewCenter: window.ol.proj.toLonLat(view.getCenter()),
         viewZoom: zoomOf(view.getResolution()),
+        bearing: globe.getBearing(),
+        pitch: globe.getPitch(),
+        heading: heading.bearing,
+        look: { ...look },
+        gestures,
+        shade: globe.getLayoutProperty('shade', 'visibility') === 'visible',
         patched: patched.size,
         points: (window.vectorSource?.getFeatures() || []).map((f) => ({
             code: f.get('gc_code'), pixel: globeProjector().project(...f.getGeometry().getCoordinates()),
@@ -485,6 +636,13 @@ function initGlobe3d() {
             if (!button || playing()) return;
             if (event.detail > 0) button.blur();
             void setView3d(button.dataset.view3d === 'true');
+        });
+    }
+    bindGlobeSettings({ onChange: applySettings, isActive: () => active });
+    for (const id of ['btnParcours3dRealign', 'btnParcours3dLookExportRealign']) {
+        el(id).addEventListener('click', (event) => {
+            if (event.detail > 0) event.currentTarget.blur();
+            realign();
         });
     }
     const bar = el('controlBar');

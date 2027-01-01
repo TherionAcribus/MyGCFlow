@@ -394,6 +394,23 @@
                                 </button>
                             </div>
                         </div>
+                        {% elif mode == 'main' %}
+                        <!-- Ambiance du globe (globe3d_settings.js, préférence
+                             `globe3d`) : le fond de carte reste celui de la
+                             galerie ci-dessus, commun à la 2D et à la 3D. -->
+                        <div id="parcours3dMapSettings" hidden>
+                            <h6 class="gc-section-title mt-3">
+                                <i class="ti ti-cube text-muted me-1"></i>{{ _("Vue 3D") }}{{ global_scope_badge() }}
+                            </h6>
+                            <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHillshade"><label class="form-check-label" for="p3dHillshade">{{ _("Ombrage du relief") }}</label></div>
+                            <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dSky"><label class="form-check-label" for="p3dSky">{{ _("Étoiles et atmosphère") }}</label></div>
+                            <div class="d-flex justify-content-end gap-1 mt-2">
+                                <button type="button" id="btnP3dAmbianceReset" class="btn btn-sm btn-outline-secondary"
+                                        title="{{ _("Ombrage désactivé, étoiles et atmosphère activées — la caméra et le fond de carte ne sont pas touchés.") }}">
+                                    <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Valeurs d'usine") }}
+                                </button>
+                            </div>
+                        </div>
                         {% endif %}
 
                         <!-- Clé API Stadia Maps : préférence GLOBALE (pas un

@@ -10,7 +10,9 @@
 //
 // MapLibre (~1 Mo) n'est chargé qu'à la première bascule.
 
+import { bindLookDrag } from './look_drag.mjs';
 import { setOlAside } from './ol_aside.mjs';
+import { bindQuickTargets } from './quick_targets.mjs';
 import {
     basemapDef, createSurvolMap, loadMapLibre, skySpec,
 } from './survol3d_map.js';
@@ -183,7 +185,7 @@ export function createParcours3d(deps) {
     // de test — le relief rendu répond-il derrière la caméra ?
     let lookGuard = null;
     let lastFrameAt = 0;
-    let lookDrag = null;         // { pointerId, x, y } pendant le glisser
+    let unbindLookDrag = null;   // coupe le geste du regard (look_drag.mjs)
     let lookObserver = null;
 
     // Réglages 3D : miroir local, seule vérité du module. Le cache global
@@ -887,7 +889,7 @@ export function createParcours3d(deps) {
         // l'enregistrement reproduit ce que l'utilisateur voyait (constat
         // d'audit 2.5 : la vidéo ignorait l'écart, délibérément mais en
         // incohérence avec l'aperçu). Pendant l'enregistrement le geste
-        // reste coupé (onLookDown) : l'écart est celui pris en aperçu,
+        // reste coupé (bindLook) : l'écart est celui pris en aperçu,
         // conservé d'une lecture à l'autre dans la même vue.
         if (look.bearing || look.pitch) {
             pose = applyLookToPose(pose, look);
@@ -1714,9 +1716,8 @@ export function createParcours3d(deps) {
                 deps.getMap()?.un('change:size', onOlResize);
                 restoreOl?.();
                 restoreOl = null;
-                window.removeEventListener('blur', cancelLookDrag);
-                document.removeEventListener('visibilitychange', cancelLookDragWhenHidden);
-                cancelLookDrag();
+                unbindLookDrag?.();
+                unbindLookDrag = null;
                 try { survolMap?.map.remove(); } catch (_) { /* construction inachevée */ }
                 survolMap = null;
                 host?.remove();
@@ -1788,86 +1789,33 @@ export function createParcours3d(deps) {
     function bindLook() {
         const canvas = survolMap?.map.getCanvas();
         if (!canvas) return;
-        canvas.addEventListener('pointerdown', onLookDown);
-        canvas.addEventListener('pointermove', onLookMove);
-        canvas.addEventListener('pointerup', onLookUp);
-        canvas.addEventListener('pointercancel', onLookUp);
-        canvas.addEventListener('lostpointercapture', onLookUp);
-        canvas.addEventListener('dblclick', onLookDblclick);
-        window.addEventListener('blur', cancelLookDrag);
-        document.addEventListener('visibilitychange', cancelLookDragWhenHidden);
+        unbindLookDrag = bindLookDrag(canvas, {
+            enabled: () => lookPlaybackRunning() && !deps.isRecording?.(),
+            onTurn: (bearing, pitch) => {
+                if (!survolMap) return;
+                look = {
+                    bearing: look.bearing + bearing,
+                    pitch: Math.max(-70, Math.min(70, look.pitch + pitch)),
+                };
+                prepareInputsVersion++;
+                // Lecture figée (pause) : plus aucune image n'est pilotée — la pose
+                // est reposée tout de suite, sinon le geste n'apparaîtrait qu'à la
+                // reprise. En lecture, les images suffisent (une toutes les ~16 ms).
+                if (performance.now() - lastFrameAt > 100) reposeLast();
+                syncRealignButton();
+            },
+            onRealign: () => {
+                if (!look.bearing && !look.pitch) return false;
+                realignLook();
+                return true;
+            },
+        });
         const bar = document.getElementById('controlBar');
         if (bar) {
             lookObserver = new MutationObserver(syncLookInteractions);
             lookObserver.observe(bar, { attributes: true, attributeFilter: ['data-playback-state'] });
         }
         syncLookInteractions();
-    }
-
-    function releaseLookCapture(pointerId) {
-        const canvas = survolMap?.map.getCanvas();
-        try {
-            if (canvas?.hasPointerCapture?.(pointerId)) canvas.releasePointerCapture(pointerId);
-        } catch (_) {
-            // Le pointeur peut déjà être parti (annulation système, sortie de
-            // la page) : la fin du geste ne dépend pas de cette libération.
-        }
-    }
-
-    function cancelLookDrag() {
-        if (!lookDrag) return;
-        const pointerId = lookDrag.pointerId;
-        lookDrag = null;
-        releaseLookCapture(pointerId);
-    }
-
-    function cancelLookDragWhenHidden() {
-        if (document.hidden) cancelLookDrag();
-    }
-
-    function onLookDown(event) {
-        if (!lookPlaybackRunning() || deps.isRecording?.()) return;
-        if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
-        lookDrag = { pointerId: event.pointerId, button: event.button, x: event.clientX, y: event.clientY };
-        // Sans capture, un relâchement au-dessus d'un panneau ou hors de la
-        // carte n'arrive jamais au canevas : le retour de la souris, bouton
-        // pourtant levé, continuait de pivoter le regard.
-        try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
-    }
-
-    function onLookMove(event) {
-        if (!lookDrag || event.pointerId !== lookDrag.pointerId) return;
-        // Garde-fou même si un pointerup est perdu malgré la capture (copie
-        // d'écran système, geste interrompu par le navigateur, souris
-        // débranchée) : aucun bouton suivi enfoncé = le geste est terminé.
-        const mask = event.pointerType === 'mouse' && lookDrag.button === 2 ? 2 : 1;
-        if (event.pointerType === 'mouse' && (event.buttons & mask) === 0) {
-            cancelLookDrag();
-            return;
-        }
-        const dx = event.clientX - lookDrag.x;
-        const dy = event.clientY - lookDrag.y;
-        lookDrag.x = event.clientX;
-        lookDrag.y = event.clientY;
-        const canvas = survolMap?.map.getCanvas();
-        if (!canvas) return;
-        // Sensibilité proche du pivot natif : traverser la vue en largeur
-        // tourne le regard d'un demi-tour, en hauteur d'un quart. Glisser
-        // vers le haut monte le regard vers l'horizon.
-        look = {
-            bearing: look.bearing + (dx * 180) / canvas.clientWidth,
-            pitch: Math.max(-70, Math.min(70, look.pitch - (dy * 90) / canvas.clientHeight)),
-        };
-        prepareInputsVersion++;
-        // Lecture figée (pause) : plus aucune image n'est pilotée — la pose
-        // est reposée tout de suite, sinon le geste n'apparaîtrait qu'à la
-        // reprise. En lecture, les images suffisent (une toutes les ~16 ms).
-        if (performance.now() - lastFrameAt > 100) reposeLast();
-        syncRealignButton();
-    }
-
-    function onLookUp(event) {
-        if (lookDrag?.pointerId === event.pointerId) cancelLookDrag();
     }
 
     // Réalignement du regard sur le trajet : double-clic sur la carte ou
@@ -1910,13 +1858,6 @@ export function createParcours3d(deps) {
         }
     }
 
-    function onLookDblclick(event) {
-        if (!lookPlaybackRunning()) return;
-        if (!look.bearing && !look.pitch) return;
-        realignLook();
-        event.preventDefault();
-    }
-
     // Bulle d'une étape ouverte en vue 3D : [lon, lat] de l'étape, reprojetée
     // à chaque mouvement de la caméra pour que la bulle la suive (le
     // positionnement d'OpenLayers est géographique, la conversion passe par
@@ -1950,9 +1891,8 @@ export function createParcours3d(deps) {
         tileRetries.clear();
         lookObserver?.disconnect();
         lookObserver = null;
-        window.removeEventListener('blur', cancelLookDrag);
-        document.removeEventListener('visibilitychange', cancelLookDragWhenHidden);
-        cancelLookDrag();
+        unbindLookDrag?.();
+        unbindLookDrag = null;
         look = { bearing: 0, pitch: 0 };
         lookFrame = null;
         // Bulle d'une étape ouverte : son ancre projetée ne veut plus rien
@@ -2387,59 +2327,6 @@ export function createParcours3d(deps) {
         syncRealignButton();
     }
 
-    // Accès rapide posé sur la carte : chaque entrée ouvre l'onglet où vit
-    // réellement la famille de réglages (réorganisation du lot 1), l'amène à
-    // l'écran et la signale ~2 s. C'est une navigation guidée, pas une
-    // duplication des contrôles — leurs ids et leur sauvegarde restent uniques.
-    const QUICK_TARGETS = {
-        map: {
-            main: '#mainTabs a[href="#style"]', tab: 'a[href="#tabMap"]',
-            target: 'parcours3dMapSettings',
-        },
-        camera: {
-            main: '#mainTabs a[href="#animation"]', tab: '#cameraConfigTab',
-            target: 'parcours3dSettings',
-        },
-        preview: {
-            main: '#mainTabs a[href="#animation"]', tab: '#animationConfigTab',
-            target: 'parcours3dPreviewSettings',
-        },
-        export: {
-            main: '#mainTabs a[href="#animation"]', tab: '#recordingConfigTab',
-            target: 'recordForcedImagesNotice',
-        },
-    };
-
-    // Dernière navigation demandée : deux entrées cliquées à la suite ne
-    // doivent pas flasher une cible depuis lors abandonnée.
-    let quickTargetSeq = 0;
-
-    function showQuickTarget(name) {
-        const spec = QUICK_TARGETS[name];
-        if (!spec) return;
-        const seq = ++quickTargetSeq;
-        deps.showBsTab?.(document.querySelector(spec.main));
-        deps.showBsTab?.(document.querySelector(spec.tab));
-        // Fondu Bootstrap (~150 ms) : le déplacement et le flash attendent
-        // que le panneau soit réellement visible.
-        setTimeout(() => {
-            if (!active || seq !== quickTargetSeq) return;
-            const target = el(spec.target);
-            if (!target) return;
-            target.scrollIntoView({ block: 'center' });
-            target.classList.add('gc-control-flash');
-            setTimeout(() => target.classList.remove('gc-control-flash'), 2000);
-            const focusable = target.querySelector?.('select, input, button, [tabindex]');
-            if (focusable) focusable.focus({ preventScroll: true });
-            else {
-                // Cible non interactive (notice de l'export) : le focus suit
-                // quand même la navigation, sans entrer dans la tabulation.
-                target.tabIndex = -1;
-                target.focus({ preventScroll: true });
-            }
-        }, 250);
-    }
-
     // Vignettes animées des préréglages (lot 8c) : l'animation est un décor.
     // Sous réduction de mouvement, l'image fixe `-still` la remplace d'office ;
     // le bouton discret du libellé « Style de survol » permet en outre de les
@@ -2550,12 +2437,7 @@ export function createParcours3d(deps) {
         syncToolbarSwitchPlayback();
         // Accès rapide aux réglages de la vue : navigation vers leur famille,
         // jamais pendant l'enregistrement (la pilule entière est alors cachée).
-        for (const item of document.querySelectorAll('[data-p3d-quick]')) {
-            item.addEventListener('click', (event) => {
-                blurForPointer(event);
-                showQuickTarget(item.dataset.p3dQuick);
-            });
-        }
+        bindQuickTargets({ showTab: (tab) => deps.showBsTab?.(tab), isActive: () => active });
         // Préréglages de la caméra : un point de départ posé d'un clic — rien
         // de verrouillé, tout ajustement à la main donne « Personnalisé ».
         for (const btn of document.querySelectorAll('[data-p3d-preset]')) {

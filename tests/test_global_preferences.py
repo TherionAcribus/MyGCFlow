@@ -1087,7 +1087,7 @@ class ResetScopeTests(unittest.TestCase):
             'map_default_center', 'map_default_zoom', 'map_framing',
             'locationless_display', 'main_discovery_sources', 'labs_auto_fetch_coords',
             'dnf_display', 'dnf_in_trail', 'dnf_same_day_display',
-            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display', 'main_view_3d',
+            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display', 'main_view_3d', 'globe3d',
             'logs_collect_full_once', 'logs_collect_scope',
             'recording_configured', 'animation', 'evolution_animation',
             'evolution_dataset_id', 'evolution_infos_template', 'infos_template',
@@ -1100,6 +1100,18 @@ class ResetScopeTests(unittest.TestCase):
         self.assertFalse(preserved & reset, 'un champ ne peut être des deux côtés')
         self.assertEqual(preserved | reset, all_fields,
                          'chaque champ de AppSettings doit être classé (réinitialisé ou préservé)')
+
+    def test_globe3d_patch_keeps_the_rest_and_ignores_invalid_values(self):
+        defaults = settings_manager.GLOBE3D_DEFAULTS
+        cases = [
+            ({'pitch': 30}, {**defaults, 'pitch': 30}),
+            ({'hillshade': True}, {**defaults, 'pitch': 30, 'hillshade': True}),
+            ({'pitch': 'x', 'orientation': 'sud', 'sky': 'x', 'inconnu': 1},
+             {**defaults, 'pitch': 30, 'hillshade': True}),
+        ]
+        for patch, expected in cases:
+            self.client.put('/api/settings', json={'globe3d': patch})
+            self.assertEqual(self.client.get('/api/settings').get_json()['globe3d'], expected)
 
     def test_get_exposes_exactly_the_expected_keys(self):
         # Verrou de l'exposition : un champ interne (jeton logs, horodatages,
@@ -1119,7 +1131,7 @@ class ResetScopeTests(unittest.TestCase):
             'map_default_center', 'map_default_zoom', 'map_framing',
             'locationless_display', 'main_discovery_sources', 'labs_auto_fetch_coords',
             'dnf_display', 'dnf_in_trail', 'dnf_same_day_display',
-            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display', 'main_view_3d',
+            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display', 'main_view_3d', 'globe3d',
             'labs_receive_token', 'stadia_api_key',
             'recording', 'recording_configured',
             'animation', 'evolution_animation', 'evolution_dataset_id',
