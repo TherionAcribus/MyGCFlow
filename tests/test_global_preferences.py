@@ -19,6 +19,7 @@ from settings_manager import (
     coerce_profile,
     coerce_recording_settings,
     coerce_settings,
+    coerce_weather_appearance,
 )
 
 
@@ -275,6 +276,53 @@ class StrictBooleanCoercionTests(unittest.TestCase):
         self.assertTrue(coerce_recording_settings({"offline_normalization": "false"}).offline_normalization)
         self.assertTrue(coerce_recording_settings({"offline_normalization": 0}).offline_normalization)
         self.assertFalse(coerce_recording_settings({"offline_normalization": False}).offline_normalization)
+
+
+class WeatherAppearanceCoercionTests(unittest.TestCase):
+    """Apparence météo proposée aux parcours vierges : quatre clés validées
+    indépendamment, jamais enabled ni les corrections."""
+
+    DEFAULTS = {"badge": "top_left", "ambience": "normal", "light": True, "umbrella": True}
+
+    def test_defaults_and_complete_valid_value(self):
+        self.assertEqual(coerce_settings({}).weather_appearance, self.DEFAULTS)
+        custom = {"badge": "bottom_right", "ambience": "strong", "light": False, "umbrella": False}
+        self.assertEqual(coerce_settings({"weather_appearance": custom}).weather_appearance, custom)
+
+    def test_invalid_values_fall_back_key_by_key(self):
+        got = coerce_settings({"weather_appearance": {
+            "badge": "en-plein-milieu",
+            "ambience": "tempête",
+            "light": "oui",
+            "umbrella": 0,
+        }}).weather_appearance
+        self.assertEqual(got, self.DEFAULTS)
+        got = coerce_settings({"weather_appearance": {
+            "badge": "top_right",
+            "ambience": "light",
+            "light": False,
+            "umbrella": "non",
+        }}).weather_appearance
+        self.assertEqual(got, {**self.DEFAULTS, "badge": "top_right", "ambience": "light", "light": False})
+
+    def test_non_object_and_partial_object_are_safe(self):
+        for value in (None, "strong", 42, []):
+            self.assertEqual(coerce_settings({"weather_appearance": value}).weather_appearance, self.DEFAULTS, value)
+        self.assertEqual(
+            coerce_settings({"weather_appearance": {"badge": "none"}}).weather_appearance,
+            {**self.DEFAULTS, "badge": "none"})
+        self.assertEqual(
+            coerce_settings({"weather_appearance": {
+                **self.DEFAULTS, "enabled": True, "fixes": {"2026-01-01": {}}, "surprise": 1,
+            }}).weather_appearance,
+            self.DEFAULTS)
+
+    def test_a_patch_keeps_the_current_value_of_missing_or_invalid_keys(self):
+        current = {"badge": "bottom_right", "ambience": "strong", "light": False, "umbrella": False}
+        self.assertEqual(coerce_weather_appearance({"badge": "invalide"}, current), current)
+        self.assertEqual(
+            coerce_weather_appearance({"badge": "top_right"}, current),
+            {**current, "badge": "top_right"})
 
 
 class EvolutionInfosTemplateTests(unittest.TestCase):
@@ -992,6 +1040,7 @@ class ResetScopeTests(unittest.TestCase):
             'animation': {'days_per_second': 5}, 'infos_template': '{date}',
             'default_profile_uid': uid, 'dnf_display': True, 'date_format': 'us',
             'temperature_unit': 'f',
+            'weather_appearance': {'badge': 'none', 'ambience': 'strong', 'light': False, 'umbrella': False},
         })
         self._reset()
         payload = self._settings()
@@ -1007,6 +1056,8 @@ class ResetScopeTests(unittest.TestCase):
         self.assertFalse(payload['dnf_display'])
         self.assertEqual(payload['date_format'], 'auto')
         self.assertEqual(payload['temperature_unit'], 'c')
+        self.assertEqual(payload['weather_appearance'],
+                         {'badge': 'top_left', 'ambience': 'normal', 'light': True, 'umbrella': True})
 
     def test_every_appsettings_field_is_classified(self):
         # Garde-fou : tout champ ajouté à AppSettings doit être classé ici —
@@ -1043,7 +1094,7 @@ class ResetScopeTests(unittest.TestCase):
             'evolution_undated_archives',
             'poses_animation', 'poses_infos_template', 'poses_archived_display',
             'parcours_animation', 'parcours_infos_template', 'parcours_playback',
-            'parcours_photo_display', 'survol3d',
+            'weather_appearance', 'parcours_photo_display', 'survol3d',
         }
         all_fields = {f.name for f in fields(settings_manager.AppSettings)}
         self.assertFalse(preserved & reset, 'un champ ne peut être des deux côtés')
@@ -1077,7 +1128,7 @@ class ResetScopeTests(unittest.TestCase):
             'poses_animation', 'poses_infos_template', 'poses_archived_display',
             'poses_names_privacy',
             'parcours_animation', 'parcours_infos_template', 'parcours_playback',
-            'parcours_photo_display', 'parcours_routing', 'survol3d',
+            'weather_appearance', 'parcours_photo_display', 'parcours_routing', 'survol3d',
         }
         payload = self.client.get('/api/settings').get_json()
         self.assertEqual(set(payload), expected)
@@ -1285,6 +1336,34 @@ class SettingsApiTests(unittest.TestCase):
         self.client.put('/api/settings', json={'language': 'en'})
 
         self.assertEqual(self.client.get('/api/settings').get_json()['temperature_unit'], 'f')
+
+    def test_weather_appearance_survives_a_round_trip(self):
+        custom = {'badge': 'bottom_right', 'ambience': 'strong', 'light': False, 'umbrella': False}
+        response = self.client.put('/api/settings', json={'weather_appearance': custom})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get('/api/settings').get_json()['weather_appearance'], custom)
+        self.assertNotIn('enabled', self.client.get('/api/settings').get_json()['weather_appearance'])
+        self.assertNotIn('fixes', self.client.get('/api/settings').get_json()['weather_appearance'])
+
+    def test_a_partial_weather_appearance_patch_merges_key_by_key(self):
+        custom = {'badge': 'bottom_right', 'ambience': 'strong', 'light': False, 'umbrella': False}
+        self.client.put('/api/settings', json={'weather_appearance': custom})
+        self.client.put('/api/settings', json={'weather_appearance': {'badge': 'top_right'}})
+
+        self.assertEqual(self.client.get('/api/settings').get_json()['weather_appearance'],
+                         {**custom, 'badge': 'top_right'})
+
+        self.client.put('/api/settings', json={'weather_appearance': {'badge': 'invalide', 'light': 'oui'}})
+        self.assertEqual(self.client.get('/api/settings').get_json()['weather_appearance'],
+                         {**custom, 'badge': 'top_right'})
+
+    def test_a_patch_without_weather_appearance_preserves_it(self):
+        custom = {'badge': 'bottom_right', 'ambience': 'strong', 'light': False, 'umbrella': False}
+        self.client.put('/api/settings', json={'weather_appearance': custom})
+        self.client.put('/api/settings', json={'language': 'en'})
+
+        self.assertEqual(self.client.get('/api/settings').get_json()['weather_appearance'], custom)
 
     def test_locationless_display_survives_a_round_trip(self):
         self.assertEqual(

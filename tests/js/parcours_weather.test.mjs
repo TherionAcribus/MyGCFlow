@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
     LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, localMinutes,
-    normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve,
+    normalizeTemperatureUnit, normalizeWeatherAppearance, normalizeWeatherSettings, SKIES, slotOf, stopWeathers,
+    temperatureAt, temperatureCurve,
     temperatureInputRange, temperatureRangeText, toDisplayUnit, tripSummary, umbrellaAt,
     wallMinutes, weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
@@ -182,6 +183,17 @@ test('corrections : par moment, avec ou sans relevé', () => {
     // Les corrections d'étapes sont conservées comme celles des moments.
     const kept = normalizeWeatherSettings({ stop_fixes: { GC1: { sky: 'rain' } } });
     assert.deepEqual(kept.stop_fixes, { GC1: { sky: 'rain' } });
+});
+
+test('apparence météo globale : quatre clés validées une à une', () => {
+    assert.deepEqual(normalizeWeatherAppearance(null),
+        { badge: 'top_left', ambience: 'normal', light: true, umbrella: true });
+    assert.deepEqual(normalizeWeatherAppearance({
+        badge: 'bottom_right', ambience: 'strong', light: false, umbrella: false,
+        enabled: true, fixes: { [DATE]: {} },
+    }), { badge: 'bottom_right', ambience: 'strong', light: false, umbrella: false });
+    assert.deepEqual(normalizeWeatherAppearance({ badge: 'milieu', ambience: 'light', light: 'oui', umbrella: 0 }),
+        { badge: 'top_left', ambience: 'light', light: true, umbrella: true });
 });
 
 test('withStopFix : miroir de withFix, sans entrée vide ni mutation', () => {

@@ -1007,7 +1007,17 @@ coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
 `none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`
 et `stop_fixes` = `{clé d'étape: {sky?, temp?}}` (200 au plus,
 `MAX_STOP_FIXES`),
-prioritaires sur le relevé et valables sans lui. La pastille contourne
+prioritaires sur le relevé et valables sans lui.
+
+**Héritage de l'apparence** : les quatre clés `badge`, `ambience`, `light`
+et `umbrella` forment aussi la préférence globale `weather_appearance`. En
+changer une dans un parcours enregistre l'objet complet comme défaut global,
+en retrait ; activer la météo d'un parcours encore vierge — aucune apparence
+personnalisée ni correction — y copie ce défaut. `enabled`, `fixes` et
+`stop_fixes` ne sont jamais hérités : l'accord reste propre à chaque parcours
+et les corrections décrivent un voyage particulier. Un parcours déjà
+personnalisé n'est pas réensemencé quand on coupe puis réactive sa météo.
+La pastille contourne
 le titre, la ligne d'infos, les images et les panneaux Stats de son coin : sous
 leur pile (au-dessus en bas), ou à côté quand la pile prend toute la hauteur
 (`clearFixedPosition`) ; le cartouche fixe de la fiche des caches s'écarte

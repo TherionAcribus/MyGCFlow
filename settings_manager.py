@@ -24,6 +24,8 @@ from event_flash import (
 )
 from poses_effects import coerce_poses_effects, poses_effects_defaults
 from poses_names import coerce_names_privacy, coerce_poses_names, poses_names_defaults, privacy_defaults
+from parcours_weather import AMBIENCES as WEATHER_AMBIENCES
+from parcours_weather import BADGES as WEATHER_BADGES
 from parcours_style import coerce_parcours_style, parcours_style_defaults
 from parcours_cards import coerce_parcours_cards, parcours_cards_defaults
 from parcours_info import coerce_parcours_info, parcours_info_defaults
@@ -618,6 +620,11 @@ PARCOURS_ROUTING_RETIRED_URLS = {
 }
 
 
+def weather_appearance_defaults() -> dict:
+    """Apparence météo proposée à l'activation d'un parcours vierge."""
+    return {"badge": WEATHER_BADGES[0], "ambience": "normal", "light": True, "umbrella": True}
+
+
 @dataclass
 class AppSettings:
     version: int = COORDINATE_ORDER_VERSION
@@ -811,6 +818,9 @@ class AppSettings:
     parcours_playback: dict = field(default_factory=lambda: dict(PARCOURS_PLAYBACK_DEFAULTS))
     # Itinéraires réels : jamais renvoyée telle quelle à la page (ors_key).
     parcours_routing: dict = field(default_factory=lambda: dict(PARCOURS_ROUTING_DEFAULTS))
+    # Apparence météo reprise par un parcours encore vierge à l'activation.
+    # Ni enabled ni les corrections ne font partie de cette préférence.
+    weather_appearance: dict = field(default_factory=weather_appearance_defaults)
     parcours_photo_display: dict = field(default_factory=lambda: dict(PARCOURS_PHOTO_DISPLAY_DEFAULTS))
     survol3d: dict = field(default_factory=lambda: dict(SURVOL3D_DEFAULTS))
     examples_seeded: bool = False  # True une fois les profils d'exemple créés (premier lancement)
@@ -1021,6 +1031,36 @@ def coerce_parcours_photo_display(value, current: dict | None = None) -> dict:
                 item = clean(key, value[key])
                 if item is not None:
                     out[key] = item
+    return out
+
+
+def _clean_weather_appearance_value(key, item):
+    if key == "badge":
+        return item if item in WEATHER_BADGES else None
+    if key == "ambience":
+        return item if item in WEATHER_AMBIENCES else None
+    if key in ("light", "umbrella"):
+        return item if isinstance(item, bool) else None
+    return None
+
+
+def coerce_weather_appearance(value, current: dict | None = None) -> dict:
+    """Préférence d'apparence météo : patch partiel, clé invalide → valeur
+    courante (sinon défaut). Seules les quatre clés d'apparence sont gardées :
+    ni l'activation ni les corrections d'un parcours ne sont héritées."""
+    base = weather_appearance_defaults()
+    if isinstance(current, dict):
+        for key in base:
+            kept = _clean_weather_appearance_value(key, current.get(key))
+            if kept is not None:
+                base[key] = kept
+    out = dict(base)
+    if isinstance(value, dict):
+        for key in out:
+            if key in value:
+                kept = _clean_weather_appearance_value(key, value[key])
+                if kept is not None:
+                    out[key] = kept
     return out
 
 
@@ -2055,6 +2095,7 @@ PREF_SPECS = tuple(_spec(**entry) for entry in (
     dict(name="parcours_playback", write=WRITE_COERCED, coerce=coerce_parcours_playback),
     dict(name="parcours_routing", write=WRITE_COERCED, coerce=coerce_parcours_routing,
          reset="partial", serialize=_serialize_parcours_routing),
+    dict(name="weather_appearance", write=WRITE_COERCED, coerce=coerce_weather_appearance),
     dict(name="parcours_photo_display", write=WRITE_COERCED, coerce=coerce_parcours_photo_display),
     dict(name="survol3d", write=WRITE_COERCED, coerce=coerce_survol3d),
     # --- Flags internes de migration ---

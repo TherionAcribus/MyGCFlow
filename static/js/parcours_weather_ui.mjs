@@ -12,11 +12,11 @@ import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from 
 import { isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
-    legTemperatures, legWeatherSamples, normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, stopWeathers,
-    temperatureAt, temperatureCurve, temperatureInputRange, temperatureRangeText, toDisplayUnit, tripSummary, umbrellaAt,
-    wallMinutes, weatherAt, withFix, withStopFix, zoneOffsetMinutes,
+    legTemperatures, legWeatherSamples, normalizeTemperatureUnit, normalizeWeatherAppearance, normalizeWeatherSettings,
+    SKIES, stopWeathers, temperatureAt, temperatureCurve, temperatureInputRange, temperatureRangeText, toDisplayUnit,
+    tripSummary, umbrellaAt, wallMinutes, weatherAt, WEATHER_APPEARANCE_DEFAULTS, withFix, withStopFix, zoneOffsetMinutes,
 } from './parcours_weather.mjs';
-import { TEMPERATURE_UNIT_EVENT } from './settings_api.mjs';
+import { saveSettingsPatch, TEMPERATURE_UNIT_EVENT } from './settings_api.mjs';
 
 const el = (id) => document.getElementById(id);
 const CELLS_PER_REQUEST = 25;   // une requête du serveur au service
@@ -366,6 +366,42 @@ export function createParcoursWeather(deps) {
         deps.changed();
         // Étapes déplacées pendant l'attente.
         if (failure === null && missingPoints().length) ensure();
+    }
+
+    // L'API expose un objet nettoyé même quand la colonne weather est NULL :
+    // « encore vierge » signifie donc l'objet tout à défaut. Tout écart —
+    // apparence choisie ou correction — est une personnalisation à préserver.
+    function hasNoStoredWeather(item) {
+        if (!item) return false;
+        const stored = normalizeWeatherSettings(item.weather);
+        const appearance = normalizeWeatherAppearance(stored);
+        return stored.enabled === false
+            && appearance.badge === WEATHER_APPEARANCE_DEFAULTS.badge
+            && appearance.ambience === WEATHER_APPEARANCE_DEFAULTS.ambience
+            && appearance.light === WEATHER_APPEARANCE_DEFAULTS.light
+            && appearance.umbrella === WEATHER_APPEARANCE_DEFAULTS.umbrella
+            && Object.keys(stored.fixes).length === 0
+            && Object.keys(stored.stop_fixes).length === 0;
+    }
+
+    function appearancePreference() {
+        return normalizeWeatherAppearance((typeof window !== 'undefined' ? window.userSettings : null)?.weather_appearance);
+    }
+
+    // Le choix d'apparence d'un parcours devient le défaut proposé aux
+    // parcours encore vierges. Écriture en retrait, sans blocage ni retour
+    // utilisateur : le réglage du parcours est déjà enregistré par save().
+    function rememberAppearance() {
+        const next = normalizeWeatherAppearance(settings);
+        if (typeof window === 'undefined') return;
+        window.userSettings = { ...(window.userSettings || {}), weather_appearance: next };
+        void saveSettingsPatch({ weather_appearance: next })
+            .then((ok) => {
+                if (!ok) console.warn('[PARCOURS] Apparence météo globale non enregistrée.');
+            })
+            .catch((error) => {
+                console.warn('[PARCOURS] Apparence météo globale non enregistrée :', error);
+            });
     }
 
     // Écritures à la suite : deux corrections rapprochées ne se croisent pas.
@@ -890,20 +926,33 @@ export function createParcoursWeather(deps) {
             seq++;
             loading = 0;
             request = { state: 'idle', message: '', done: 0, total: 0 };
-            save({ ...settings, enabled: on });
+            // L'activation ensemence l'apparence préférée seulement dans un
+            // parcours encore vierge. `enabled` ne fait jamais partie de cet
+            // héritage : chaque parcours garde son accord propre.
+            const item = S().listing.find((entry) => entry.id === contextId);
+            const inherited = on && hasNoStoredWeather(item) ? appearancePreference() : {};
+            save({ ...settings, ...inherited, enabled: on });
             if (on) await ensure();
         });
         el('parcoursWeatherBadge')?.addEventListener('change', (event) => {
-            if (contextId !== null) save({ ...settings, badge: event.target.value });
+            if (contextId === null) return;
+            save({ ...settings, badge: event.target.value });
+            rememberAppearance();
         });
         el('parcoursWeatherAmbience')?.addEventListener('change', (event) => {
-            if (contextId !== null) save({ ...settings, ambience: event.target.value });
+            if (contextId === null) return;
+            save({ ...settings, ambience: event.target.value });
+            rememberAppearance();
         });
         el('parcoursWeatherLight')?.addEventListener('change', (event) => {
-            if (contextId !== null) save({ ...settings, light: event.target.checked });
+            if (contextId === null) return;
+            save({ ...settings, light: event.target.checked });
+            rememberAppearance();
         });
         el('parcoursWeatherUmbrella')?.addEventListener('change', (event) => {
-            if (contextId !== null) save({ ...settings, umbrella: event.target.checked });
+            if (contextId === null) return;
+            save({ ...settings, umbrella: event.target.checked });
+            rememberAppearance();
         });
         el('btnParcoursWeatherShow')?.addEventListener('click', () => {
             const q = showcase();

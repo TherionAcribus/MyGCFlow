@@ -39,7 +39,7 @@ comme la forme, avec repli sur la valeur courante quand la clé est absente.
 
 | Portée | Contenu | Stockage | Sauvegarde |
 | --- | --- | --- | --- |
-| **Globale** | langue, format des dates, unité de température (`temperature_unit` : Celsius par défaut ou Fahrenheit — affichages et saisies seulement, les valeurs restent stockées et calculées en Celsius), thème de l'app, vérification des mises à jour, thème par défaut, dernier thème actif, cadrage de la carte (`map_framing`) et centre/zoom par défaut, réglages d'enregistrement vidéo (mode, FPS, bitrate, codec, ralentissement, échelle, destinations, musique), réglages d'animation (rythme, durées, suivi de caméra, durée du tracé des traits — `flash_duration_ms` n'y est qu'un miroir de repli de la durée de thème), et pour le mode Évolution son propre rythme (`evolution_animation`), la dernière base ouverte (`evolution_dataset_id`) et le sort des archivées sans date (`evolution_undated_archives`) | `%APPDATA%\MyGCFlow\settings.json` (serveur) | automatique, à chaque modification |
+| **Globale** | langue, format des dates, unité de température (`temperature_unit` : Celsius par défaut ou Fahrenheit — affichages et saisies seulement, les valeurs restent stockées et calculées en Celsius), thème de l'app, vérification des mises à jour, thème par défaut, dernier thème actif, cadrage de la carte (`map_framing`) et centre/zoom par défaut, réglages d'enregistrement vidéo (mode, FPS, bitrate, codec, ralentissement, échelle, destinations, musique), réglages d'animation (rythme, durées, suivi de caméra, durée du tracé des traits — `flash_duration_ms` n'y est qu'un miroir de repli de la durée de thème), et pour le mode Évolution son propre rythme (`evolution_animation`), la dernière base ouverte (`evolution_dataset_id`), le sort des archivées sans date (`evolution_undated_archives`) et l'apparence météo proposée aux parcours encore vierges (`weather_appearance` : pastille, ambiance, lumière, parapluie — jamais l'activation ni les corrections) | `%APPDATA%\MyGCFlow\settings.json` (serveur) | automatique, à chaque modification |
 | **Thème** | fond de carte et ses options, style des points, flash (forme/taille/durée/couleur), flash de disparition du mode Évolution (`flash.disappear`), traits de déplacement (`trail`, voir [traits-de-deplacement.md](traits-de-deplacement.md)), titre et bloc d'infos (+ CSS), habillage de la page Parcours (`points.parcours_style`, `parcours_info`, `parcours_cards`) | `%APPDATA%\MyGCFlow\profiles\<nom>.json` (serveur) | manuelle, bouton **Sauvegarder** de la section Thèmes |
 
 Cas particulier de la page Parcours ([parcours.md](parcours.md)) : ses
@@ -49,6 +49,13 @@ de **défaut**. Avec un parcours ouvert, un réglage s'écrit dans le parcours
 lui-même (colonnes `playback` et `photo_display`, surcharges éparses en
 base de données), automatiquement ; sans parcours ouvert, il écrit le
 défaut global. Ces réglages portent la pastille « Parcours ».
+
+L'apparence météo (`weather_appearance`) est un cas voisin mais pas un défaut
+vivant : elle est copiée dans le parcours au seul moment où sa météo est
+activée, et seulement s'il n'a encore ni apparence personnalisée ni correction.
+Modifier le défaut ensuite ne retouche pas les parcours existants ; modifier
+l'apparence d'un parcours met à jour le défaut global. `enabled` et les
+corrections restent propres à chaque parcours.
 
 L'habillage peut aussi être personnalisé pour le parcours ouvert : `style`
 et `cards` surchargent les blocs du thème, et `survol3d` les préférences
@@ -242,7 +249,13 @@ plus de chaque démarrage.
   `saveSettingsPatch`** — un `fetch` PUT direct court-circuiterait la file et
   réintroduirait le désordre. La réponse du PUT porte l'état complet retenu,
   qui remplace `window.userSettings` : plus besoin d'y réparer les blocs à la
-  main après une écriture.
+  main après une écriture. À l'intérieur d'une préférence objet, le sort d'un
+  patch partiel appartient à son coerceur : pour `weather_appearance` (comme
+  les réglages de lecture et d'affichage des photos du parcours), la fusion se
+  fait clé par clé — une clé absente ou invalide garde la valeur déjà retenue,
+  les autres sont remplacées. Le client envoie néanmoins l'objet complet de
+  `weather_appearance` à chaque choix d'apparence, comme pour
+  `poses_names_privacy`.
 - `static/js/theme.js` — le thème est enregistré côté serveur, avec un
   **miroir `localStorage`** (`mygcflow_theme`). Le miroir n'existe que pour le
   script anti-FOUC du `<head>` d'`app.html`, qui doit connaître la préférence

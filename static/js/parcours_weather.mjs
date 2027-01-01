@@ -67,6 +67,27 @@ export function temperatureRangeText(min, max, unit = 'c') {
     return low === high ? `${degreesText(high)}°` : `${degreesText(low)} → ${degreesText(high)}°`;
 }
 
+export const WEATHER_APPEARANCE_DEFAULTS = Object.freeze({
+    badge: WEATHER_BADGES[0],
+    ambience: 'normal',
+    light: true,
+    umbrella: true,
+});
+
+// Préférence globale `weather_appearance` : quatre clés validées une à une,
+// repli individuel sur le défaut. Contrairement aux réglages d'un parcours —
+// historiquement permissifs (`light` faux seulement si strictement `false`) —
+// les bascules de la préférence doivent être de vrais booléens.
+export function normalizeWeatherAppearance(raw) {
+    const o = raw && typeof raw === 'object' ? raw : {};
+    return {
+        badge: WEATHER_BADGES.includes(o.badge) ? o.badge : WEATHER_APPEARANCE_DEFAULTS.badge,
+        ambience: AMBIENCES.includes(o.ambience) ? o.ambience : WEATHER_APPEARANCE_DEFAULTS.ambience,
+        light: typeof o.light === 'boolean' ? o.light : WEATHER_APPEARANCE_DEFAULTS.light,
+        umbrella: typeof o.umbrella === 'boolean' ? o.umbrella : WEATHER_APPEARANCE_DEFAULTS.umbrella,
+    };
+}
+
 export function normalizeWeatherSettings(raw) {
     const o = raw && typeof raw === 'object' ? raw : {};
     return {

@@ -172,6 +172,7 @@ export async function resetParcoursSettings(request) {
         foot_profile: 'walking',
       },
       parcours_photo_display: PHOTO_DISPLAY_DEFAULTS,
+      weather_appearance: { badge: 'top_left', ambience: 'normal', light: true, umbrella: true },
       parcours_infos_template: '{date} · {heure} · {etapes} / {total} · {km}',
       // Vue 3D retenue d'une session à l'autre : éteinte pour les specs suivants.
       survol3d: { enabled: false },

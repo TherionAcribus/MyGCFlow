@@ -196,6 +196,98 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   expect(errors).toEqual([]);
 });
 
+test('apparence météo : héritage au premier accord, jamais enabled ni écrasement', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  const first = await createWeekend(request, '1 premier');
+  const second = await createWeekend(request, '2 second');
+  const corrected = await createWeekend(request, '3 corrigé');
+  const correctionResponse = await request.patch(`/api/parcours/${corrected.id}`, { data: { weather: {
+    fixes: { '2025-07-12': { morning: { sky: 'rain' } } },
+  } } });
+  expect(correctionResponse.status()).toBe(200);
+  await openReady(page);
+  if ((await snapshot(page)).selectedId !== first.id) await openFromList(page, first.id);
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === first.id;
+  }).toBe(true);
+
+  // Le premier parcours personnalisé devient la préférence globale : les
+  // quatre clés d'apparence partent ensemble, sans enabled ni corrections.
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherEnabled').check();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json())
+    .parcours.weather.enabled).toBe(true);
+  const custom = { badge: 'bottom_right', ambience: 'strong', light: false, umbrella: false };
+  await page.locator('#parcoursWeatherBadge').selectOption(custom.badge);
+  await page.locator('#parcoursWeatherAmbience').selectOption(custom.ambience);
+  await page.locator('#parcoursWeatherLight').uncheck();
+  await page.locator('#parcoursWeatherUmbrella').uncheck();
+  await expect.poll(async () => (await (await request.get('/api/settings')).json()).weather_appearance)
+    .toEqual(custom);
+  const preference = (await (await request.get('/api/settings')).json()).weather_appearance;
+  expect(preference).not.toHaveProperty('enabled');
+  expect(preference).not.toHaveProperty('fixes');
+  expect(preference).not.toHaveProperty('stop_fixes');
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json()).parcours.weather)
+    .toMatchObject({ ...custom, enabled: true });
+
+  // Le second n'a encore donné aucun accord : malgré la préférence, il reste
+  // coupé. À l'activation, lui qui n'a aucun réglage stocké hérite des quatre.
+  await openFromList(page, second.id);
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === second.id;
+  }).toBe(true);
+  expect((await snapshot(page)).weather.enabled).toBe(false);
+  await openEnrichSection(page, 'weather');
+  await expect(page.locator('#parcoursWeatherEnabled')).not.toBeChecked();
+  await page.locator('#parcoursWeatherEnabled').check();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${second.id}`)).json()).parcours.weather)
+    .toMatchObject({ ...custom, enabled: true, fixes: {}, stop_fixes: {} });
+
+  // Un parcours déjà personnalisé n'est pas réensemencé : ici son coin vaut
+  // top_right alors que la préférence repart volontairement à bottom_right.
+  await page.locator('#parcoursWeatherBadge').selectOption('top_right');
+  await page.evaluate(async (appearance) => {
+    const { saveSettingsPatch } = await import('/static/js/settings_api.mjs');
+    await saveSettingsPatch({ weather_appearance: appearance });
+  }, custom);
+  await expect.poll(async () => (await (await request.get('/api/settings')).json()).weather_appearance)
+    .toEqual(custom);
+  await page.locator('#parcoursWeatherEnabled').uncheck();
+  await page.locator('#parcoursWeatherEnabled').check();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${second.id}`)).json()).parcours.weather)
+    .toMatchObject({ ...custom, badge: 'top_right', enabled: true });
+
+  // Une correction stockée suffit à sortir le parcours de l'état vierge : à
+  // son activation, l'apparence reste celle par défaut malgré la préférence.
+  await openFromList(page, corrected.id);
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === corrected.id;
+  }).toBe(true);
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherEnabled').check();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${corrected.id}`)).json()).parcours.weather)
+    .toMatchObject({
+      enabled: true, badge: 'top_left', ambience: 'normal', light: true, umbrella: true,
+      fixes: { '2025-07-12': { morning: { sky: 'rain' } } },
+    });
+
+  // Le premier, ouvert en revenant dessus, garde son apparence initiale.
+  await openFromList(page, first.id);
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === first.id;
+  }).toBe(true);
+  const weather = (await snapshot(page)).weather;
+  expect(weather).toMatchObject({ ambience: custom.ambience, light: custom.light, umbrella: custom.umbrella, enabled: true });
+  expect(weather.corner).toBe(custom.badge);
+  expect(errors).toEqual([]);
+});
+
 test('unité Fahrenheit : affichage sans rechargement, saisie stockée en Celsius', async ({ page, request }) => {
   const errors = collectErrors(page);
   await mockWeather(page);
