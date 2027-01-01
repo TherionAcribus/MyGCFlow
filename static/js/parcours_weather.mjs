@@ -2,8 +2,9 @@
 // heure du serveur (parcours_weather.py) au temps qu'il fait à une étape, au
 // résumé d'une journée et à la pastille de la lecture.
 //
-// Le résumé d'une journée ne porte que sur les heures du parcours : une
-// averse à 4 h du matin n'en fait pas une journée de pluie. Les corrections
+// Le résumé d'une journée ne porte que sur les heures du parcours, lues à la
+// position du voyageur comme la pastille : une averse à 4 h du matin n'en
+// fait pas une journée de pluie. Les corrections
 // de l'utilisateur (par journée et moment, ou par étape pendant sa visite)
 // priment sur le relevé.
 //
@@ -400,6 +401,14 @@ function topOf(counts) {
 // échantillonnée toutes les dix minutes, un même relevé horaire y revient
 // donc plusieurs fois. `resolve(stop, date, minutes)` → temps retenu. null
 // sans aucun relevé.
+//
+// Chaque minute de la grille est lue à la position du voyageur, comme la
+// pastille : le plus petit quantum entier dont l'heure l'atteint est trouvé
+// par dichotomie (les minutes sont monotones dans la journée), puis
+// `trackWeatherAt` y fait la résolution positionnelle — la borne de fin reste
+// à la dernière étape, la chronologie basculant déjà sur la nuit suivante.
+// Sans champs quantiques exploitables — jeux de test minimalistes — repli sur
+// l'ancienne lecture à l'étape atteinte.
 export function daySummary(timeline, dayIndex, resolve) {
     const day = timeline?.days?.[dayIndex];
     const bounds = dayBounds(timeline, dayIndex);
@@ -416,11 +425,31 @@ export function daySummary(timeline, dayIndex, resolve) {
     let samples = 0;
     let wetCount = 0;
     let index = day.first;
+    const first = timeline.stops[day.first];
+    const lastStop = timeline.stops[day.last];
+    const quantumBounds = Number.isFinite(first?.q) && Number.isFinite(lastStop?.departQ)
+        ? [first.q, lastStop.departQ] : null;
     const steps = Math.max(1, Math.ceil((bounds.to - bounds.from) / 10));
     for (let k = 0; k <= steps; k++) {
         const minutes = bounds.from + ((bounds.to - bounds.from) * k) / steps;
-        while (index < day.last && timeline.stops[index + 1].arrivalMin <= minutes) index++;
-        const w = resolve(timeline.stops[index], day.date, minutes);
+        let w;
+        let positional = false;
+        if (quantumBounds) {
+            const q = quantumAtMinutes(timeline, minutes, quantumBounds[0], quantumBounds[1], bounds.to);
+            if (q !== null) {
+                // À l'instant exact du départ de la dernière étape, la
+                // chronologie bascule sur la nuit suivante ; la journée, elle,
+                // finit encore à cette étape (fenêtre de visite inclusive).
+                w = q >= lastStop.departQ
+                    ? resolve(lastStop, day.date, minutes)
+                    : trackWeatherAt(timeline, resolve, q);
+                positional = true;
+            }
+        }
+        if (!positional) {
+            while (index < day.last && timeline.stops[index + 1].arrivalMin <= minutes) index++;
+            w = resolve(timeline.stops[index], day.date, minutes);
+        }
         if (!w) continue;
         if (Number.isFinite(w.temp)) {
             min = Math.min(min, w.temp);
@@ -567,6 +596,94 @@ export function legWeatherSamples(timeline) {
     return memo;
 }
 
+// Points de passage météo de chaque trajet de jour : les échantillons du
+// trajet entre les deux extrémités. Celles-ci sont des COPIES des étapes
+// (pas les bouts du chemin) : leurs clés de relevé restent celles des étapes,
+// et resolve y retrouve tout ce qu'une étape porte. Sans échantillon (trajet
+// court, vol, nuit), les points de passage se réduisent aux deux étapes : le
+// ciel bascule alors à mi-chemin et la température glisse de l'une à l'autre,
+// comme avant l'échantillonnage. Mémoïsé par chronologie : les copies sont
+// stables et servent à la piste comme aux résumés.
+const legWaypointsMemo = new WeakMap();
+export function legWaypoints(timeline) {
+    const legs = timeline?.legs;
+    if (!legs) return [];
+    const memoed = legWaypointsMemo.get(timeline);
+    if (memoed) return memoed;
+    const stops = timeline.stops || [];
+    const samples = legWeatherSamples(timeline);
+    const memo = legs.map((leg, i) => {
+        if (leg.night) return null;
+        const from = stops[leg.from];
+        const to = stops[leg.to];
+        if (!from || !to) return null;
+        return [
+            { ...from, f: 0 },
+            ...(samples[i] || []),
+            { ...to, f: 1 },
+        ];
+    });
+    legWaypointsMemo.set(timeline, memo);
+    return memo;
+}
+
+// Temps résolu à un quantum, exactement comme la piste le lit : en trajet de
+// jour, ciel du point de passage le plus proche et température glissée de
+// l'un au suivant ; hors trajet, à l'étape atteinte (ou d'arrivée pour un
+// trajet de nuit). `resolve(stop, date, minutes)` → temps retenu.
+export function trackWeatherAt(timeline, resolve, q) {
+    const stops = timeline?.stops || [];
+    const state = stateAt(timeline, q);
+    const head = headAt(timeline, q);
+    if (!state || !head) return null;
+    const leg = head.leg >= 0 ? timeline.legs[head.leg] : null;
+    const at = (stop) => (stop ? resolve(stop, state.date, state.minutes) : null);
+    if (leg && !leg.night) {
+        // En chemin : le ciel est celui du point de passage le plus proche,
+        // la température glisse de l'un au suivant.
+        const waypoints = legWaypoints(timeline)[head.leg];
+        if (!waypoints) return null;
+        let i = 0;
+        while (i + 1 < waypoints.length && waypoints[i + 1].f < head.progress) i++;
+        if (i + 1 >= waypoints.length) i = waypoints.length - 2;
+        const wa = waypoints[i];
+        const wb = waypoints[i + 1];
+        const span = wb.f - wa.f;
+        const rel = span > 0 ? Math.min(1, Math.max(0, (head.progress - wa.f) / span)) : 0;
+        const a = at(wa);
+        const b = at(wb);
+        let w = (rel < 0.5 ? a : b) || a || b;
+        if (Number.isFinite(a?.temp) && Number.isFinite(b?.temp)) {
+            w = { ...w, temp: a.temp + (b.temp - a.temp) * rel };
+        }
+        return w;
+    }
+    return at(stops[leg ? leg.to : Math.max(0, state.reached)]);
+}
+
+// Plus petit quantum entier de [fromQ, toQ] dont l'heure atteint `minutes`,
+// par dichotomie — les minutes sont monotones non décroissantes dans une
+// journée. `endMinutes` est l'heure exacte de la borne de fin : à l'instant du
+// départ, `stateAt` bascule déjà sur le trajet (la nuit, entre deux journées),
+// alors que la journée y finit encore. null si les bornes ne sont pas
+// exploitables ou si la chronologie ne donne pas d'heure finie (repli de
+// daySummary).
+function quantumAtMinutes(timeline, minutes, fromQ, toQ, endMinutes = null) {
+    if (!Number.isFinite(fromQ) || !Number.isFinite(toQ)) return null;
+    let lo = Math.ceil(Math.min(fromQ, toQ));
+    let hi = Math.floor(Math.max(fromQ, toQ));
+    if (hi < lo) return null;
+    const minutesAt = (q) => (q >= toQ && Number.isFinite(endMinutes)
+        ? endMinutes
+        : (stateAt(timeline, q)?.minutes ?? -Infinity));
+    while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (minutesAt(mid) >= minutes) hi = mid;
+        else lo = mid + 1;
+    }
+    return Number.isFinite(minutesAt(lo)) ? lo : null;
+}
+
 // Piste de la météo : { temps (par quantum, null sans relevé), sun (hauteur
 // du soleil par quantum : { altitude, east }, null sans relevé), runs :
 // [{ fromQ, sky, night, wind }] }. Un temps qui dure moins de `minQ` quanta à
@@ -580,61 +697,17 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
     const sun = new Array(quanta + 1).fill(null);
     const winds = new Array(quanta + 1).fill(null);
     if (!stops.length) return { temps, sun, runs };
-    // Points de passage météo de chaque trajet de jour, précalculés une fois
-    // pour toute la piste : les échantillons du trajet entre les deux
-    // extrémités. Celles-ci sont des COPIES des étapes (pas les bouts du
-    // chemin) : leurs clés de relevé restent celles des étapes, et resolve
-    // y retrouve tout ce qu'une étape porte. Sans échantillon (trajet court,
-    // vol, nuit), les points de passage se réduisent aux deux étapes : le
-    // ciel bascule alors à mi-chemin et la température glisse de l'une à
-    // l'autre, comme avant l'échantillonnage.
-    const samples = legWeatherSamples(timeline);
-    const waypointsByLeg = (timeline.legs || []).map((leg, i) => {
-        if (leg.night) return null;
-        const from = stops[leg.from];
-        const to = stops[leg.to];
-        if (!from || !to) return null;
-        return [
-            { ...from, f: 0 },
-            ...(samples[i] || []),
-            { ...to, f: 1 },
-        ];
-    });
+    // La résolution positionnelle est partagée avec les résumés ; ses points
+    // de passage sont mémoïsés une fois par chronologie dans legWaypoints.
     const sunOf = (w, stop) => {
         if (!w || !stop || !Number.isFinite(w.utc)) return null;
         const { altitude, azimuth } = sunPosition(w.utc, stop.lat, stop.lon);
         return { altitude, east: azimuth < 180 };
     };
     for (let q = 0; q <= quanta; q++) {
-        const state = stateAt(timeline, q);
         const head = headAt(timeline, q);
         const leg = head?.leg >= 0 ? timeline.legs[head.leg] : null;
-        const at = (stop) => (stop ? resolve(stop, state.date, state.minutes) : null);
-        let w;
-        if (leg && !leg.night) {
-            // En chemin : le ciel est celui du point de passage le plus
-            // proche, la température glisse de l'un au suivant.
-            const waypoints = waypointsByLeg[head.leg];
-            if (!waypoints) {
-                w = null;
-            } else {
-                let i = 0;
-                while (i + 1 < waypoints.length && waypoints[i + 1].f < head.progress) i++;
-                if (i + 1 >= waypoints.length) i = waypoints.length - 2;
-                const wa = waypoints[i];
-                const wb = waypoints[i + 1];
-                const span = wb.f - wa.f;
-                const rel = span > 0 ? Math.min(1, Math.max(0, (head.progress - wa.f) / span)) : 0;
-                const a = at(wa);
-                const b = at(wb);
-                w = (rel < 0.5 ? a : b) || a || b;
-                if (Number.isFinite(a?.temp) && Number.isFinite(b?.temp)) {
-                    w = { ...w, temp: a.temp + (b.temp - a.temp) * rel };
-                }
-            }
-        } else {
-            w = at(stops[leg ? leg.to : Math.max(0, state.reached)]);
-        }
+        const w = trackWeatherAt(timeline, resolve, q);
         temps[q] = Number.isFinite(w?.temp) ? w.temp : null;
         winds[q] = Number.isFinite(w?.wind) ? w.wind : null;
         if (leg?.night) {

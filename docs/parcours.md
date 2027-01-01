@@ -981,8 +981,9 @@ Pièges du service :
 heure (`weatherAt`), température corrigée de l'altitude réelle de l'étape
 (0,65 °C pour 100 m, altitudes d'`elevation.py`) ; nuit d'après le vrai
 lever et coucher du soleil ; résumé de la journée **sur les heures du
-parcours** (`daySummary` : temps dominant, « pluie l'après-midi » quand il a
-plu sans dominer, cumul des précipitations dès 0,5 mm — chaque relevé horaire
+parcours**, lu à la position du voyageur comme la pastille (`daySummary` :
+temps dominant, « pluie l'après-midi » quand il a plu sans dominer, cumul des
+précipitations dès 0,5 mm — chaque relevé horaire
 ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; bilan météo du
 voyage (`tripSummary` : jours regroupés par ciel dominant, deux groupes au
 plus, min des mins et max des maxs — carton de fin) ; heure murale d'un

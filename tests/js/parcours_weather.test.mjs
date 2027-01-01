@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
-    LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, localMinutes,
+    LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, legWaypoints, localMinutes,
     normalizeTemperatureUnit, normalizeWeatherAppearance, normalizeWeatherSettings, SKIES, slotOf, stopWeathers,
     temperatureAt, temperatureCurve,
     temperatureInputRange, temperatureRangeText, temperatureTrailSegmentCount, temperatureTrailSegmentTones,
-    toDisplayUnit, tripSummary, umbrellaAt,
+    toDisplayUnit, trackWeatherAt, tripSummary, umbrellaAt,
     wallMinutes, weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
 
@@ -29,7 +29,7 @@ import {
 } from '../../static/js/parcours_weather_draw.mjs';
 import { TEMPERATURE_SCALE } from '../../static/js/parcours_style.mjs';
 import { sunPosition } from '../../static/js/parcours_ambience.mjs';
-import { buildParcoursTimeline, headAt, legQuantumAtProgress } from '../../static/js/parcours_timeline.mjs';
+import { buildParcoursTimeline, headAt, legQuantumAtProgress, PACE_PROPORTIONAL } from '../../static/js/parcours_timeline.mjs';
 
 const DATE = '2024-08-14';
 // Réponse réelle du service en décembre : la journée d'août commence à 23:00
@@ -627,7 +627,7 @@ test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {
 
 // Une journée d'un seul long trajet en ligne droite : A (lon 6.0) → B
 // (lon 4.6), 100 km en voiture de 9:00 à 15:00.
-function longLegTimeline({ km = 100, mode = 'car', path = null, secondDay = false } = {}) {
+function longLegTimeline({ km = 100, mode = 'car', path = null, secondDay = false, pace = null } = {}) {
     const stop = (key, minutes, lon, lat = 45) => ({
         key, kind: 'find', lat, lon, arrivalMin: minutes, visitMin: 10, confidence: 'anchored',
     });
@@ -638,7 +638,10 @@ function longLegTimeline({ km = 100, mode = 'car', path = null, secondDay = fals
     };
     const days = [day];
     if (secondDay) days.push({ date: '2024-08-15', excluded: [], stops: [stop('C', 540, 2.0)] });
-    const options = path ? { legPaths: new Map([['A>B', path]]) } : {};
+    const options = {
+        ...(path ? { legPaths: new Map([['A>B', path]]) } : {}),
+        ...(pace ? { pace } : {}),
+    };
     return buildParcoursTimeline({ days }, options);
 }
 
@@ -803,6 +806,163 @@ test('piste échantillonnée : le soleil suit la position exacte de la tête', (
     const atA = sunPosition(utc, 45, 6.0).altitude;
     const atB = sunPosition(utc, 45, 4.6).altitude;
     assert.ok(Math.abs(expected - atA) > 0.05 && Math.abs(expected - atB) > 0.05);
+});
+
+// --- Résumés positionnels : même source de vérité que la pastille -----------
+
+test('points de passage des trajets : copies d’étapes, échantillons et mémoïsation', () => {
+    const timeline = longLegTimeline();
+    const waypoints = legWaypoints(timeline);
+    const [points] = waypoints;
+    const samples = legWeatherSamples(timeline)[0];
+    assert.equal(legWaypoints(timeline), waypoints);
+    assert.equal(points.length, samples.length + 2);
+    assert.equal(points[0].key, 'A');
+    assert.equal(points.at(-1).key, 'B');
+    assert.equal(points[0].f, 0);
+    assert.equal(points.at(-1).f, 1);
+    // Les extrémités sont des copies : resolve y retrouve la clé de l'étape,
+    // mais une correction de l'objet d'origine ne muterait pas la copie.
+    assert.notEqual(points[0], timeline.stops[0]);
+    assert.notEqual(points.at(-1), timeline.stops.at(-1));
+    // Les échantillons intermédiaires sont les objets mémoïsés de
+    // legWeatherSamples, dans l'ordre du trajet.
+    assert.equal(points[1], samples[0]);
+    assert.equal(points.at(-2), samples.at(-1));
+});
+
+test('temps à un quantum : point intermédiaire en trajet, étape hors trajet', () => {
+    const timeline = longLegTimeline();
+    const resolve = (s) => ({
+        sky: s.lon >= 5.25 && s.lon <= 5.35 ? 'rain' : 'clear',
+        temp: 20, night: false,
+    });
+    const [leg] = timeline.legs;
+    const middle = Math.floor((leg.startQ + leg.endQ) / 2);
+    assert.equal(trackWeatherAt(timeline, resolve, middle).sky, 'rain');
+    const stop = timeline.stops[0];
+    const visit = Math.floor((stop.q + stop.departQ) / 2);
+    assert.equal(trackWeatherAt(timeline, resolve, visit).sky, 'clear');
+    assert.equal(trackWeatherAt({ stops: [], days: [], legs: [] }, resolve, 0), null);
+});
+
+test('temps à un quantum : la nuit reste lue à l’étape d’arrivée', () => {
+    const timeline = longLegTimeline({ secondDay: true });
+    const night = timeline.legs.find((leg) => leg.night);
+    const resolve = (stop) => ({ sky: stop.key === 'C' ? 'snow' : 'clear', temp: null, night: true });
+    const middle = Math.floor((night.startQ + night.endQ) / 2);
+    assert.equal(trackWeatherAt(timeline, resolve, middle).sky, 'snow');
+});
+
+test('résumé positionnel : une pluie traversée en chemin gagne sa mention', () => {
+    const timeline = longLegTimeline();
+    // Pluie au seul point du milieu (lon 5,3) : les deux étapes restent au
+    // sec, l'ancienne lecture à l'étape atteinte ne voyait jamais cette averse.
+    const resolve = (s) => ({
+        sky: s.lon >= 5.25 && s.lon <= 5.35 ? 'rain' : 'clear',
+        temp: 20, night: false,
+    });
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.sky, 'clear');
+    assert.equal(summary.wet?.sky, 'rain');
+    assert.equal(resolve(timeline.stops[0], DATE, 600).sky, 'clear');
+    assert.equal(resolve(timeline.stops.at(-1), DATE, 900).sky, 'clear');
+});
+
+test('résumé positionnel : la pluie de chemin compte dans le cumul', () => {
+    const timeline = longLegTimeline();
+    const resolve = (s, _date, minutes) => {
+        const wet = s.lon >= 5.25 && s.lon <= 5.35;
+        return {
+            sky: wet ? 'rain' : 'clear', temp: 20, night: false,
+            precip: wet ? 1.2 : 0,
+            precipHour: Math.floor(minutes / 60) * 3600,
+        };
+    };
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.wet?.sky, 'rain');
+    assert.ok(summary.rainMm > 0, `cumul ${summary.rainMm}`);
+});
+
+test('résumé positionnel : le temps dominant rejoint celui peint par la pastille', () => {
+    // Rythme proportionnel : les durées écran suivent les minutes réelles,
+    // ce qui permet une comparaison grossière des dominantes sur la journée.
+    const timeline = longLegTimeline({ pace: PACE_PROPORTIONAL });
+    const resolve = (s) => ({
+        sky: (s.lon === 6.0 || s.lon === 4.6) ? 'clear' : 'rain',
+        temp: 20, night: false,
+    });
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.sky, 'rain');
+    const track = buildWeatherTrack(timeline, resolve, 1);
+    const first = timeline.stops[0];
+    const last = timeline.stops.at(-1);
+    const counts = new Map();
+    for (let q = first.q; q <= last.departQ; q++) {
+        const sky = skyAt(track, q);
+        counts.set(sky, (counts.get(sky) || 0) + 1);
+    }
+    assert.ok(counts.get('rain') > counts.get('clear'), `pluie ${counts.get('rain')} / sec ${counts.get('clear')}`);
+});
+
+test('résumé positionnel : minimum et maximum sont atteints en chemin', () => {
+    const timeline = longLegTimeline();
+    // Deux plateaux intermédiaires : 2° autour du milieu amont, 30° autour du
+    // milieu aval ; les étapes et le premier échantillon restent à 20°.
+    const tempOf = (lon) => {
+        if (lon <= 5.6 && lon >= 5.25) return 2;
+        if (lon < 5.25 && lon >= 4.75) return 30;
+        return 20;
+    };
+    const resolve = (s) => ({ sky: 'clear', temp: tempOf(s.lon), night: false });
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.min, 2);
+    assert.equal(summary.max, 30);
+    assert.equal(resolve(timeline.stops[0], DATE, 540).temp, 20);
+    assert.equal(resolve(timeline.stops.at(-1), DATE, 900).temp, 20);
+});
+
+test('résumé positionnel : la fin exacte de journée reste à la dernière étape', () => {
+    const timeline = timelineOf();
+    // À departQ de C0, la chronologie bascule déjà sur la nuit vers la
+    // journée suivante. La borne inclusive du résumé, elle, appartient encore
+    // à la visite de C0 : seule cette lecture voit la pluie synthétique.
+    const resolve = (stop, _date, minutes) => ({
+        sky: stop.key === 'C0' && minutes >= 1020 ? 'rain' : 'clear',
+        temp: null, night: false,
+    });
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.wet?.sky, 'rain');
+});
+
+test('résumé positionnel : repli à l’étape atteinte sans champs quantiques', () => {
+    const stops = [
+        { key: 'A', arrivalMin: 600, visitMin: 10 },
+        { key: 'B', arrivalMin: 660, visitMin: 10 },
+    ];
+    const timeline = { days: [{ date: DATE, first: 0, last: 1 }], stops };
+    const seen = [];
+    const resolve = (stop, _date, minutes) => {
+        seen.push([stop.key, minutes]);
+        return { sky: stop.key === 'B' ? 'rain' : 'clear', temp: null, night: false };
+    };
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.sky, 'clear');
+    assert.equal(summary.wet?.sky, 'rain');
+    // Grille de 600 à 670 par pas de dix minutes ; la progression d'index est
+    // l'ancienne : A jusqu'à 650, B à partir de 660.
+    assert.deepEqual(seen.map(([, minutes]) => minutes), [600, 610, 620, 630, 640, 650, 660, 670]);
+    assert.deepEqual(seen.map(([key]) => key), ['A', 'A', 'A', 'A', 'A', 'A', 'B', 'B']);
+});
+
+test('bilan du voyage : la pluie traversée en chemin porte la journée', () => {
+    const timeline = longLegTimeline();
+    const resolve = (s) => ({
+        sky: (s.lon === 6.0 || s.lon === 4.6) ? 'clear' : 'rain',
+        temp: 20, night: false,
+    });
+    const summary = tripSummary(timeline, resolve);
+    assert.deepEqual(summary.groups, [{ sky: 'rain', count: 1 }]);
 });
 
 // Resolve branché comme dans parcours_weather_ui.mjs : relevé fixe, plus les
