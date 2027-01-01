@@ -25,7 +25,7 @@ import {
     AMBIANCE_KEYS, CAMERA_KEYS, CAMERA_PRESETS, CAMERA_SETTING_DEFAULTS, cameraPresetOf,
 } from './survol3d_presets.mjs';
 import { createQualityAdapter } from './survol3d_quality.mjs';
-import { isEstimatedLeg, reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
+import { isEstimatedLeg, legCut, reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
 import { thumbParts } from './survol3d_thumbs.mjs';
 import { showToast } from './notifications.js';
@@ -553,17 +553,59 @@ export function createParcours3d(deps) {
     // État préchargé pour l'ouverture en cours — réutilisé une seule fois.
     let refreshDataWarm = null;
 
-    // Couleurs du trait par trajet (journée, mode, température — thème) : [{ at, color }]
+    // Position d'une fraction de distance d'un trajet dans la part du trait
+    // mesurée par `line-progress` (longueur Web Mercator). Le cumul réel du
+    // trajet (`legCut`) donne le sommet et sa fraction locale ; seule cette
+    // interpolation locale est faite dans la métrique du rendu, comme en 2D.
+    function trailFractionAtLeg(legIndex, f) {
+        const { trail, timeline } = data;
+        if (!(trail.total > 0)) return 0;
+        const i0 = trail.legStart[legIndex] ?? 0;
+        const i1 = trail.legStart[legIndex + 1] ?? trail.points.length - 1;
+        if (f <= 0) return trail.merc[i0] / trail.total;
+        if (f >= 1) return trail.merc[i1] / trail.total;
+        const width = i1 - i0;
+        if (width <= 0) return trail.merc[i0] / trail.total;
+        const cut = legCut(timeline.legs[legIndex], f);
+        const local = Math.min(width - 1, Math.max(0, cut.index));
+        const index = i0 + local;
+        const next = Math.min(index + 1, i1);
+        const a = trail.merc[index];
+        const b = trail.merc[next];
+        return (a + (b - a) * (next === index ? 0 : cut.f)) / trail.total;
+    }
+
+    // Couleurs du trait (journée, mode, température — thème) : [{ at, color }]
     // aux débuts des trajets, en part du trait (longueur Web Mercator, celle
-    // de `line-progress`).
+    // de `line-progress`). En mode température, aux débuts de leurs tronçons
+    // de cinq kilomètres — mêmes tonalités que la 2D, tronçons consécutifs de
+    // même couleur fusionnés pour borner l'expression du dégradé.
     function trailStops() {
         if (!data?.trail.total) return null;
         const style = deps.getStyle();
         if (style.trail_color_by === 'single') return null;
-        return data.timeline.legs.map((_, k) => ({
-            at: data.trail.merc[data.trail.legStart[k]] / data.trail.total,
-            color: deps.legColor?.(k) || trailColor(),
-        }));
+        if (style.trail_color_by !== 'temperature') {
+            return data.timeline.legs.map((_, k) => ({
+                at: data.trail.merc[data.trail.legStart[k]] / data.trail.total,
+                color: deps.legColor?.(k) || trailColor(),
+            }));
+        }
+        const stops = [];
+        const push = (at, color) => {
+            if (stops.length && stops[stops.length - 1].color === color) return;
+            stops.push({ at, color });
+        };
+        data.timeline.legs.forEach((_, k) => {
+            const tones = deps.legTones?.(k);
+            if (!tones?.length) {
+                push(data.trail.merc[data.trail.legStart[k]] / data.trail.total, deps.legColor?.(k) || trailColor());
+                return;
+            }
+            tones.forEach((tone, i) => {
+                push(trailFractionAtLeg(k, i / tones.length), trailColorFor(style, 0, tone));
+            });
+        });
+        return stops;
     }
 
     // Trajets estimés en pointillés différenciés (lot 5) — réglage de
@@ -577,8 +619,10 @@ export function createParcours3d(deps) {
     let estState = null;
     function estimatedLegs() {
         if (!data?.trail.total || deps.getPlayback?.().estimated_dashed !== true) return null;
-        if (estCache && estCache.data === data && estCache.style === styleShown) return estCache.legs;
-        const multi = trailStopsShown && trailStopsShown.length > 1;
+        if (estCache && estCache.data === data && estCache.style === styleShown && estCache.stops === trailStopsShown) return estCache.legs;
+        // Même réduite à un seuil après fusion, une liste calculée veut dire
+        // que la couleur dépend du trajet (journée, mode, température).
+        const multi = !!trailStopsShown?.length;
         const legs = [];
         data.timeline.legs.forEach((leg, k) => {
             if (!isEstimatedLeg(leg)) return;
@@ -592,7 +636,7 @@ export function createParcours3d(deps) {
                 color: multi ? (deps.legColor?.(k) || trailColor()) : trailColor(),
             });
         });
-        estCache = { data, style: styleShown, legs: legs.length ? legs : null };
+        estCache = { data, style: styleShown, stops: trailStopsShown, legs: legs.length ? legs : null };
         return estCache.legs;
     }
 
@@ -2894,8 +2938,10 @@ export function createParcours3d(deps) {
                 // signe de panne.
                 tilesErrored: survolMap ? Object.values(survolMap.erroredTiles()).reduce((n, ids) => n + ids.length, 0) : 0,
                 msPerQuantum: data?.source.msPerQuantum ?? null,
-                // Couleurs du trait par trajet (journée, mode), null : une seule.
+                // Couleurs du trait par trajet ou tronçon (journée, mode,
+                // température), null : une seule ; nombre de seuils du dégradé.
                 trailColors: trailStopsShown ? [...new Set(trailStopsShown.map((s) => s.color))] : null,
+                trailStopCount: trailStopsShown?.length ?? 0,
                 projection: map?.getProjection?.()?.type ?? null,
                 error,
             };

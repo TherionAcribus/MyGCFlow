@@ -1011,8 +1011,30 @@ par morceaux ; la hauteur du soleil est calculée à la position exacte de la
 tête — sur un long trajet est-ouest, elle suit le voyageur. Les points sont
 demandés avec ceux des étapes (mêmes clés, mêmes lots) : arrondis aux mêmes
 cellules de 0,1° et servis par le cache partagé, un échantillon proche d'une
-étape ne coûte rien — le surcoût reste modéré. La couleur du trait, elle,
-reste la moyenne des deux bouts (`legTemperatures`) : une couleur par trajet.
+étape ne coûte rien — le surcoût reste modéré.
+
+**Coloration du trait selon la température** (`temperatureTrailSegmentTones`)
+: quand `trail_color_by` vaut `'temperature'`, chaque trajet de jour est
+découpé en tronçons réguliers d'environ 5 km (`ceil(km / 5)`), plafonnés à
+24 par trajet — au-delà de 120 km, les tronçons grandissent plutôt que de
+multiplier les lignes. Chaque tronçon est coloré par la température de la
+piste interpolée ci-dessus, lue au quantum où la tête atteint son **milieu
+spatial** ; `legQuantumAtProgress` inverse l'adoucissement du déplacement et
+tient compte des arrêts photo, donc la couleur suit exactement la même source
+que la pastille au passage — corrections applicables à ce moment comprises.
+La température est arrondie au degré Celsius avant le choix de la couleur. Un
+tronçon sans relevé garde la couleur ordinaire du trait (« sans relevé ») ;
+un trajet de nuit n'est pas découpé et garde ce même repli, comme avant.
+Pendant la lecture, les bornes des tronçons sont fixes : le tronçon actif
+grandit jusqu'à sa borne, puis le suivant prend sa propre tonalité — aucune
+couleur ne glisse pendant que la ligne s'allonge. Les traits terminés, le
+trajet en cours et la ligne continue de la vue 3D utilisent les mêmes
+tonalités et les mêmes fractions de distance. Exception assumée de la 3D :
+un tronçon de trajet **estimé** déjà parcouru est masqué du dégradé puis
+repeint en pointillés par trajet, avec l'ancienne moyenne de ses bouts ;
+les trajets réels suivent la parité exacte. La ligne du plan au repos
+reste, elle aussi, à la moyenne arrondie des deux bouts (`legTemperatures`) :
+elle n'est qu'une vue d'ensemble statique, pas le trait joué.
 
 **Corrections** : deux niveaux, qui se combinent **champ par champ** (le
 ciel et la température se décident indépendamment) — la correction d'étape,
@@ -1027,8 +1049,9 @@ postérieures au départ, hors fenêtre ; avant l'arrivée à l'étape suivante,
 antérieures. Effets proportionnés : le résumé du jour gagne des minutes de
 pluie au prorata de la visite (« pluie le matin » peut paraître sans
 retourner le temps dominant), l'icône de l'étape dans la liste reflète la
-correction (lue à l'arrivée, dans la fenêtre), la température du trajet est
-lue au départ (borne incluse). Sont exclues des lignes « Par étape » les
+correction (lue à l'arrivée, dans la fenêtre) ; les tronçons du trajet qui
+suit sont lus après le départ, au moment de passage — la correction d'étape
+ne s'y applique donc pas. Sont exclues des lignes « Par étape » les
 étapes dérivées (bases et retours parking) et celles sans heure d'arrivée.
 
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
@@ -1186,12 +1209,14 @@ disent : `[data-weather-off-hint]`). Tous suivent `temperature_unit` ; seule
 l'échelle de couleur, définie en Celsius, ne change pas :
 - **fiche des caches** : élément `weather` de `points.parcours_info` (décoché
   par défaut), icône du ciel et température à l'heure de l'étape ;
-- **trait** : `trail_color_by: 'temperature'`. Une couleur par trajet, moyenne
-  arrondie du départ et de l'arrivée (`legTemperatures`), sur une échelle fixe
-  de −10 à 35 °C (`TEMPERATURE_SCALE`) : une même couleur vaut la même
-  température d'un parcours à l'autre. Vaut pour la ligne du plan, le trait de
-  la lecture, le géocacheur et la vue 3D. La case `temperature_legend` ajoute
-  l'échelle et la température courante en bas à gauche de la lecture ;
+- **trait** : `trail_color_by: 'temperature'`, sur une échelle fixe de −10 à
+  35 °C (`TEMPERATURE_SCALE`) : une même couleur vaut la même température d'un
+  parcours à l'autre. Le trait joué (terminé ou en cours) et la ligne 3D sont
+  segmentés en chemin comme décrit plus haut ; sans relevé ou pendant la nuit,
+  la couleur ordinaire sert de repli. Le géocacheur garde la température à sa
+  position courante. La ligne du plan au repos reste à la moyenne arrondie du
+  départ et de l'arrivée (`legTemperatures`). La case `temperature_legend`
+  ajoute l'échelle et la température courante en bas à gauche de la lecture ;
 - **Stats** : courbe `temperature` (docs/panneaux-stats.md § Page Parcours).
 
 La météo arrive après le premier rendu et change avec une correction : tout ce

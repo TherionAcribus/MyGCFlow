@@ -10,7 +10,7 @@
 // Module pur (aucun DOM) : testé par node --test.
 import { AMBIENCES, ambienceAt, sunPosition } from './parcours_ambience.mjs';
 import { CONFIDENCE_ANCHORED } from './parcours_reconstruct.mjs';
-import { headAt, isFlight, legIndexAt, legTravelMode, pointOnLeg, reachedIndex, stateAt } from './parcours_timeline.mjs';
+import { headAt, isFlight, legIndexAt, legQuantumAtProgress, legTravelMode, pointOnLeg, reachedIndex, stateAt } from './parcours_timeline.mjs';
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
 export const WET_SKIES = Object.freeze(['drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
@@ -619,6 +619,36 @@ export function stopWeathers(timeline, resolve) {
         out.set(stop.key, { sky: w.sky, temp: Number.isFinite(w.temp) ? Math.round(w.temp) + 0 : null, night: !!w.night });
     }
     return out;
+}
+
+// Découpage du trait « selon la température » : segments réguliers d'environ
+// cinq kilomètres, plafonnés pour qu'un très long trajet reste borné. Le
+// découpage est volontairement indépendant des échantillons de relevé : la
+// piste interpole déjà leurs valeurs, n'importe quelle fraction peut donc y
+// être lue.
+export const TRAIL_TEMPERATURE_SEGMENT_KM = 5;
+export const TRAIL_TEMPERATURE_SEGMENT_MAX = 24;
+
+export function temperatureTrailSegmentCount(km) {
+    if (!Number.isFinite(km) || km <= 0) return 1;
+    return Math.max(1, Math.min(TRAIL_TEMPERATURE_SEGMENT_MAX, Math.ceil(km / TRAIL_TEMPERATURE_SEGMENT_KM)));
+}
+
+// Tonalités des segments d'un trajet : température de la piste au quantum où
+// la tête en atteint le milieu, arrondie au degré ; null par segment sans
+// donnée. `tempAt(q)` est le même accès que la pastille (corrections déjà
+// appliquées). La nuit n'a pas de température de trajet : null, comme pour
+// `legTemperatures` — l'appelant garde alors son trait indécoupé.
+export function temperatureTrailSegmentTones(leg, tempAt) {
+    if (!leg || leg.night) return null;
+    const count = temperatureTrailSegmentCount(leg.km);
+    const tones = [];
+    for (let i = 0; i < count; i++) {
+        const q = legQuantumAtProgress(leg, (i + 0.5) / count);
+        const temp = typeof tempAt === 'function' ? tempAt(q) : null;
+        tones.push(Number.isFinite(temp) ? Math.round(temp) + 0 : null);
+    }
+    return tones;
 }
 
 // Température d'un trajet (degré entier, moyenne du départ et de l'arrivée)

@@ -1,7 +1,7 @@
 // Survol 3D : expressions du trait parcouru (static/js/survol3d_map.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coloredProgressGradient, maskedProgressGradient, progressGradient, tileAreaCovered } from '../../static/js/survol3d_map.js';
+import { coloredProgressGradient, futureGradient, maskedProgressGradient, progressGradient, tileAreaCovered } from '../../static/js/survol3d_map.js';
 
 const T = 'rgba(0, 0, 0, 0)';
 
@@ -16,6 +16,14 @@ test('trait par trajet : couleurs aux débuts des trajets, coupé à la progress
     assert.deepEqual(coloredProgressGradient(stops, 0.5), ['step', ['line-progress'], '#a', 0.3, '#b', 0.5, T]);
     assert.deepEqual(coloredProgressGradient(stops, 1), ['step', ['line-progress'], '#a', 0.3, '#b', 0.6, '#c', 1, T]);
     assert.deepEqual(coloredProgressGradient(stops, 0.1), ['step', ['line-progress'], '#a', 0.1, T]);
+});
+
+test('trait d’une seule couleur calculée : conservée dans les deux sens du dégradé', () => {
+    // Une liste réduite à un seuil n'est pas la couleur fixe du style : c'est
+    // par exemple la température, identique sur tout un parcours.
+    const stops = [{ at: 0, color: '#a' }];
+    assert.deepEqual(coloredProgressGradient(stops, 0.5), ['step', ['line-progress'], '#a', 0.5, T]);
+    assert.deepEqual(futureGradient(stops, 0.5, '#fallback'), ['step', ['line-progress'], T, 0.5, '#a']);
 });
 
 test('trait évidé aux segments estimés : transparent dedans, couleur dehors, coupé à la progression', () => {

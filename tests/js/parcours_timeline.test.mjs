@@ -26,8 +26,10 @@ import {
     headAt,
     headModeAt,
     lastStopReached,
+    legQuantumAtProgress,
     legTravelMode,
     pathLengthKm,
+    slicePolylineAtFractions,
     travelModeOf,
     pairTravelMode,
     nightLevelAt,
@@ -589,4 +591,51 @@ test('scène : fondu et maintien du carton en temps écran', () => {
     const o = sceneTimingOptions(QUANTUM_MS / 2);
     assert.equal(o.cardHoldQ, 2 * S.cardHoldQ);
     assert.equal(o.cardFadeQ, 2 * S.cardFadeQ);
+});
+
+test('découpe d’une polyligne : fractions de longueur, sommets intérieurs et cas limites', () => {
+    const path = [[0, 0], [10, 0], [10, 10]];
+    const pieces = slicePolylineAtFractions(path, [0, 0.25, 0.5, 1], [0, 10, 20]);
+    assert.deepEqual(pieces, [
+        [[0, 0], [5, 0]],
+        [[5, 0], [10, 0]],
+        [[10, 0], [10, 10]],
+    ]);
+    // Un intervalle qui franchit un sommet le garde dans sa polyligne.
+    assert.deepEqual(slicePolylineAtFractions(path, [0.25, 0.75], [0, 10, 20]), [
+        [[5, 0], [10, 0], [10, 5]],
+    ]);
+    // Sans cumul fourni, la longueur cartésienne des coordonnées sert de référence.
+    assert.deepEqual(slicePolylineAtFractions([[0, 0], [10, 0]], [0, 0.5, 1]), [
+        [[0, 0], [5, 0]],
+        [[5, 0], [10, 0]],
+    ]);
+    // Les bornes sont triées et dédupliquées ; elles peuvent décrire une
+    // sous-partie (ici du quart aux trois quarts).
+    assert.deepEqual(slicePolylineAtFractions([[0, 0], [10, 0]], [0.75, 0.25]), [
+        [[2.5, 0], [7.5, 0]],
+    ]);
+    // Hors [0, 1], elles sont écrêtées — ici les deux moitiés de la ligne.
+    assert.deepEqual(slicePolylineAtFractions([[0, 0], [10, 0]], [1, 0.5, 0, -1, 2]), [
+        [[0, 0], [5, 0]],
+        [[5, 0], [10, 0]],
+    ]);
+    // Chemin dégénéré, trop court ou bornes insuffisantes : rien à dessiner.
+    assert.deepEqual(slicePolylineAtFractions([[1, 1], [1, 1]], [0, 1], [0, 0]), []);
+    assert.deepEqual(slicePolylineAtFractions([[0, 0]], [0, 1]), []);
+    assert.deepEqual(slicePolylineAtFractions([[0, 0], [1, 0]], []), []);
+});
+
+test('quantum à une fraction de trajet : inverse de l’adoucissement, arrêts photo compris', () => {
+    const leg = { startQ: 10, endQ: 110, photos: [], photoQ: 0 };
+    assert.equal(legQuantumAtProgress(leg, 0.5), 60);
+    // smoothstep(0.25) = 0.15625 : la mi-distance temporelle n'est pas la
+    // mi-distance spatiale — la conversion linéaire serait ici 25,625 au lieu de 35.
+    assert.ok(Math.abs(legQuantumAtProgress(leg, 0.15625) - 35) < 1e-9);
+    const paused = { startQ: 0, endQ: 110, photoQ: 10, photos: [{ id: 'p', f: 0.5 }] };
+    // Après la photo (10 quanta d'arrêt au milieu), le même avancement est
+    // atteint 10 quanta plus tard que sans arrêt : sans arrêt, l'inverse de
+    // smoothstep pour 0,75 vaudrait 67,3648 quanta après le départ.
+    assert.ok(Math.abs(legQuantumAtProgress(paused, 0.75) - 77.36481776669304) < 1e-9);
+    assert.ok(Math.abs(legQuantumAtProgress(paused, 0.25) - 32.63518223330696) < 1e-9);
 });

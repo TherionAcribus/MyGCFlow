@@ -7,7 +7,8 @@ import {
     LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, localMinutes,
     normalizeTemperatureUnit, normalizeWeatherAppearance, normalizeWeatherSettings, SKIES, slotOf, stopWeathers,
     temperatureAt, temperatureCurve,
-    temperatureInputRange, temperatureRangeText, toDisplayUnit, tripSummary, umbrellaAt,
+    temperatureInputRange, temperatureRangeText, temperatureTrailSegmentCount, temperatureTrailSegmentTones,
+    toDisplayUnit, tripSummary, umbrellaAt,
     wallMinutes, weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
 
@@ -28,7 +29,7 @@ import {
 } from '../../static/js/parcours_weather_draw.mjs';
 import { TEMPERATURE_SCALE } from '../../static/js/parcours_style.mjs';
 import { sunPosition } from '../../static/js/parcours_ambience.mjs';
-import { buildParcoursTimeline, headAt } from '../../static/js/parcours_timeline.mjs';
+import { buildParcoursTimeline, headAt, legQuantumAtProgress } from '../../static/js/parcours_timeline.mjs';
 
 const DATE = '2024-08-14';
 // Réponse réelle du service en décembre : la journée d'août commence à 23:00
@@ -834,4 +835,42 @@ test('heure murale du relevé : vrai fuseau à la date, repli sur le décalage',
     assert.equal(wallMinutes(cell({ timezone: '', offset: null }), c.sunrise), null);
     assert.equal(wallMinutes(c, NaN), null);
     assert.equal(wallMinutes(null, c.sunrise), null);
+});
+
+test('tronçons de température du trait : granularité bornée, milieu spatial, données partielles', () => {
+    assert.equal(temperatureTrailSegmentCount(0), 1);
+    assert.equal(temperatureTrailSegmentCount(4.9), 1);
+    assert.equal(temperatureTrailSegmentCount(5), 1);
+    assert.equal(temperatureTrailSegmentCount(5.1), 2);
+    assert.equal(temperatureTrailSegmentCount(120), 24);
+    assert.equal(temperatureTrailSegmentCount(121), 24);
+    assert.equal(temperatureTrailSegmentCount(1000), 24);
+
+    const leg = longLegTimeline().legs[0];
+    // 100 km : 20 tronçons de 5 km. La lecture est demandée au quantum où la
+    // tête atteint le milieu spatial du tronçon — inverse de l'adoucissement,
+    // pas une interpolation linéaire du temps.
+    const seen = [];
+    const halfQ = legQuantumAtProgress(leg, 0.5);
+    const tones = temperatureTrailSegmentTones(leg, (q) => {
+        seen.push(q);
+        return q < halfQ ? 12.4 : null;
+    });
+    assert.equal(tones.length, 20);
+    assert.deepEqual(tones, Array(10).fill(12).concat(Array(10).fill(null)));
+    assert.equal(seen.length, 20);
+    for (let i = 0; i < seen.length; i++) {
+        const expected = legQuantumAtProgress(leg, (i + 0.5) / seen.length);
+        assert.ok(Math.abs(seen[i] - expected) < 1e-9, `segment ${i}`);
+    }
+    assert.ok(seen[0] > leg.startQ, 'le premier milieu est après le départ');
+    assert.ok(seen.at(-1) < leg.endQ, 'le dernier milieu est avant l’arrivée');
+
+    // Aucune donnée : tous les tronçons gardent la tonalité nulle (couleur par
+    // défaut). La nuit n'est pas découpée du tout : comportement inchangé.
+    assert.deepEqual(temperatureTrailSegmentTones(leg, () => null), Array(20).fill(null));
+    assert.equal(temperatureTrailSegmentTones({ ...leg, night: true }, () => 20), null);
+    // Les vols restent découpés : seuls leurs échantillons intermédiaires
+    // sont exclus de la demande, pas la variation de la piste entre leurs bouts.
+    assert.equal(temperatureTrailSegmentTones({ ...leg, mode: 'plane' }, () => 20).length, 20);
 });

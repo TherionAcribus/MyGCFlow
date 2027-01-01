@@ -615,6 +615,102 @@ export function pathLengthKm(path) {
     return cum[cum.length - 1];
 }
 
+// Cumul de longueur valide pour `path` : celui donné s'il est aligné et
+// monotone, sinon la longueur cartésienne des coordonnées elles-mêmes. Le
+// repli ne sert qu'aux lignes déjà dans l'espace où elles seront mesurées —
+// un chemin [lon, lat] doit arriver avec ses kilomètres cumulés.
+function cumulativeFor(path, cumulative) {
+    if (Array.isArray(cumulative) && cumulative.length === path.length) {
+        let monotonic = true;
+        for (let i = 0; i < cumulative.length; i++) {
+            if (!Number.isFinite(cumulative[i]) || (i > 0 && cumulative[i] < cumulative[i - 1])) monotonic = false;
+        }
+        if (monotonic) return cumulative;
+    }
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    }
+    return cum;
+}
+
+function cutAtDistance(path, cum, target) {
+    if (target <= 0) return { index: 0, f: 0 };
+    if (target >= cum[cum.length - 1]) return { index: path.length - 2, f: 1 };
+    let lo = 0;
+    let hi = cum.length - 1;
+    while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= target) lo = mid;
+        else hi = mid;
+    }
+    const span = cum[hi] - cum[lo];
+    return { index: lo, f: span > 0 ? (target - cum[lo]) / span : 0 };
+}
+
+function pointAtCut(path, cut) {
+    const p = path[cut.index];
+    const r = path[Math.min(cut.index + 1, path.length - 1)];
+    return [p[0] + (r[0] - p[0]) * cut.f, p[1] + (r[1] - p[1]) * cut.f];
+}
+
+// Découpe d'une polyligne aux fractions de longueur `fractions` — bornes
+// complètes, 0 et 1 compris pour couvrir toute la ligne ; elles sont triées,
+// écrêtées et dédupliquées. Renvoie un tableau de polylignes [début, …, fin]
+// par intervalle, avec les sommets d'origine strictement intérieurs. Un
+// cumul de distances peut être fourni (les km réels du chemin, par exemple) :
+// il décide où tombent les fractions, tandis que l'interpolation est faite
+// dans les coordonnées de `path` — ainsi une géométrie projetée se découpe
+// aux distances réelles tout en restant sur ses segments déjà rendus. Chemin
+// de longueur nulle ou bornes vides : [].
+export function slicePolylineAtFractions(path, fractions, cumulative = null) {
+    if (!Array.isArray(path) || path.length < 2 || !Array.isArray(fractions) || fractions.length < 2) return [];
+    const cum = cumulativeFor(path, cumulative);
+    const total = cum[cum.length - 1];
+    if (!(total > 0)) return [];
+    const bounds = [...new Set(fractions.map(Number).filter(Number.isFinite).map((f) => clamp(f, 0, 1)))]
+        .sort((a, b) => a - b);
+    if (bounds.length < 2) return [];
+    const cuts = bounds.map((f) => ({ ...cutAtDistance(path, cum, f * total), target: f * total }));
+    const out = [];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+        const a = cuts[i];
+        const b = cuts[i + 1];
+        if (!(b.target > a.target)) continue;
+        const coords = [pointAtCut(path, a)];
+        for (let v = a.index + 1; v <= b.index; v++) {
+            if (cum[v] > a.target && cum[v] < b.target) coords.push(path[v]);
+        }
+        coords.push(pointAtCut(path, b));
+        out.push(coords);
+    }
+    return out;
+}
+
+// Quantum auquel la tête atteint la fraction de distance `progress` d'un
+// trajet. L'avancement visible est adouci (`smoothstep`) et les arrêts photo
+// suspendent la progression : ce n'est PAS startQ + progress × durée. La
+// lecture inverse garde la couleur d'un point du trajet à la même source que
+// la pastille au moment où la tête y passe. À la fraction exacte d'une
+// photo, la position est immobile pendant tout l'arrêt : le début de l'arrêt
+// est choisi (la température y est déjà celle du passage).
+export function legQuantumAtProgress(leg, progress) {
+    if (!leg || !Number.isFinite(leg.startQ) || !Number.isFinite(leg.endQ)) return NaN;
+    const span = leg.endQ - leg.startQ;
+    if (!(span > 0)) return leg.startQ;
+    const t = smoothstepInverse(clamp(progress, 0, 1));
+    const pauses = legPauses(leg);
+    if (!pauses.length) return leg.startQ + t * span;
+    const moving = Math.max(0, span - leg.photoQ * pauses.length);
+    if (!(moving > 0)) return leg.startQ;
+    let paused = 0;
+    for (const pause of pauses) {
+        const photo = leg.photos?.[pause.k];
+        if (photo && smoothstepInverse(photo.f) < t - 1e-12) paused += leg.photoQ;
+    }
+    return leg.startQ + t * moving + paused;
+}
+
 // Avancement `progress` (0..1, en distance) le long d'un trajet : { index, f }
 // — la position est entre path[index] et path[index + 1], à la fraction f.
 // Sans chemin, le trajet est le segment [départ, arrivée] (index 0).

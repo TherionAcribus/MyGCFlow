@@ -2531,8 +2531,10 @@ const view3d = createParcours3d({
     getPoint: () => pkg.options?.point,
     // Couleurs GC par type : points vectoriels en mode « gc ».
     getGcColors: () => pkg.defaultGcColors,
-    // Couleur de chaque trajet du trait, comme la lecture 2D.
+    // Couleur de chaque trajet du trait, comme la lecture 2D ; en mode
+    // température, tonalités de leurs tronçons pour le dégradé segmenté.
     legColor: (k) => playDraw.legTrailColor(k),
+    legTones: (k) => playDraw.legTrailToneSegments(k),
     saveSettings: saveSettingsPatch,
     isRecording: () => pkg.isRecordingActive?.() === true,
     parcoursSelected: () => selectedId != null,
@@ -2881,6 +2883,9 @@ export function getParcoursSnapshot() {
             .filter((f) => f.get('role') === 'fan')
             .map((f) => [f.get('key'), pkg.getMap?.()?.getPixelFromCoordinate(f.getGeometry().getCoordinates())])),
         playStops: { ...playDraw.stopsDrawn() },
+        // Trait de lecture réellement groupé/dessiné (relevé e2e : tonalités
+        // et couleurs des tronçons en mode température).
+        playTrail: playDraw.trailDrawn(),
         // Ligne de la liste marquée « en cours » pendant la lecture.
         listPlaying: stopsPanel.playingKey(),
         planLine: (() => {

@@ -35,6 +35,7 @@ import {
     nightLevelAt,
     reachedIndex,
     sceneTimingOptions,
+    slicePolylineAtFractions,
     trailAt,
 } from './parcours_timeline.mjs';
 import {
@@ -82,7 +83,7 @@ import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
 import {
     badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
 } from './parcours_weather_draw.mjs';
-import { toDisplayUnit } from './parcours_weather.mjs';
+import { temperatureTrailSegmentTones, toDisplayUnit } from './parcours_weather.mjs';
 import { createPuffs, drawAir, drawGround, drawLight } from './parcours_ambience_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
@@ -184,6 +185,56 @@ export function createParcoursPlayDraw(deps) {
         return paints.stopStyle().trail_color_by === 'temperature' ? deps.weather.tempAt(S().currentQ) : frame().mode;
     }
 
+    // Tonalités des tronçons d'un trajet en mode température. Mémoïsées par
+    // objet trajet et révision météo : la reconstruction des groupes suit la
+    // même révision, et la piste (coûteuse) n'est pas relue à chaque image
+    // pour le trajet en cours.
+    const toneSegmentsMemo = new WeakMap();
+    function legTemperatureTones(legIndex) {
+        const leg = S().timeline?.legs[legIndex];
+        if (!leg || leg.night) return null;
+        const revision = deps.weather.revision();
+        const memoed = toneSegmentsMemo.get(leg);
+        if (memoed?.revision === revision) return memoed.tones;
+        const tones = temperatureTrailSegmentTones(leg, (q) => deps.weather.tempAt(q));
+        toneSegmentsMemo.set(leg, { revision, tones });
+        return tones;
+    }
+
+    function legToneSegments(legIndex) {
+        return paints.stopStyle().trail_color_by === 'temperature' ? legTemperatureTones(legIndex) : null;
+    }
+
+    // Des tronçons tous à la même tonalité (tout manquant compris) dessinent
+    // exactement la même couleur : inutile de payer leur découpe.
+    function tonesVary(tones) {
+        return !!tones?.some((tone) => tone !== tones[0]);
+    }
+
+    // Cumul de distance réelle aligné sur la polyligne lon/lat. Les chemins
+    // le portent déjà ; la ligne droite de repli a deux points et la distance
+    // du trajet — jamais une mesure cartésienne projetée (Mercator n'est pas
+    // affine en latitude).
+    function legDistanceCumulative(leg, coords) {
+        if (Array.isArray(leg?.cum) && leg.cum.length === coords?.length) return leg.cum;
+        if (coords?.length === 2 && Number.isFinite(leg?.km) && leg.km > 0) return [0, leg.km];
+        return null;
+    }
+
+    // Chemin lon/lat d'un trajet, exactement celui que `legPoints` suit :
+    // découper en géographique puis projeter garde le bout du trait sous la
+    // tête, y compris sur une longue ligne droite en latitude.
+    function legGeoCoords(timeline, leg) {
+        if (leg?.path?.length >= 2) return leg.path;
+        const from = timeline?.stops?.[leg.from];
+        const to = timeline?.stops?.[leg.to];
+        return from && to ? [[from.lon, from.lat], [to.lon, to.lat]] : [];
+    }
+
+    function projectPieces(pieces) {
+        return pieces.map((piece) => piece.map((p) => ol.proj.fromLonLat(p)));
+    }
+
     function trailStyle(kind, dayIndex, tone = null) {
         const { color, width } = trailOptions(dayIndex, tone);
         return paints.cachedStyle(`trail:${kind}:${color}`, () => {
@@ -246,6 +297,12 @@ export function createParcoursPlayDraw(deps) {
     // routés recréés à chaque image sinon).
     let trailGroups = null;
     const currentLegGeom = new ol.geom.LineString([]);
+    // Tronçons du trajet en cours en mode température : géométries persistantes
+    // réécrites à chaque image (24 au plus), jamais recréées.
+    const currentToneGeoms = [];
+    // Dernier découpage dessiné, pour le relevé de test (tonalités, pas de
+    // géométrie — les coordonnées vivent dans les objets OL).
+    let currentTrailPieces = [];
     const headPoint = new ol.geom.Point([0, 0]);
     // Point de travail des dessins immédiats (étapes, PF, lieux) : un seul
     // objet repositionné, là où l'image en allouait un par fonction.
@@ -273,18 +330,64 @@ export function createParcoursPlayDraw(deps) {
             const coords = S().legProjected[k] || [S().projected[leg.from], S().projected[leg.to]];
             const kind = legKind(leg, trailGroups.dashed);
             const dayIndex = byDay ? legDayIndex(leg) : 0;
-            const tone = legTone(k);
-            const key = `${kind}:${dayIndex}:${tone}`;
-            let g = trailGroups.groups.get(key);
-            if (!g) {
-                g = { kind, dayIndex, tone, coords: [], geom: new ol.geom.MultiLineString([]) };
-                trailGroups.groups.set(key, g);
+            const addPiece = (piece, tone) => {
+                if (!piece || piece.length < 2) return;
+                const key = `${kind}:${dayIndex}:${tone}`;
+                let g = trailGroups.groups.get(key);
+                if (!g) {
+                    g = { kind, dayIndex, tone, coords: [], geom: new ol.geom.MultiLineString([]) };
+                    trailGroups.groups.set(key, g);
+                }
+                g.coords.push(piece);
+                g.geom.setCoordinates(g.coords);
+            };
+            // Mode température : découpage régulier du trajet, chaque tronçon
+            // à la température de son milieu. Hors de ce mode (et la nuit,
+            // sans température), un trajet reste une seule ligne comme avant.
+            const tones = colorBy === 'temperature' && !leg.night ? legToneSegments(k) : null;
+            if (tones?.length) {
+                const bounds = tones.map((_, i) => i / tones.length).concat(1);
+                if (tones.length > 1 && tonesVary(tones)) {
+                    const geoCoords = legGeoCoords(timeline, leg);
+                    const pieces = slicePolylineAtFractions(geoCoords, bounds, legDistanceCumulative(leg, geoCoords));
+                    if (pieces.length === tones.length) projectPieces(pieces).forEach((piece, i) => addPiece(piece, tones[i]));
+                    else addPiece(coords, tones[0]);
+                } else {
+                    addPiece(coords, tones[0]);
+                }
+            } else {
+                addPiece(coords, legTone(k));
             }
-            g.coords.push(coords);
-            g.geom.setCoordinates(g.coords);
         }
         trailGroups.done = done;
         return trailGroups;
+    }
+
+    // Portion dessinée du trajet en cours, découpée aux bornes FIXES de ses
+    // segments de température : segments complets, puis le segment actif
+    // tronqué à `progress`. La tonalité du segment actif reste celle de son
+    // milieu sur le trajet entier — elle ne glisse donc pas pendant que la
+    // portion grandit, et elle rejoint sans saut celle du trajet terminé.
+    function currentTemperaturePieces(geoCoords, leg, progress, tones) {
+        if (!tones?.length) return null;
+        const end = Math.min(1, Math.max(0, progress));
+        if (!(end > 0)) return [];
+        if (tones.length === 1 || !tonesVary(tones)) {
+            // Même une couleur unique est tronquée sur le chemin COMPLET avec
+            // le cumul réel : découper la polyligne déjà partielle avec ce
+            // cumul mesurerait les fractions sur une autre longueur.
+            const pieces = slicePolylineAtFractions(geoCoords, [0, end], legDistanceCumulative(leg, geoCoords));
+            return pieces.length ? [{ segment: 0, tone: tones[0], coords: projectPieces(pieces)[0] }] : [];
+        }
+        const bounds = [0];
+        for (let i = 1; i < tones.length; i++) {
+            const f = i / tones.length;
+            if (f < end - 1e-12) bounds.push(f);
+        }
+        bounds.push(end);
+        const pieces = slicePolylineAtFractions(geoCoords, bounds, legDistanceCumulative(leg, geoCoords));
+        if (!pieces.length) return [];
+        return projectPieces(pieces).map((piece, i) => ({ segment: i, tone: tones[Math.min(i, tones.length - 1)], coords: piece }));
     }
 
     function drawPlayTrail(event) {
@@ -303,12 +406,37 @@ export function createParcoursPlayDraw(deps) {
         }
         if (current) {
             const leg = timeline.legs[current.leg];
-            const coords = current.progress >= 1
+            const kind = legKind(leg, playback.estimated_dashed);
+            const dayIndex = legDayIndex(leg);
+            const tones = paints.stopStyle().trail_color_by === 'temperature' && !leg.night ? legToneSegments(current.leg) : null;
+            // Hors découpe par température seulement : la portion déjà
+            // projetée (ou le chemin complet à la fin) suffit comme avant.
+            const coords = tones ? null : (current.progress >= 1
                 ? (legProjected[current.leg] || [projected[leg.from], projected[leg.to]])
-                : legPoints(timeline, current.leg, current.progress).map((p) => ol.proj.fromLonLat(p));
-            context.setStyle(trailStyle(legKind(leg, playback.estimated_dashed), legDayIndex(leg), legTone(current.leg)));
-            currentLegGeom.setCoordinates(coords);
-            context.drawGeometry(currentLegGeom);
+                : legPoints(timeline, current.leg, current.progress).map((p) => ol.proj.fromLonLat(p)));
+            // La découpe par tonalité part du chemin géographique COMPLET :
+            // son cumul réel ne correspond pas aux sommets de la polyligne
+            // déjà tronquée, et la projection ne s'y prête qu'après la coupe.
+            const pieces = tones ? currentTemperaturePieces(legGeoCoords(timeline, leg), leg, current.progress, tones) : null;
+            if (pieces?.length) {
+                currentTrailPieces = pieces.map(({ segment, tone }) => ({ segment, tone }));
+                pieces.forEach((piece, i) => {
+                    if (!currentToneGeoms[i]) currentToneGeoms[i] = new ol.geom.LineString([]);
+                    context.setStyle(trailStyle(kind, dayIndex, piece.tone));
+                    currentToneGeoms[i].setCoordinates(piece.coords);
+                    context.drawGeometry(currentToneGeoms[i]);
+                });
+            } else if (!pieces) {
+                const tone = legTone(current.leg);
+                currentTrailPieces = [{ segment: 0, tone }];
+                context.setStyle(trailStyle(kind, dayIndex, tone));
+                currentLegGeom.setCoordinates(coords);
+                context.drawGeometry(currentLegGeom);
+            } else {
+                currentTrailPieces = [];
+            }
+        } else {
+            currentTrailPieces = [];
         }
     }
 
@@ -2329,14 +2457,50 @@ export function createParcoursPlayDraw(deps) {
     }
 
     // Couleur pleine du trait du trajet `legIndex` (journée ou mode selon le
-    // thème) : la même pour la vue 3D (parcours_3d.js).
+    // thème) : repli de la vue 3D (parcours_3d.js) hors température segmentée.
     function legTrailColor(legIndex) {
         const leg = S().timeline?.legs[legIndex];
         return leg ? trailOptions(legDayIndex(leg), legTone(legIndex)).solid : null;
     }
 
+    // Tonalités des tronçons du trajet en mode température (null hors de ce
+    // mode ou la nuit) : même source que le dessin 2D, pour la vue 3D.
+    function legTrailToneSegments(legIndex) {
+        return legToneSegments(legIndex);
+    }
+
+    // Relevé du trait réellement groupé/dessiné (tests) : tonalité entière,
+    // couleur résolue et nombre de polylignes de chaque groupe terminé ;
+    // tronçons du trajet en cours dans l'ordre du chemin.
+    function trailDrawn() {
+        const done = trailGroups ? [...trailGroups.groups.values()].map((g) => ({
+            kind: g.kind,
+            dayIndex: g.dayIndex,
+            tone: g.tone,
+            color: trailOptions(g.dayIndex, g.tone).solid,
+            parts: g.coords.length,
+        })) : [];
+        const { timeline } = S();
+        const current = frame().trail.current;
+        const dayIndex = current && timeline ? legDayIndex(timeline.legs[current.leg]) : 0;
+        return {
+            done,
+            current: current ? {
+                leg: current.leg,
+                progress: current.progress,
+                pieces: currentTrailPieces.map((piece) => ({
+                    segment: piece.segment,
+                    tone: piece.tone,
+                    color: trailOptions(dayIndex, piece.tone).solid,
+                })),
+            } : null,
+        };
+    }
+
     return {
         legTrailColor,
+        legTrailToneSegments,
+        trailDrawn,
         ensureLayers,
         hideLayers,
         layersVisible,

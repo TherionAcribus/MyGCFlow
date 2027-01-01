@@ -225,7 +225,7 @@ export function maskedProgressGradient(stops, spans, progress) {
 export function futureGradient(stops, progress, fallback) {
     const p = Math.max(progress, 1e-9);
     const expr = ['step', ['line-progress'], 'rgba(0, 0, 0, 0)'];
-    if (!stops || stops.length < 2) {
+    if (!stops?.length) {
         expr.push(p, fallback);
         return expr;
     }
@@ -448,9 +448,10 @@ export function createSurvolMap(container, {
             map.setPaintProperty('route', 'line-gradient', futureGradient(trailStops, progress, trailColorNow));
         },
 
-        // Couleurs du trait par trajet ([{ at, color }]), ou null : une seule.
+        // Couleurs du trait ([{ at, color }]), même réduites à une seule
+        // couleur calculée ; null : la couleur unique du style.
         setTrailStops(stops) {
-            trailStops = Array.isArray(stops) && stops.length > 1 ? stops : null;
+            trailStops = Array.isArray(stops) && stops.length ? stops : null;
         },
 
         // Trajets estimés (lot 5) : `spans` évide le trait plein aux segments

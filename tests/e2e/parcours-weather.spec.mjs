@@ -1040,9 +1040,11 @@ async function mockWeatherByCell(page) {
   return control;
 }
 
-test('long trajet : points intermédiaires demandés, pastille au ciel d’une cellule en chemin', async ({ page, request }) => {
+test('long trajet : points intermédiaires demandés, pastille et trait segmenté aux températures en chemin', async ({ page, request }) => {
   const errors = collectErrors(page);
   const control = await mockWeatherByCell(page);
+  await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TERRAIN, contentType: 'image/png' }));
+  await page.route('**/survol3d/tiles/**', (route) => route.fulfill({ body: BLANK_TILE, contentType: 'image/png' }));
   // Une seule journée sans trouvaille de la fixture : deux étapes posées à
   // la main, distantes de ~116 km à longitude constante — mode voiture.
   const DAY = '2025-07-14';
@@ -1064,6 +1066,13 @@ test('long trajet : points intermédiaires demandés, pastille au ciel d’une c
   const state = await snapshot(page);
   expect(state.stopCount).toBe(2);
   expect(state.days).toHaveLength(1);
+
+  // Le trait est coloré par la température : sur ce trajet long, chaque
+  // tronçon de cinq kilomètres peut donc avoir sa propre couleur.
+  await page.locator('a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursTrail"]').click();
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('temperature');
+  await expect.poll(async () => (await snapshot(page)).style.trail_color_by).toBe('temperature');
 
   // (a) La demande porte plus de points que d'étapes : les échantillons du
   // long trajet, à des positions intermédiaires entre les deux étapes.
@@ -1109,8 +1118,38 @@ test('long trajet : points intermédiaires demandés, pastille au ciel d’une c
   expect(head.progress).toBeLessThan(0.65);
   await expect.poll(async () => (await snapshot(page)).weather.badge, FAST)
     .toMatchObject({ sky: 'rain', temp: 12 });
+
+  // (c) À mi-trajet, le trait déjà dessiné n'est pas d'une seule couleur :
+  // les premiers tronçons sont restés chauds, ceux de la pluie sont froids.
+  await expect.poll(async () => (await snapshot(page)).playTrail?.current?.pieces?.length ?? 0, FAST)
+    .toBeGreaterThan(3);
+  const pieces = (await snapshot(page)).playTrail.current.pieces;
+  // La première cellule intermédiaire arrondie (5,8°) est déjà pluvieuse :
+  // le départ glisse donc de ~24° vers la pluie plutôt que de rester à 24°.
+  expect(pieces[0].tone).toBeGreaterThan(20);
+  expect(pieces.at(-1).tone).toBeLessThan(15);
+  expect(new Set(pieces.map((piece) => piece.tone)).size).toBeGreaterThan(2);
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-trajet-pluie.png` });
+
+  // Une fois le trajet terminé, ses tronçons rejoignent les groupes
+  // persistants : plusieurs tonalités y restent dessinées, pas une moyenne.
+  await seekTo(page, stopQ[1] + 1);
+  await expect.poll(async () => (await snapshot(page)).playTrail?.done?.length ?? 0, FAST)
+    .toBeGreaterThan(1);
+  const done = (await snapshot(page)).playTrail.done;
+  expect(new Set(done.map((piece) => piece.tone)).size).toBeGreaterThan(2);
+  expect(done.reduce((n, piece) => n + piece.parts, 0)).toBeGreaterThan(3);
   await page.locator('#btnQuickStop').click();
+  await expect.poll(async () => (await snapshot(page)).running, FAST).toBe(false);
+
+  // (d) En 3D, la même ligne unique porte ces couleurs par tronçons : bien
+  // plus de seuils que la couleur unique qu'une moyenne du trajet donnerait.
+  const view3d = async () => (await snapshot(page)).view3d;
+  await page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]').click();
+  await expect.poll(async () => (await view3d()).active, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]')).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
+  await expect.poll(async () => (await view3d()).trailColors?.length ?? 0, { timeout: 20_000 }).toBeGreaterThan(2);
+  expect((await view3d()).trailStopCount).toBeGreaterThan(3);
   expect(errors).toEqual([]);
 });
 
