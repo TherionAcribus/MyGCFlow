@@ -76,6 +76,7 @@ import {
     ymdOfDay,
 } from './stats_model.mjs';
 import { STATS_RENDERERS, drawStatsPanel, hitStatsPanel, measureStatsPanel } from './stats_render.mjs';
+import { normalizeTemperatureUnit, toDisplayUnit } from './parcours_weather.mjs';
 
 const DEFAULT_HIGHLIGHT_MS = 600;
 
@@ -1711,9 +1712,16 @@ function buildElevationView(panel, source) {
     return view;
 }
 
-// Température au degré, avec un vrai signe moins.
-function degreeText(value) {
-    return `${formatters().number(Math.round(value) + 0)}°`.replace('-', '−');
+function temperatureUnit() {
+    return normalizeTemperatureUnit((typeof window !== 'undefined' ? window.userSettings : null)?.temperature_unit);
+}
+
+// Température au degré dans l'unité d'affichage, avec un vrai signe moins.
+// La courbe et ses positions restent calculées en °C (la conversion affine ne
+// changerait pas sa forme) ; seuls les textes franchissent la frontière.
+function degreeText(value, unit = 'c') {
+    const display = toDisplayUnit(value, unit);
+    return display === null ? '' : `${formatters().number(display)}°`.replace('-', '−');
 }
 
 // Température du parcours au fil de la vidéo (météo, parcours_data.js ›
@@ -1722,6 +1730,7 @@ function degreeText(value) {
 function buildTemperatureView(panel, source) {
     const animating = !source && mode === 'animating';
     const { number, percent, compact } = formatters();
+    const unit = temperatureUnit();
     const view = {
         kind: 'line',
         metric: 'temperature',
@@ -1737,6 +1746,7 @@ function buildTemperatureView(panel, source) {
         footer: [],
         highlight: null,
         source: 'finds',
+        temperatureUnit: unit,
     };
     const date = animating && animation?.lastDate ? animation.lastDate : null;
     const state = source ? sampleTemperatureState() : (isParcoursPage() ? pkg.parcoursStatsTemperature?.() : null);
@@ -1748,7 +1758,7 @@ function buildTemperatureView(panel, source) {
             empty: () => pkg.t('Pas de relevé pour ces dates'),
         };
         view.model = { empty: true, message: state ? messages[state.status]() : pkg.t('Aucun parcours ouvert') };
-        view.counterDay = `temp:${state?.revision ?? 'none'}:${state?.status ?? ''}`;
+        view.counterDay = `temp:${state?.revision ?? 'none'}:${state?.status ?? ''}:${unit}`;
         return view;
     }
     const { curve } = state;
@@ -1776,10 +1786,10 @@ function buildTemperatureView(panel, source) {
     };
     view.startLabel = labels.startLabel;
     view.endLabel = labels.endLabel;
-    view.maxLabel = degreeText(curve.max);
-    view.minLabel = degreeText(curve.min);
-    view.headLabel = at && Number.isFinite(at.e) ? degreeText(at.e) : '';
-    view.counterDay = `temp:${state.revision}:${date ? dayNumberOfDate(date) : 'rest'}`;
+    view.maxLabel = degreeText(curve.max, unit);
+    view.minLabel = degreeText(curve.min, unit);
+    view.headLabel = at && Number.isFinite(at.e) ? degreeText(at.e, unit) : '';
+    view.counterDay = `temp:${state.revision}:${date ? dayNumberOfDate(date) : 'rest'}:${unit}`;
     if (at?.dayText) view.footer.push(at.dayText);
     return view;
 }
@@ -2402,7 +2412,9 @@ function refreshAltText(node, panel, view, key) {
         if (!model.empty) {
             empty = false;
             if (view.metric === 'temperature') {
-                add(pkg.t('Température de ${min} à ${max}', { min: degreeText(model.min), max: degreeText(model.max) }));
+                add(pkg.t('Température de ${min} à ${max}', {
+                    min: degreeText(model.min, view.temperatureUnit), max: degreeText(model.max, view.temperatureUnit),
+                }));
                 if (model.showHead && view.headLabel) add(pkg.t('En ce moment : ${temp}', { temp: view.headLabel }));
             } else add(pkg.t('Profil de ${km} à pied ou à vélo, de ${min} à ${max}',
                 { km: kmText(model.km), min: meterText(model.min), max: meterText(model.max) }));
@@ -2472,7 +2484,7 @@ function hitText(view, hit) {
     if (view.profile) {
         if (view.metric === 'temperature') {
             const axis = pkg.parcoursStatsLineAxis?.();
-            return `${(axis && pkg.parcoursStatsMoment?.(axis.firstDay + hit.d)) || ''} : ${degreeText(hit.e)}`;
+            return `${(axis && pkg.parcoursStatsMoment?.(axis.firstDay + hit.d)) || ''} : ${degreeText(hit.e, view.temperatureUnit)}`;
         }
         return `${kmText(hit.d)} : ${meterText(hit.e)}`;
     }
@@ -3100,11 +3112,17 @@ export function statsPanelCsv(id) {
         }
     } else if (panel.kind === 'line' && panel.metric === 'temperature') {
         // Température : un point par pas de la vidéo (100 ms d'écran).
-        push(pkg.t('Moment'), pkg.t('Température (°C)'));
+        // L'export est une sortie utilisateur comme l'écran : même unité, en
+        // gardant le dixième (les affichages compacts arrondissent au degré).
+        const unit = temperatureUnit();
+        push(pkg.t('Moment'), unit === 'f' ? pkg.t('Température (°F)') : pkg.t('Température (°C)'));
         const curve = isParcoursPage() ? pkg.parcoursStatsTemperature?.()?.curve : null;
         const first = pkg.parcoursStatsLineAxis?.()?.firstDay ?? 0;
         for (const p of curve?.points || []) {
-            if (p.e !== null) push(pkg.parcoursStatsMoment?.(first + p.d) || '', Math.round(p.e * 10) / 10);
+            if (p.e !== null) {
+                const display = unit === 'f' ? p.e * 9 / 5 + 32 : p.e;
+                push(pkg.parcoursStatsMoment?.(first + p.d) || '', Math.round(display * 10) / 10);
+            }
         }
     } else if (panel.kind === 'line') {
         push(pkg.t('Date'), pkg.t('Total'));

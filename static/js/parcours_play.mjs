@@ -82,6 +82,7 @@ import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
 import {
     badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
 } from './parcours_weather_draw.mjs';
+import { toDisplayUnit } from './parcours_weather.mjs';
 import { createPuffs, drawAir, drawGround, drawLight } from './parcours_ambience_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
@@ -112,6 +113,9 @@ const HEAD_ICON_CLASSES = Object.freeze({ ...MODE_ICONS, night: 'ti-moon' });
 export function createParcoursPlayDraw(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
+    // Résolue dans la couche UI météo, jamais dans les modules de calcul ni
+    // de dessin : la conversion ne concerne que la frontière d'affichage.
+    const temperatureUnit = () => deps.weather.temperatureUnit?.() || 'c';
 
     // Requête « prefers-reduced-motion », mémoïsée (même motif que mapgl.js,
     // qui ne peut pas être importé ici) : en aperçu, les effets d'arrivée
@@ -1065,7 +1069,15 @@ export function createParcoursPlayDraw(deps) {
         const { family, glyph } = ensureInfoMemo(info, ratio);
         const key = `${stop.key}|${scale}`;
         const layouts = infoLayoutMemo.layouts;
-        const content = infoContent(stop, info, info.weather ? deps.weather.stopWeather(stop.key) : null);
+        const stopWeather = info.weather ? deps.weather.stopWeather(stop.key) : null;
+        // La fiche est un affichage : sa température est convertie ici, sans
+        // toucher à l'objet météo en °C. Le JSON du contenu sert de clé de
+        // mémoïsation : la valeur convertie y invalide donc le layout au
+        // changement d'unité.
+        const displayWeather = stopWeather
+            ? { ...stopWeather, temp: toDisplayUnit(stopWeather.temp, temperatureUnit()) }
+            : null;
+        const content = infoContent(stop, info, displayWeather);
         const contentKey = JSON.stringify(content);
         const entry = layouts.get(key);
         if (!entry || entry.contentKey !== contentKey) {
@@ -1398,6 +1410,7 @@ export function createParcoursPlayDraw(deps) {
         const temp = deps.weather.tempAt(S().currentQ);
         const layout = temperatureLegendLayout(ctx, look, {
             ratio, pageFamily: pageFontFamily(), title: t('Température'), temp,
+            unit: temperatureUnit(),
         });
         if (!layout) return;
         const avoid = fixedObstacles(ctx.canvas.width);
@@ -1458,8 +1471,11 @@ export function createParcoursPlayDraw(deps) {
 
     function prepareWeatherBadge(ctx, ratio) {
         weatherBadge = null;
-        const badge = deps.weather.badge(S().currentQ, { still: reducedMotion() });
-        if (!badge) return;
+        const rawBadge = deps.weather.badge(S().currentQ, { still: reducedMotion() });
+        if (!rawBadge) return;
+        // L'objet gardé ici ne sert qu'au dessin de la pastille (et à son
+        // relevé e2e) : sa température est donc celle affichée, convertie.
+        const badge = { ...rawBadge, temp: toDisplayUnit(rawBadge.temp, temperatureUnit()) };
         const card = overviewCardAlpha();
         if (card >= 1) return;
         const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());

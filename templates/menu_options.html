@@ -31,6 +31,14 @@
                 </div>
 
                 <div class="mb-3 col-12 col-md-6">
+                    <label class="form-label" for="selectTemperatureUnit">{{ _("Unité de température") }}</label>
+                    <select id="selectTemperatureUnit" class="form-select" aria-label="{{ _('Unité de température') }}">
+                        <option value="c">{{ _("Celsius (°C)") }}</option>
+                        <option value="f">{{ _("Fahrenheit (°F)") }}</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 col-12 col-md-6">
                     <label class="form-label" for="selectTheme">{{ _("Apparence") }}</label>
                     <select id="selectTheme" class="form-select" aria-label="{{ _('Apparence de l\'interface') }}">
                         <option value="system">{{ _("Système") }}</option>

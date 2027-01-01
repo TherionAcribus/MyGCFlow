@@ -932,6 +932,21 @@ absorbé par le précédent). Les
 corrections de l'utilisateur changent le ciel et la température, jamais le
 vent ni le cumul : elles décrivent ce qu'il a vu, pas les mesures du modèle.
 
+**Unité des températures** : relevés, corrections enregistrées, interpolation,
+couleur du trait et courbe interne restent en **degrés Celsius**. La
+préférence globale `temperature_unit` (`c` par défaut, `f` pour Fahrenheit —
+Préférences de l'application) ne sert qu'aux frontières : textes de la page,
+pastille, cartons, fiche des caches, légende, panneaux Stats, export CSV de la
+courbe et champs de correction. Le changement s'applique au prochain rendu,
+sans rechargement. L'affichage compact arrondit au degré et ne suffixe pas
+l'unité (« 24° » devient « 75° ») ; la saisie est bornée à −60…60 °C, donc
+−76…140 °F, puis reconvertie en °C arrondis pour le stockage. Les deux
+arrondis font qu'un aller-retour Celsius → Fahrenheit → Celsius peut différer
+d'un degré Celsius : c'est assumé pour une correction saisie à la main, jamais
+pour une valeur qui ne passe pas par un champ. L'export CSV de la courbe suit
+l'unité choisie mais garde le dixième, comme il le faisait en Celsius : ce
+n'est pas un affichage compact.
+
 **Échantillonnage des longs trajets** (`legWeatherSamples`) : lue aux seules
 étapes, une averse traversée pendant trois heures de route n'apparaîtrait
 jamais. Les trajets au sol sont donc lus en chemin : un point tous les
@@ -986,13 +1001,16 @@ par le carton d'ouverture.
 Quand `trail_color_by` vaut `temperature`, la lecture ajoute en bas à gauche
 une **légende des températures** (`temperature_legend`, défaut `true`) :
 même carte arrondie que la pastille, titre « Température », dégradé horizontal
-de l'échelle fixe `TEMPERATURE_SCALE`, bornes −10° et 35° aux extrémités et
-curseur blanc à la température courante — écrêté aux bornes comme la couleur
-du trait, absent sans relevé au moment courant. Elle n'apparaît que si un
+de l'échelle fixe `TEMPERATURE_SCALE`, curseur blanc à la température courante
+— écrêté aux bornes comme la couleur du trait, absent sans relevé au moment
+courant. L'échelle reste définie de −10 à 35 °C ; seuls les libellés suivent
+l'unité choisie (« −10° »/« 35° » en Celsius, « 14° »/« 95° » en Fahrenheit).
+Elle n'apparaît que si un
 trajet au moins a une température, s'efface proportionnellement sous les
 cartons d'ouverture et de fin, et contourne les mêmes cartouches ; la pastille
 météo a la priorité quand les deux visent le bas à gauche. Relevé :
-`weather.temperatureLegend` (`rect`, `temp`, `alpha`, null sans elle).
+`weather.temperatureLegend` (`rect`, `temp` en °C, `text` affiché dans l'unité
+choisie, `alpha`, null sans elle).
 
 `parcours_weather_ui.mjs` demande ce qui manque, par lots, à chaque
 changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer ».
@@ -1077,7 +1095,8 @@ marche aussi avec `ambience: 'none'`. Relevé : `weather.umbrellaOpen`.
 
 **Températures ailleurs sur la page** — trois affichages réglés chacun à sa
 place, sans effet tant que la météo du parcours est coupée (les réglages le
-disent : `[data-weather-off-hint]`) :
+disent : `[data-weather-off-hint]`). Tous suivent `temperature_unit` ; seule
+l'échelle de couleur, définie en Celsius, ne change pas :
 - **fiche des caches** : élément `weather` de `points.parcours_info` (décoché
   par défaut), icône du ciel et température à l'heure de l'étape ;
 - **trait** : `trail_color_by: 'temperature'`. Une couleur par trajet, moyenne

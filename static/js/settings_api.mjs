@@ -1,5 +1,16 @@
 // Écriture des préférences globales de l'application (settings.json côté serveur).
 //
+// Changement d'unité de température : les affichages concernés se redessinent
+// sans rechargement en écoutant cet événement (la valeur est relue dans
+// window.userSettings — l'événement ne fait que signaler le changement).
+export const TEMPERATURE_UNIT_EVENT = 'mygcflow:temperature-unit-changed';
+
+export function notifyTemperatureUnitChanged(unit) {
+    try {
+        document.dispatchEvent(new CustomEvent(TEMPERATURE_UNIT_EVENT, { detail: { unit } }));
+    } catch (_) {}
+}
+
 // `PUT /api/settings` accepte un patch partiel : tout champ absent du corps de
 // la requête conserve la valeur déjà enregistrée. Inutile donc de relire les
 // paramètres avant d'écrire — on envoie uniquement ce qui change.

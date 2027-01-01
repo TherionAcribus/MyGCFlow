@@ -18,6 +18,8 @@ const FAST = { intervals: [100], timeout: 20_000 };
 // dimanche pluvieux à 2 mm/h sur les deux heures touchées par la journée.
 const SATURDAY_SUMMARY = 'Ensoleillé · 24° · vent 30 km/h';
 const SUNDAY_SUMMARY = 'Pluie · 15° · 4 mm · vent 30 km/h';
+const SATURDAY_SUMMARY_F = 'Ensoleillé · 75° · vent 30 km/h';
+const SUNDAY_SUMMARY_F = 'Pluie · 59° · 4 mm · vent 30 km/h';
 
 test.beforeEach(async ({ page, request }) => {
   await deleteAllParcours(request);
@@ -27,7 +29,9 @@ test.beforeEach(async ({ page, request }) => {
 
 test.afterEach(async ({ request }) => {
   await cleanUp(request);
-  await request.put('/api/settings', { data: { stats: { enabled: true, parcours_panels: [] } } });
+  // Runtime partagé : reset immédiat (requête directe, pas de debounce) des
+  // panneaux et de l'unité de température que le scénario Fahrenheit bascule.
+  await request.put('/api/settings', { data: { stats: { enabled: true, parcours_panels: [] }, temperature_unit: 'c' } });
 });
 
 // Samedi 12 : soleil, 24° ; dimanche 13 : pluie, 15°. Relevés à l'heure, en
@@ -156,6 +160,73 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   await page.locator('#parcoursWeatherEnabled').uncheck();
   await expect.poll(async () => (await snapshot(page)).weather.days.map((day) => day.text)).toEqual(['', '']);
   await expect(page.locator('.ol-attribution a[href="https://open-meteo.com/"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('unité Fahrenheit : affichage sans rechargement, saisie stockée en Celsius', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await request.put('/api/settings', { data: { stats: { enabled: true, parcours_panels: [
+    { id: 'b0c0de0a', kind: 'line', metric: 'temperature', enabled: true },
+  ] } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days.map((day) => day.text))
+    .toEqual([SATURDAY_SUMMARY, SUNDAY_SUMMARY]);
+  const alt = page.locator('canvas.stats-panel[data-panel-id="b0c0de0a"] + .stats-panel-alt');
+  await expect(alt).toContainText('Température de 15° à 24°');
+
+  // Lecture en pause sur le samedi : la pastille affiche d'abord 24 °C.
+  const timeline = (await snapshot(page)).timeline;
+  await seekTo(page, timeline.stopQ[1] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ temp: 24 });
+
+  // La préférence est globale et son changement ne recharge pas la page.
+  await page.locator('a[href="#settings"]').click();
+  const unitSelect = page.locator('#selectTemperatureUnit');
+  await expect(unitSelect).toHaveValue('c');
+  await unitSelect.selectOption('f');
+  await expect.poll(async () => (await (await request.get('/api/settings')).json()).temperature_unit).toBe('f');
+  await expect.poll(async () => (await snapshot(page)).weather.days.map((day) => day.text))
+    .toEqual([SATURDAY_SUMMARY_F, SUNDAY_SUMMARY_F]);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ temp: 75 });
+  // Le panneau Stats est rafraîchi par le même événement ; son relevé interne
+  // reste en Celsius, son texte accessible est converti.
+  await expect(alt).toContainText('Température de 59° à 75°');
+  expect((await page.evaluate(async () => (await import('/static/js/index.js')).getStatsSnapshot())).temperature)
+    .toMatchObject({ min: 15, max: 24 });
+  const csv = await page.evaluate(async () => (await import('/static/js/index.js')).statsPanelCsv('b0c0de0a'));
+  expect(csv).toContain('Température (°F)');
+  expect(csv).not.toContain('Température (°C)');
+
+  // Les pastilles de la liste des étapes sont reformatées elles aussi.
+  await page.locator('#mainTabs a[href="#data"]').click();
+  await showStopsView(page);
+  await expect(page.locator('.parcours-stop[data-stop-key="GCPAR01"] .parcours-stop-weather canvas'))
+    .toHaveAttribute('aria-label', 'Ensoleillé · 75°');
+
+  // Saisie en Fahrenheit : le champ annonce son unité et ses bornes, mais le
+  // parcours garde la correction en Celsius (68 °F = 20 °C).
+  await openEnrichSection(page, 'weather');
+  const saturday = page.locator('#parcoursWeatherDays > li[data-date="2025-07-12"]');
+  await saturday.locator('.parcours-weather-edit').click();
+  const input = saturday.locator('.parcours-weather-temp').first();
+  await expect(input).toHaveAttribute('placeholder', '°F');
+  await expect(input).toHaveAttribute('min', '-76');
+  await expect(input).toHaveAttribute('max', '140');
+  await input.fill('68');
+  await input.blur();
+  await expect.poll(async () => Object.values((await (await request.get(`/api/parcours/${id}`)).json())
+    .parcours.weather.fixes['2025-07-12'] || {})[0]?.temp ?? null).toBe(20);
+
+  // Hors plage dans l'unité affichée : la valeur enregistrée est rétablie,
+  // reconvertie pour l'affichage.
+  await input.fill('141');
+  await input.blur();
+  await expect(input).toHaveValue('68');
+  await expect.poll(async () => Object.values((await (await request.get(`/api/parcours/${id}`)).json())
+    .parcours.weather.fixes['2025-07-12'] || {})[0]?.temp ?? null).toBe(20);
   expect(errors).toEqual([]);
 });
 

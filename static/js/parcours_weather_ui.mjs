@@ -11,10 +11,12 @@ import { formatDay, pageLocale } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
 import { isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures,
-    legWeatherSamples, normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
+    legTemperatures, legWeatherSamples, normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, stopWeathers,
+    temperatureAt, temperatureCurve, temperatureInputRange, temperatureRangeText, toDisplayUnit, umbrellaAt,
     weatherAt, withFix, withStopFix, zoneOffsetMinutes,
 } from './parcours_weather.mjs';
+import { TEMPERATURE_UNIT_EVENT } from './settings_api.mjs';
 
 const el = (id) => document.getElementById(id);
 const CELLS_PER_REQUEST = 25;   // une requête du serveur au service
@@ -24,6 +26,12 @@ const BADGE_FADE_S = 0.35;
 const AMBIENCE_FADE_S = 0.9;
 const UMBRELLA_FADE_S = 0.4;
 export const WEATHER_CREDIT_URL = 'https://open-meteo.com/';
+
+// Unité demandée par la préférence globale, relue à chaque affichage. Toute
+// valeur absente ou inconnue retombe sur Celsius, comme la coercition serveur.
+export function currentTemperatureUnit() {
+    return normalizeTemperatureUnit((typeof window !== 'undefined' ? window.userSettings : null)?.temperature_unit);
+}
 
 export function skyLabel(sky, night = false) {
     switch (sky) {
@@ -54,8 +62,6 @@ function wetText({ sky, slot }) {
     return texts ? texts[index < 0 ? 3 : index] : '';
 }
 
-const degrees = (value) => String(value).replace('-', '−');
-
 // Cumul de pluie : dixième utile seulement, avec la virgule de la langue de
 // la page (comme les kilomètres de parcours_labels.mjs).
 function rainText(rainMm) {
@@ -70,15 +76,14 @@ function windText(windMax) {
     return t('vent ${speed} km/h', { speed });
 }
 
-// « Éclaircies · 14 → 24° · pluie le soir · 4 mm · vent 30 km/h ».
-export function summaryText(summary) {
+// « Éclaircies · 14 → 24° · pluie le soir · 4 mm · vent 30 km/h » ; en
+// Fahrenheit, les températures seules sont converties (« · 57 → 75° »).
+export function summaryText(summary, unit = 'c') {
     if (!summary) return '';
     const parts = [];
     if (summary.sky) parts.push(skyLabel(summary.sky));
-    if (summary.max !== null) {
-        parts.push(summary.min === summary.max ? `${degrees(summary.max)}°`
-            : `${degrees(summary.min)} → ${degrees(summary.max)}°`);
-    }
+    const temperatures = temperatureRangeText(summary.min, summary.max, unit);
+    if (temperatures) parts.push(temperatures);
     if (summary.wet) parts.push(wetText(summary.wet));
     if (Number.isFinite(summary.rainMm) && summary.rainMm >= 0.5) parts.push(rainText(summary.rainMm));
     if (Number.isFinite(summary.windMax) && summary.windMax >= 30) parts.push(windText(summary.windMax));
@@ -140,6 +145,10 @@ export function createParcoursWeather(deps) {
     let summaryMemo = { timeline: null, revision: -1, days: new Map() };
     let mismatchMemo = { timeline: null, revision: -1, utcOffset: null, value: null };
     let listSignature = '';
+    // Dernier état réellement affiché : le changement de préférence est
+    // signalé avant puis après enregistrement ; ne redessiner que si l'unité
+    // relue a vraiment changé.
+    let displayedTemperatureUnit = currentTemperatureUnit();
     // Lectures par étape, par trajet et courbe : refaites avec la chronologie
     // ou la météo.
     let readMemo = { timeline: null, revision: -1, ms: 0 };
@@ -413,11 +422,12 @@ export function createParcoursWeather(deps) {
     function dayText(dayIndex) {
         const { timeline } = S();
         if (!settings.enabled || !timeline?.days?.[dayIndex]) return '';
-        if (summaryMemo.timeline !== timeline || summaryMemo.revision !== revision) {
-            summaryMemo = { timeline, revision, days: new Map() };
+        const unit = currentTemperatureUnit();
+        if (summaryMemo.timeline !== timeline || summaryMemo.revision !== revision || summaryMemo.unit !== unit) {
+            summaryMemo = { timeline, revision, unit, days: new Map() };
         }
         if (!summaryMemo.days.has(dayIndex)) {
-            summaryMemo.days.set(dayIndex, summaryText(daySummary(timeline, dayIndex, resolve)));
+            summaryMemo.days.set(dayIndex, summaryText(daySummary(timeline, dayIndex, resolve), unit));
         }
         return summaryMemo.days.get(dayIndex);
     }
@@ -486,6 +496,9 @@ export function createParcoursWeather(deps) {
     // patch ({ sky } ou { temp }, null pour effacer) ; `readTemp` relit la
     // température enregistrée, rétablie après une saisie invalide.
     function fixControls({ labels, fix, commit, readTemp }) {
+        const unit = currentTemperatureUnit();
+        const bounds = temperatureInputRange(unit);
+        const symbol = unit === 'f' ? '°F' : '°C';
         const sky = document.createElement('select');
         sky.className = 'form-select form-select-sm parcours-weather-sky';
         sky.setAttribute('aria-label', labels.sky);
@@ -493,21 +506,25 @@ export function createParcoursWeather(deps) {
         for (const value of SKIES) sky.append(new Option(skyLabel(value), value));
         const temp = document.createElement('input');
         temp.type = 'number';
-        temp.min = '-60';
-        temp.max = '60';
+        temp.min = String(bounds.min);
+        temp.max = String(bounds.max);
         temp.className = 'form-control form-control-sm parcours-weather-temp';
-        temp.placeholder = '°C';
-        temp.setAttribute('aria-label', labels.temp);
+        temp.placeholder = symbol;
+        temp.setAttribute('aria-label', `${labels.temp} (${symbol})`);
         sky.value = fix?.sky || '';
-        temp.value = Number.isFinite(fix?.temp) ? String(fix.temp) : '';
+        // La correction enregistrée est en °C ; le champ montre l'unité
+        // choisie. La reconversion est arrondie au degré : un aller-retour
+        // peut donc différer d'un degré Celsius (documenté).
+        temp.value = Number.isFinite(fix?.temp) ? String(toDisplayUnit(fix.temp, unit)) : '';
         sky.addEventListener('change', () => commit({ sky: sky.value || null }));
         temp.addEventListener('change', () => {
             const value = temp.value.trim() === '' ? null : Math.round(Number(temp.value));
-            const valid = value === null || (Number.isFinite(value) && value >= -60 && value <= 60);
-            if (valid) commit({ temp: value });
+            const valid = value === null
+                || (Number.isFinite(value) && value >= bounds.min && value <= bounds.max);
+            if (valid) commit({ temp: value === null ? null : fromDisplayUnit(value, unit) });
             else {
                 const kept = readTemp();
-                temp.value = Number.isFinite(kept) ? String(kept) : '';
+                temp.value = Number.isFinite(kept) ? String(toDisplayUnit(kept, unit)) : '';
             }
         });
         return { sky, temp };
@@ -628,7 +645,7 @@ export function createParcoursWeather(deps) {
         if (!list) return;
         const { timeline } = S();
         const days = settings.enabled ? timeline?.days || [] : [];
-        const signature = JSON.stringify([contextId, days.map((day, i) => [
+        const signature = JSON.stringify([contextId, currentTemperatureUnit(), days.map((day, i) => [
             day.date,
             daySlots(timeline, i),
             correctableStops(timeline, i).map((stop) => [stop.key, stop.name, Math.round(stop.arrivalMin)]),
@@ -702,6 +719,17 @@ export function createParcoursWeather(deps) {
     }
 
     function bind() {
+        // Préférence globale changée sans rechargement : les résumés sont
+        // reformatés, les champs rebâtis dans la nouvelle unité (leur
+        // signature la porte), et la carte / les panneaux sont redessinés.
+        document.addEventListener(TEMPERATURE_UNIT_EVENT, () => {
+            const unit = currentTemperatureUnit();
+            if (unit === displayedTemperatureUnit) return;
+            displayedTemperatureUnit = unit;
+            revision++;
+            render();
+            deps.changed();
+        });
         el('parcoursWeatherEnabled')?.addEventListener('change', async (event) => {
             if (contextId === null) return;
             const on = event.target.checked;
@@ -739,6 +767,7 @@ export function createParcoursWeather(deps) {
         bind, setContext, ensure, render, badge, dayText, dayTextOf, credited,
         corner: () => settings.badge,
         scene, umbrella, stopWeather, legTemp, tempAt, temperatures,
+        temperatureUnit: currentTemperatureUnit,
         temperatureAt: (qf) => temperatureAt(temperatures()?.curve, qf),
         revision: () => revision,
         // Heure équivalente du soleil pour l'éclairage 3D, null sans lumière.

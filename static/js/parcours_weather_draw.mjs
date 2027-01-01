@@ -7,6 +7,7 @@
 import { infoColors, infoFontFamily } from './parcours_info_draw.mjs';
 import { drawSky, temperatureText } from './parcours_sky_draw.mjs';
 import { TEMPERATURE_SCALE } from './parcours_style.mjs';
+import { normalizeTemperatureUnit, toDisplayUnit } from './parcours_weather.mjs';
 
 // Taille de la pastille (px du canevas). La largeur du texte est celle de
 // « −88° » : la pastille ne respire pas quand la température passe de 9 à 10.
@@ -77,18 +78,22 @@ export function drawWeatherBadge(ctx, badge, layout, look, x, y, alpha = 1) {
 // moment, dégradé de l'échelle fixe, bornes aux extrémités. La mesure est
 // séparée du dessin pour que la lecture place la carte à l'écart des autres
 // cartouches.
-export function temperatureLegendLayout(ctx, look, { ratio = 1, pageFamily = null, title = 'Température', temp = null } = {}) {
+export function temperatureLegendLayout(ctx, look, { ratio = 1, pageFamily = null, title = 'Température', temp = null, unit = 'c' } = {}) {
     if (!ctx) return null;
+    unit = normalizeTemperatureUnit(unit);
     const family = infoFontFamily(look?.font || 'sans', pageFamily);
     const fonts = {
         title: `600 ${Math.round(12 * ratio)}px ${family}`,
         label: `400 ${Math.round(9 * ratio)}px ${family}`,
     };
+    // L'échelle de couleur et le curseur restent en °C ; seuls les textes
+    // sont convertis. « −88° » garde assez de largeur en Fahrenheit (trois
+    // chiffres, comme 140°).
     const low = TEMPERATURE_SCALE[0][0];
     const high = TEMPERATURE_SCALE[TEMPERATURE_SCALE.length - 1][0];
-    const lowText = temperatureText(low);
-    const highText = temperatureText(high);
-    const tempText = temperatureText(temp);
+    const lowText = temperatureText(toDisplayUnit(low, unit));
+    const highText = temperatureText(toDisplayUnit(high, unit));
+    const tempText = temperatureText(toDisplayUnit(temp, unit));
     ctx.save();
     ctx.font = fonts.title;
     const titleW = ctx.measureText(title).width;
@@ -110,7 +115,7 @@ export function temperatureLegendLayout(ctx, look, { ratio = 1, pageFamily = nul
     const barY = padY + 15 * ratio;
     const labelY = barY + barH + 7 * ratio;
     return {
-        ratio, title, low, high, lowText, highText, tempText, tempW, fonts,
+        ratio, title, low, high, unit, lowText, highText, tempText, tempW, fonts,
         w: Math.ceil(contentW + padX * 2),
         h: Math.ceil(labelY + 7 * ratio),
         padX,
@@ -157,7 +162,10 @@ export function drawTemperatureLegend(ctx, layout, look, x, y, { temp = null, al
     ctx.fillText(layout.title, x + layout.titleX, y + layout.titleY);
     if (Number.isFinite(temp)) {
         ctx.textAlign = 'right';
-        ctx.fillText(temperatureText(temp), x + layout.tempX, y + layout.titleY);
+        // `temp` reste en °C : convertir ici plutôt que réutiliser le texte de
+        // mesure, car l'appelant peut redessiner une même géométrie avec une
+        // autre valeur courante.
+        ctx.fillText(temperatureText(toDisplayUnit(temp, layout.unit)), x + layout.tempX, y + layout.titleY);
     }
 
     // Dégradé exact de l'échelle du trait, bornes comprises.

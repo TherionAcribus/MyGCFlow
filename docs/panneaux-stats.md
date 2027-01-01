@@ -612,8 +612,11 @@ même dessin que le profil d'altitude (`buildTemperatureView`,
 `view.profile`), mais l'axe est celui de la vidéo (quanta) et la courbe
 s'interrompt entre deux journées. Texte d'attente propre à chaque état :
 météo du parcours coupée, chargement, échec, aucun relevé. Galerie : carte
-`line:temperature`. Relevé `getStatsSnapshot().temperature`. Données :
-docs/parcours.md § Météo.
+`line:temperature`. Relevé `getStatsSnapshot().temperature` (en °C : c'est un
+relevé interne). Les libellés, l'infobulle de survol, le texte alternatif et
+l'export CSV suivent la préférence globale `temperature_unit` — la courbe et
+ses positions restent calculées en Celsius ; seul le texte de l'en-tête CSV
+porte « (°C) » ou « (°F) ». Données : docs/parcours.md § Météo.
 
 Cycle de vie : `accumulateLifecycleStats` compte les lots du moteur comme
 sur Mes poses, `lifecycleCountsFinds()` de mapgl.js remet l'accumulateur aux

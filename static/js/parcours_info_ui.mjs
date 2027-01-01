@@ -10,6 +10,8 @@
 import { showConfirmation, t } from './notifications.js';
 import { PARCOURS_INFO_CONTENT_PRESETS, infoContentPreset, infoFactsMissingCount, normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
 import { drawInfo, infoFontFamily, infoLayout, infoTextContrastIssue } from './parcours_info_draw.mjs';
+import { normalizeTemperatureUnit, toDisplayUnit } from './parcours_weather.mjs';
+import { TEMPERATURE_UNIT_EVENT } from './settings_api.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -62,6 +64,7 @@ export function createParcoursInfoUI(deps) {
 
     // Fiche d'exemple des vignettes.
     function sample(info) {
+        const unit = normalizeTemperatureUnit(window.userSettings?.temperature_unit);
         return {
             name: info.name ? t('Le trésor caché du vieux moulin de la vallée') : null,
             dt: info.dt ? { d: 2.5, t: 3 } : null,
@@ -74,7 +77,7 @@ export function createParcoursInfoUI(deps) {
             corrected: info.corrected,
             finds: info.finds ? 137 : null,
             step: info.step ? { n: 3, total: 12 } : null,
-            weather: info.weather ? { sky: 'partly', temp: 21, night: false } : null,
+            weather: info.weather ? { sky: 'partly', temp: toDisplayUnit(21, unit), night: false } : null,
         };
     }
 
@@ -353,6 +356,9 @@ export function createParcoursInfoUI(deps) {
         // canevas inconnue tant qu'il est masqué) et quand les polices
         // (dont celle des icônes) arrivent.
         document.querySelector('a[href="#tabParcoursInfo"]')?.addEventListener('shown.bs.tab', sync);
+        // L'unité de température est globale : la fiche d'exemple suit sans
+        // rechargement, comme la vraie fiche dessinée sur la carte.
+        document.addEventListener(TEMPERATURE_UNIT_EVENT, () => drawThumbs(deps.getInfo()));
         document.fonts?.ready?.then(() => sync());
         // … et quand leur largeur change (panneau latéral redimensionné,
         // fenêtre) : le canevas garderait sinon l'ancienne résolution.

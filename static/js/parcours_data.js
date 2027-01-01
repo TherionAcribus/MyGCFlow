@@ -158,6 +158,7 @@ import { createParcours3d } from './parcours_3d.js';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia } from './parcours_routing.mjs';
 import { createParcoursWeather, skyLabel, WEATHER_CREDIT_URL } from './parcours_weather_ui.mjs';
+import { toDisplayUnit } from './parcours_weather.mjs';
 import { temperatureText } from './parcours_sky_draw.mjs';
 import { dayColor, normalizeParcoursStyle } from './parcours_style.mjs';
 import { createParcoursDataView } from './parcours_data_view.mjs';
@@ -2041,6 +2042,7 @@ const playDraw = createParcoursPlayDraw({
         stopWeather: (key) => weather.stopWeather(key),
         legTemp: (index) => weather.legTemp(index),
         tempAt: (qf) => weather.tempAt(qf),
+        temperatureUnit: () => weather.temperatureUnit(),
         revision: () => weather.revision(),
         dayText: (dayIndex) => weather.dayText(dayIndex),
     },
@@ -2140,8 +2142,11 @@ const stopsPanel = createStopsPanel({
     weatherOfStop: (key) => {
         const w = weather.stopWeather(key);
         if (!w) return null;
-        const label = [skyLabel(w.sky, w.night), temperatureText(w.temp)].filter(Boolean).join(' · ');
-        return { ...w, label };
+        // Les lignes de la liste sont une frontière d'affichage : `temp` y
+        // est déjà dans l'unité choisie (la météo interne reste en °C).
+        const temp = toDisplayUnit(w.temp, weather.temperatureUnit());
+        const label = [skyLabel(w.sky, w.night), temperatureText(temp)].filter(Boolean).join(' · ');
+        return { ...w, temp, label };
     },
     reorderDay,
     moveStop,

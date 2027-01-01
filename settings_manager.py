@@ -647,6 +647,10 @@ class AppSettings:
     # Format d'affichage des dates : "auto" suit la langue (fr → jj/mm/aaaa,
     # en → mm/jj/aaaa) ; "eu" et "us" forcent le format quelle que soit la langue.
     date_format: str = "auto"  # "auto" | "eu" | "us"
+    # Unité d'affichage et de saisie des températures. Les relevés, les
+    # corrections enregistrées et tous les calculs restent en degrés Celsius :
+    # la conversion n'a lieu qu'aux frontières (affichages et champs).
+    temperature_unit: str = "c"  # "c" | "f"
     default_profile_uid: Optional[str] = None  # UUID du profil par défaut (None = aucun)
     # UUID du dernier profil rendu actif par l'utilisateur (None = aucun). C'est
     # lui que le démarrage restaure ; `default_profile_uid` ne sert plus que de
@@ -1643,6 +1647,14 @@ def coerce_date_format(value, default: str = "auto") -> str:
     return value if value in DATE_FORMATS else default
 
 
+TEMPERATURE_UNITS = ("c", "f")
+
+
+def coerce_temperature_unit(value, default: str = "c") -> str:
+    """Unité de température de l'interface ; inconnue → repli."""
+    return value if value in TEMPERATURE_UNITS else default
+
+
 def coerce_recording_settings(d: dict) -> RecordingSettings:
     """Borne les réglages d'enregistrement aux plages acceptées par l'UI.
 
@@ -1985,6 +1997,7 @@ PREF_SPECS = tuple(_spec(**entry) for entry in (
          exposed=False, reset="preserve"),
     dict(name="theme", write=WRITE_COERCED, coerce=coerce_theme),
     dict(name="date_format", write=WRITE_COERCED, coerce=coerce_date_format),
+    dict(name="temperature_unit", write=WRITE_COERCED, coerce=coerce_temperature_unit),
     # --- Références de thèmes ---
     dict(name="default_profile_uid", write=WRITE_UID),
     dict(name="last_profile_uid", write=WRITE_UID),

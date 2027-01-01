@@ -26,6 +26,47 @@ const HEAVY_MM = 4;
 // Un relevé d'une autre heure ne vaut plus au-delà (minutes).
 const MAX_GAP_MIN = 90;
 
+// --- Unité de température ---------------------------------------------------
+//
+// Tout le module calcule en degrés Celsius : relevés, corrections stockées,
+// interpolation, couleur du trait. La préférence globale `temperature_unit`
+// ne sert qu'aux frontières (affichage et saisie). La conversion est arrondie
+// à l'entier dans les deux sens ; un aller-retour peut donc différer d'un
+// degré Celsius, ce qui est documenté et sans conséquence pour une correction
+// saisie à la main.
+export function normalizeTemperatureUnit(unit) {
+    return unit === 'f' ? 'f' : 'c';
+}
+
+// °C → unité d'affichage, arrondi à l'entier (+0 : pas de « −0° »).
+export function toDisplayUnit(celsius, unit = 'c') {
+    if (!Number.isFinite(celsius)) return null;
+    const value = normalizeTemperatureUnit(unit) === 'f' ? celsius * 9 / 5 + 32 : celsius;
+    return Math.round(value) + 0;
+}
+
+// Valeur saisie dans l'unité d'affichage → °C arrondis, pour stockage.
+export function fromDisplayUnit(value, unit = 'c') {
+    if (!Number.isFinite(value)) return null;
+    const celsius = normalizeTemperatureUnit(unit) === 'f' ? (value - 32) * 5 / 9 : value;
+    return Math.round(celsius) + 0;
+}
+
+// Bornes de saisie dans l'unité affichée : −60…60 °C ≡ −76…140 °F.
+export function temperatureInputRange(unit = 'c') {
+    return normalizeTemperatureUnit(unit) === 'f' ? { min: -76, max: 140 } : { min: -60, max: 60 };
+}
+
+const degreesText = (value) => String(value).replace('-', '−');
+
+// « 24° », « 14 → 24° » dans l'unité demandée, avec le vrai signe moins.
+export function temperatureRangeText(min, max, unit = 'c') {
+    const high = toDisplayUnit(max, unit);
+    if (high === null) return '';
+    const low = toDisplayUnit(min, unit) ?? high;
+    return low === high ? `${degreesText(high)}°` : `${degreesText(low)} → ${degreesText(high)}°`;
+}
+
 export function normalizeWeatherSettings(raw) {
     const o = raw && typeof raw === 'object' ? raw : {};
     return {

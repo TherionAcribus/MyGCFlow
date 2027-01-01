@@ -32,7 +32,7 @@ import {
     normalizeRecordingSlowdownFactor,
     recordingQualityProfileFor,
 } from './recording_settings.mjs';
-import { saveSettingsPatch, makeDebouncedSettingsSaver } from './settings_api.mjs';
+import { saveSettingsPatch, makeDebouncedSettingsSaver, notifyTemperatureUnitChanged } from './settings_api.mjs';
 import { reportSave, markSaveError } from './saved_indicator.mjs';
 import { t } from './notifications.js';
 import { bindQuitButtons } from './app_quit.js';
@@ -575,7 +575,7 @@ let overlayCssDefaultsStarted = false;
 // ici, en tête de module : initUIElements s'exécute pendant l'évaluation de
 // ce fichier.
 let userPickedMainTab = false;
-var selectLanguage, selectDateFormat, switchCheckVersionOnline, buttonCheckVersion, buttonHome;
+var selectLanguage, selectDateFormat, selectTemperatureUnit, switchCheckVersionOnline, buttonCheckVersion, buttonHome;
 var inputMapCenterLat, inputMapCenterLon, inputMapCenterCombined, inputMapDefaultZoom;
 var btnUseCurrentMapCenter;
 var selectMapFraming, mapFramingFitBlock, mapFramingCustomBlock, btnFitDataView;
@@ -1999,6 +1999,13 @@ const btnStopAnimation = document.getElementById('btnStopAnimation');
         selectDateFormat.addEventListener('change', changeDateFormat);
     }
 
+    // Unité des températures : même sélecteur natif ; son effet est immédiat
+    // dans les affichages qui écoutent TEMPERATURE_UNIT_EVENT.
+    selectTemperatureUnit = document.getElementById('selectTemperatureUnit');
+    if (selectTemperatureUnit) {
+        selectTemperatureUnit.addEventListener('change', changeTemperatureUnit);
+    }
+
     switchCheckVersionOnline = document.getElementById('switchCheckVersionOnline');
     if (switchCheckVersionOnline) {
         switchCheckVersionOnline.addEventListener('change', changeOptionsValues);
@@ -3001,6 +3008,11 @@ export function init_ui() {
     if (selectDateFormat) {
         selectDateFormat.value = pkg.options.options.dateFormat || 'auto';
     }
+    // L'unité n'entre pas dans les options de thème : elle est lue directement
+    // dans les préférences serveur exposées par init.js.
+    if (selectTemperatureUnit) {
+        selectTemperatureUnit.value = window.userSettings?.temperature_unit === 'f' ? 'f' : 'c';
+    }
     // La valeur arrive soit des settings serveur (booléen), soit d'un ancien
     // stockage où elle a pu être sérialisée en chaîne.
     const checkVersionPref = pkg.options.options.checkVersion;
@@ -3800,6 +3812,30 @@ async function changeDateFormat() {
     pkg.options.options.dateFormat = value;
     await reportSave(selectDateFormat, saveSettingsPatch({ date_format: value }));
     refreshDateFormatDisplays(snapshot);
+}
+
+// Changement d'unité des températures : appliqué optimistement au cache des
+// préférences, signalé aux affichages (météo du parcours, panneaux Stats) puis
+// enregistré comme les autres préférences globales. Les calculs et ce qui est
+// stocké dans les parcours restent en Celsius — seule la frontière change.
+async function changeTemperatureUnit() {
+    const value = selectTemperatureUnit.value;
+    if (!['c', 'f'].includes(value)) return;
+    const previous = window.userSettings?.temperature_unit === 'f' ? 'f' : 'c';
+    window.userSettings = { ...(window.userSettings || {}), temperature_unit: value };
+    notifyTemperatureUnitChanged(value);
+    const ok = await reportSave(selectTemperatureUnit, saveSettingsPatch({ temperature_unit: value }));
+    if (!ok) {
+        // Comme la langue : ne pas laisser l'interface dans une unité que le
+        // serveur n'a pas retenue.
+        window.userSettings = { ...(window.userSettings || {}), temperature_unit: previous };
+        selectTemperatureUnit.value = previous;
+    }
+    // La réponse remplace window.userSettings ; une écriture plus ancienne de
+    // la file a pu, entre-temps, le faire repasser provisoirement à l'ancien
+    // état. Ce second signal (ou celui du retour arrière) fige l'affichage
+    // sur l'état final — il est peu coûteux et idempotent.
+    notifyTemperatureUnitChanged(ok ? value : previous);
 }
 
 // Ré-applique le format de date partout où une date est affichée. Appelée après

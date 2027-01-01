@@ -42,6 +42,7 @@ test.afterEach(async ({ page }) => {
       theme: 'system',
       check_updates: false,
       date_format: 'auto',
+      temperature_unit: 'c',
       // Le runtime est partagé : plusieurs tests d'ici basculent le cadrage sur
       // « personnalisé » et n'y revenaient pas. Les specs suivantes démarraient
       // alors sur une vue qui n'était plus ajustée aux données, ce qui change
@@ -551,6 +552,22 @@ test('le format de date se règle dans les préférences et reformate les dates 
   await expect.poll(async () => (await readServerSettings(page)).date_format).toBe('auto');
   await page.locator('a[href="#data"]').click();
   await expect(endInput).toHaveValue('06/01/2026');
+});
+
+
+test("l'unité de température est une préférence globale relue au démarrage", async ({ page }) => {
+  await openReadyApp(page);
+  await page.locator('a[href="#settings"]').click();
+  const select = page.locator('#selectTemperatureUnit');
+  await expect(select).toHaveValue('c');
+
+  await select.selectOption('f');
+  await expect.poll(async () => (await readServerSettings(page)).temperature_unit).toBe('f');
+
+  // Pas une préférence de session : le sélecteur est réinitialisé depuis
+  // settings.json au rechargement.
+  await openReadyApp(page, '/#settings');
+  await expect(page.locator('#selectTemperatureUnit')).toHaveValue('f');
 });
 
 

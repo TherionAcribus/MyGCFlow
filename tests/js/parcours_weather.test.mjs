@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, LEG_SAMPLE_KM, LEG_SAMPLE_MAX,
-    legTemperatures, legWeatherSamples, localMinutes,
-    normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
+    LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, localMinutes,
+    normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve,
+    temperatureInputRange, temperatureRangeText, toDisplayUnit, umbrellaAt,
     weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
 import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
@@ -39,6 +40,30 @@ function cell(overrides = {}) {
 function set(values, changes) {
     return values.map((value, i) => changes[i] ?? value);
 }
+
+test('unités de température : conversion arrondie, bornes et texte de plage', () => {
+    assert.equal(normalizeTemperatureUnit('f'), 'f');
+    assert.equal(normalizeTemperatureUnit('kelvin'), 'c');
+    assert.deepEqual([toDisplayUnit(24, 'c'), toDisplayUnit(24, 'f'), toDisplayUnit(-40, 'f'), toDisplayUnit(0, 'f')],
+        [24, 75, -40, 32]);
+    assert.equal(toDisplayUnit(null, 'f'), null);
+    assert.equal(toDisplayUnit(NaN, 'f'), null);
+    assert.deepEqual([fromDisplayUnit(24, 'c'), fromDisplayUnit(75, 'f'), fromDisplayUnit(32, 'f'), fromDisplayUnit(-40, 'f')],
+        [24, 24, 0, -40]);
+    assert.equal(fromDisplayUnit(null, 'f'), null);
+    assert.deepEqual(temperatureInputRange('c'), { min: -60, max: 60 });
+    assert.deepEqual(temperatureInputRange('f'), { min: -76, max: 140 });
+    assert.equal(temperatureRangeText(14, 24, 'c'), '14 → 24°');
+    assert.equal(temperatureRangeText(14, 24, 'f'), '57 → 75°');
+    assert.equal(temperatureRangeText(24, 24, 'f'), '75°');
+    assert.equal(temperatureRangeText(-3, -3, 'c'), '−3°');
+    assert.equal(temperatureRangeText(null, null, 'f'), '');
+    // L'aller-retour est arrondi dans les deux sens : jamais exactement
+    // garanti, mais borné à un degré Celsius (documenté).
+    for (let celsius = -60; celsius <= 60; celsius++) {
+        assert.ok(Math.abs(fromDisplayUnit(toDisplayUnit(celsius, 'f'), 'f') - celsius) <= 1, `${celsius} °C`);
+    }
+});
 
 test('heures locales : vrai décalage de la date, pas celui de la demande', () => {
     const minutes = localMinutes(cell(), DATE);
@@ -369,6 +394,14 @@ test('légende des températures : échelle fixe, bornes, curseur écrêté', ()
     assert.ok(longWidths[0] > layout.w);
     assert.equal(temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: -12 }).tempText, '−12°');
     assert.equal(temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: null }).tempText, '');
+    // Fahrenheit : l'échelle et le curseur restent calculés en Celsius,
+    // seuls les textes sont convertis (−10 °C = 14 °F, 35 °C = 95 °F).
+    const layoutF = temperatureLegendLayout(ctx, look, { ratio: 1, title: 'Température', temp: 24, unit: 'f' });
+    assert.equal(layoutF.tempText, '75°');
+    assert.equal(layoutF.lowText, '14°');
+    assert.equal(layoutF.highText, '95°');
+    assert.equal(layoutF.low, layout.low);
+    assert.equal(layoutF.high, layout.high);
     assert.equal(layout.titleX, layout.bar.x);
     assert.equal(layout.tempX, layout.bar.x + layout.bar.w);
 
@@ -403,6 +436,10 @@ test('légende des températures : échelle fixe, bornes, curseur écrêté', ()
     drawTemperatureLegend(ctx, layout, look, 20, 30, { temp: 50 });
     assert.equal(arcs[0][0], 20 + layout.bar.x);
     assert.equal(arcs[1][0], 20 + layout.bar.x + layout.bar.w);
+    // Le dessin convertit la valeur passée (en °C), même si elle diffère de
+    // celle qui a servi à mesurer la géométrie.
+    drawTemperatureLegend(ctx, layoutF, look, 20, 30, { temp: 15 });
+    assert.ok(texts.some(([text]) => text === '59°'));
 });
 
 test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {

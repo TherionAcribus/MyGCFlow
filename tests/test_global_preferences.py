@@ -991,6 +991,7 @@ class ResetScopeTests(unittest.TestCase):
             'map_framing': 'custom', 'map_default_center': [2.35, 48.85], 'map_default_zoom': 8,
             'animation': {'days_per_second': 5}, 'infos_template': '{date}',
             'default_profile_uid': uid, 'dnf_display': True, 'date_format': 'us',
+            'temperature_unit': 'f',
         })
         self._reset()
         payload = self._settings()
@@ -1005,6 +1006,7 @@ class ResetScopeTests(unittest.TestCase):
         self.assertIsNone(payload['default_profile_uid'])
         self.assertFalse(payload['dnf_display'])
         self.assertEqual(payload['date_format'], 'auto')
+        self.assertEqual(payload['temperature_unit'], 'c')
 
     def test_every_appsettings_field_is_classified(self):
         # Garde-fou : tout champ ajouté à AppSettings doit être classé ici —
@@ -1027,7 +1029,7 @@ class ResetScopeTests(unittest.TestCase):
         reset = {
             'version', 'language', 'check_updates', 'last_update_check',
             'skipped_update_version', 'latest_known_update_version',
-            'theme', 'date_format',
+            'theme', 'date_format', 'temperature_unit',
             'default_profile_uid', 'last_profile_uid', 'startup_default_profile',
             'evolution_default_profile_uid', 'evolution_last_profile_uid',
             'poses_last_profile_uid', 'parcours_last_profile_uid',
@@ -1056,7 +1058,7 @@ class ResetScopeTests(unittest.TestCase):
         # du thème référencé).
         expected = {
             'version', 'language', 'check_updates', 'skipped_update_version',
-            'theme', 'date_format',
+            'theme', 'date_format', 'temperature_unit',
             'default_profile_uid', 'last_profile_uid', 'startup_default_profile',
             'evolution_default_profile_uid', 'evolution_last_profile_uid',
             'poses_last_profile_uid', 'parcours_last_profile_uid',
@@ -1261,6 +1263,28 @@ class SettingsApiTests(unittest.TestCase):
         self.assertEqual(self.client.put('/api/settings', json={'date_format': 'us'}).status_code, 200)
 
         self.assertEqual(self.client.get('/api/settings').get_json()['date_format'], 'us')
+
+    def test_get_exposes_the_temperature_unit(self):
+        # Celsius par défaut : les calculs et les corrections stockées restent
+        # en °C, cette préférence ne choisit que la frontière d'affichage.
+        self.assertEqual(self.client.get('/api/settings').get_json()['temperature_unit'], 'c')
+
+    def test_temperature_unit_survives_a_round_trip(self):
+        self.assertEqual(self.client.put('/api/settings', json={'temperature_unit': 'f'}).status_code, 200)
+
+        self.assertEqual(self.client.get('/api/settings').get_json()['temperature_unit'], 'f')
+
+    def test_an_invalid_temperature_unit_leaves_the_stored_one_untouched(self):
+        self.client.put('/api/settings', json={'temperature_unit': 'f'})
+        self.client.put('/api/settings', json={'temperature_unit': 'kelvin'})
+
+        self.assertEqual(self.client.get('/api/settings').get_json()['temperature_unit'], 'f')
+
+    def test_a_patch_without_temperature_unit_preserves_it(self):
+        self.client.put('/api/settings', json={'temperature_unit': 'f'})
+        self.client.put('/api/settings', json={'language': 'en'})
+
+        self.assertEqual(self.client.get('/api/settings').get_json()['temperature_unit'], 'f')
 
     def test_locationless_display_survives_a_round_trip(self):
         self.assertEqual(
