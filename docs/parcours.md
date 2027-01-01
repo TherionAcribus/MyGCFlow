@@ -914,9 +914,15 @@ de chaque journée, ligne sous l'en-tête des journées de la liste, ambiance
 animée et lumière de l'heure. Section
 « Météo » de l'onglet Données (`#parcoursWeatherCard`, repliée).
 
-**Source** : l'archive d'Open-Meteo (`/v1/archive`), sans clé, heure par
-heure depuis 1940 — maille d'environ 9 km depuis 2017, 25 km avant : une
-averse très locale peut manquer, d'où les corrections. Accès gratuit réservé
+**Source** : Open-Meteo, sans clé, heure par heure — deux points d'entrée
+au même format, choisis selon la date. Les prévisions historiques
+(`historical-forecast-api`), à partir du 1er janvier 2017 : orage,
+brouillard et averses y sont connus. L'archive (`/v1/archive`) avant 2017 —
+elle ne connaît ni orage (codes 95+), ni brouillard (45/48), ni averses
+(80-82) — et en repli quand les premières n'ont rien (hors couverture : 200
+et des séries de null, pas une erreur). Maille d'environ 9 km depuis 2017,
+25 km avant : une averse très locale peut manquer, d'où les corrections.
+Accès gratuit réservé
 à un usage non commercial (10 000 appels par jour), données CC BY 4.0 : la
 source est citée avec un lien sur la page et en toutes lettres dans la vidéo
 (`videoCreditText`), dès qu'un relevé est affiché.
@@ -939,7 +945,10 @@ pas pour `refused` : insister à l'identique ne changerait rien.
 - Table `weather_cache` (migration v48), par case et par date, partagée
   entre parcours : la vidéo se refait hors ligne. Rédérivable, elle est dans
   `_TABLES_SANS_DONNEES`. Une journée de moins de deux jours contient encore
-  de la prévision (`final` faux) : redemandée au bout de 3 h.
+  de la prévision (`final` faux) : redemandée au bout de 3 h. La migration
+  v49 a requalifié en provisoires les relevés d'après 2017 déjà gardés —
+  venus de l'archive, sans orage ni brouillard — pour qu'ils soient
+  redemandés une fois aux prévisions historiques.
 - `GET /api/parcours/weather/cache` compte les journées gardées (`count`),
   leur part définitive (`final`) et provisoire (`provisional`), et le volume
   approché des relevés (`bytes` : somme des JSON sérialisés, sans l'overhead
@@ -950,7 +959,8 @@ pas pour `refused` : insister à l'identique ne changerait rien.
   consécutives d'une même case en plages a été évalué puis écarté : volume
   transféré et temps de réponse identiques, pour un découpage de réponses
   multi-jours par fuseau local nettement plus complexe.
-- `MYGCFLOW_WEATHER_URL` remplace l'adresse (harnais e2e : injoignable).
+- `MYGCFLOW_WEATHER_URL` et `MYGCFLOW_WEATHER_HFA_URL` remplacent les
+  adresses — archive et prévisions historiques (harnais e2e : injoignables).
 
 Pièges du service :
 - `timezone=auto` découpe la journée avec le décalage **d'aujourd'hui** : en

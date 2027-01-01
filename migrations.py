@@ -870,6 +870,19 @@ def _v48_meteo_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours ADD COLUMN weather TEXT")
 
 
+def _v49_meteo_hfa(db):
+    # Les relevés d'après 2017 déjà gardés viennent de l'archive Open-Meteo,
+    # qui ne connaît ni orage ni brouillard ni averses : les prévisions
+    # historiques (parcours_weather.py, HFA_FIRST_DAY) les connaissent. Ces
+    # lignes redeviennent provisoires sans fetched_at — `_usable` exige un
+    # fetched_at non NULL pour une ligne non finale — donc chacune sera
+    # redemandée une fois au prochain besoin. Les lignes d'avant 2017 restent
+    # servies par l'archive : inutile de les redemander.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE weather_cache SET final = 0, fetched_at = NULL WHERE day >= '2017-01-01'")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -919,6 +932,7 @@ MIGRATIONS = [
     (46, _v46_table_meta),
     (47, _v47_index_gc_code_et_retrait_index_morts),
     (48, _v48_meteo_parcours),
+    (49, _v49_meteo_hfa),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

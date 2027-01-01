@@ -65,12 +65,15 @@ os.environ.setdefault(
 os.environ.setdefault(
     "MYGCFLOW_ELEVATION_TILE_URL", str(ROOT / "tests" / "fixtures" / "elevation" / "ramp.png"))
 
-# Météo passée (parcours_weather.py) : adresse injoignable — aucune position ne
+# Météo passée (parcours_weather.py) : adresses injoignables pour les deux
+# points d'entrée (archive et prévisions historiques) — aucune position ne
 # sort du poste. Un spec simule les réponses par `page.route` sur
 # `**/api/parcours/*/weather`. Les routes `/e2e/weather-spy/*` ci-dessous
 # permettent à un spec précis de compter les appels qui partiraient quand même.
 WEATHER_UNREACHABLE_URL = "http://127.0.0.1:9/archive"
+WEATHER_UNREACHABLE_HFA_URL = "http://127.0.0.1:9/forecast"
 os.environ.setdefault("MYGCFLOW_WEATHER_URL", WEATHER_UNREACHABLE_URL)
+os.environ.setdefault("MYGCFLOW_WEATHER_HFA_URL", WEATHER_UNREACHABLE_HFA_URL)
 E2E_PORT = int(os.environ.get("MYGCFLOW_E2E_PORT", "5011"))
 
 # GPS Garmin (gps_visits.py) : la détection des lecteurs est remplacée par
@@ -87,17 +90,22 @@ from app import app  # noqa: E402  (l'environnement doit précéder l'import)
 from flask import jsonify, request  # noqa: E402
 
 
-# Espion Open-Meteo, activable par un spec : `parcours_weather._url()` relit
-# la variable d'environnement à chaque appel, donc basculer ici suffit. Le
-# service simulé répond volontairement 500 — il sert à prouver qu'aucun appel
-# ne part (export/import du cache météo), pas à fournir des relevés.
+# Espion Open-Meteo, activable par un spec : `parcours_weather._url()` et
+# `_hfa_url()` relisent les variables d'environnement à chaque appel, donc
+# basculer ici suffit. Le service simulé répond volontairement 500 — il sert
+# à prouver qu'aucun appel ne part (export/import du cache météo), pas à
+# fournir des relevés. Les deux points d'entrée visent la même adresse de
+# l'espion : compter les appels suffit, leur paramètre `start_date` dit la
+# période visée.
 _weather_spy_calls = []
 _weather_spy_lock = threading.Lock()
+WEATHER_SPY_URL = f"http://127.0.0.1:{E2E_PORT}/e2e/weather-spy/archive"
 
 
 @app.post("/e2e/weather-spy/enable")
 def e2e_weather_spy_enable():
-    os.environ["MYGCFLOW_WEATHER_URL"] = f"http://127.0.0.1:{E2E_PORT}/e2e/weather-spy/archive"
+    os.environ["MYGCFLOW_WEATHER_URL"] = WEATHER_SPY_URL
+    os.environ["MYGCFLOW_WEATHER_HFA_URL"] = WEATHER_SPY_URL
     with _weather_spy_lock:
         _weather_spy_calls.clear()
     return jsonify({"success": True})
@@ -106,6 +114,7 @@ def e2e_weather_spy_enable():
 @app.post("/e2e/weather-spy/disable")
 def e2e_weather_spy_disable():
     os.environ["MYGCFLOW_WEATHER_URL"] = WEATHER_UNREACHABLE_URL
+    os.environ["MYGCFLOW_WEATHER_HFA_URL"] = WEATHER_UNREACHABLE_HFA_URL
     with _weather_spy_lock:
         _weather_spy_calls.clear()
     return jsonify({"success": True})

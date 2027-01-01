@@ -399,6 +399,31 @@ class SchemaMigrationTests(unittest.TestCase):
         self.assertEqual(row, ('Sortie', None))
         self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
 
+    def test_post_2017_weather_rows_are_redemanded_to_the_hfa(self):
+        # Base v48 : les relevés gardés viennent tous de l'archive, qui ne
+        # connaît ni orage ni brouillard. La migration v49 requalifie en
+        # provisoires ceux d'après 2017 — redemandés une fois aux prévisions
+        # historiques — sans toucher aux plus anciens, que l'archive sert
+        # toujours.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO weather_cache (cell_key, day, payload, final, fetched_at) "
+                "VALUES ('45.9,6.1', '2020-05-01', '{}', 1, '2025-01-10 08:00:00')")
+            conn.execute(
+                "INSERT INTO weather_cache (cell_key, day, payload, final, fetched_at) "
+                "VALUES ('45.9,6.1', '2010-05-01', '{}', 1, '2025-01-10 08:00:00')")
+            conn.execute("PRAGMA user_version = 48")
+
+        self._create_app()
+
+        with self._connect() as conn:
+            rows = {row[0]: row[1:] for row in conn.execute(
+                "SELECT day, final, fetched_at FROM weather_cache")}
+        self.assertEqual(rows['2020-05-01'], (0, None))
+        self.assertEqual(rows['2010-05-01'], (1, '2025-01-10 08:00:00'))
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
     def test_route_leg_cache_is_emptied_for_server_scoped_keys(self):
         # Base v35 : les itinéraires gardés ont une empreinte sans l'adresse
         # du serveur. La migration v36 les vide — ils ne correspondraient plus

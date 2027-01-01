@@ -1127,7 +1127,8 @@ Autres repères :
   lignes changent alors de sémantique (étape seule ↔ groupe).
 - Météo d'un parcours (docs/parcours.md § Météo) : le service (Open-Meteo)
   n'est jamais interrogé en test — run_server.py pose `MYGCFLOW_WEATHER_URL`
-  sur une adresse injoignable, et un spec simule
+  et `MYGCFLOW_WEATHER_HFA_URL` (les deux points d'entrée : archive et
+  prévisions historiques) sur des adresses injoignables, et un spec simule
   `**/api/parcours/*/weather` au format de `parcours_weather.weather`
   (exemple : `parcours-weather.spec.mjs`). L'appel sort par
   `parcours_weather._session` : c'est lui que mockent les tests Python. Les

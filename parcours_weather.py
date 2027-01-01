@@ -1,9 +1,12 @@
 """Météo passée des parcours (docs/parcours.md, « Météo »).
 
-Source : Open-Meteo, archive heure par heure (`/v1/archive`), sans clé,
-appelée PAR LE SERVEUR et seulement pour un parcours dont la météo est
-activée. Accès gratuit réservé à un usage non commercial, 10 000 appels par
-jour ; données CC BY 4.0, source à citer à l'écran et dans la vidéo.
+Source : Open-Meteo, sans clé, appelé PAR LE SERVEUR et seulement pour un
+parcours dont la météo est activée. Deux points d'entrée au même format
+exactement, choisis selon la date : les prévisions historiques
+(`historical-forecast-api`) à partir de 2017, l'archive heure par heure
+(`/v1/archive`) avant. Accès gratuit réservé à un usage non commercial,
+10 000 appels par jour ; données CC BY 4.0, source à citer à l'écran et dans
+la vidéo.
 
 Ce qui sort du poste : des positions arrondies au dixième de degré (~10 km,
 l'ordre de grandeur de la maille du service) et des dates. Ni codes, ni noms,
@@ -20,6 +23,13 @@ Pièges du service, vérifiés le 2026-12-30 :
   demandées en temps Unix et converties par la page avec le nom du fuseau ;
 - une seule date hors des bornes (futur, avant 1940) fait refuser toute la
   requête : ces dates sont écartées avant l'appel ;
+- l'archive ne connaît ni orage (codes 95+), ni brouillard (45/48), ni
+  averses (80-82) — vérifié par sondes sur des centaines d'heures en saison.
+  Les prévisions historiques, qui les connaissent, ne couvrent qu'à partir
+  du 1er janvier 2017 (HFA_FIRST_DAY), d'où la répartition par date ; hors
+  couverture elles répondent 200 avec des séries de null, PAS une erreur :
+  ces trous sont redemandés à l'archive, qui garde la main sur les relevés
+  d'avant 2017 ;
 - le code météo de la journée est son pire moment, pas son résumé : il
   n'est pas demandé, le résumé se calcule sur les heures du parcours.
 
@@ -47,6 +57,11 @@ from version import __version__
 logger = logging.getLogger(__name__)
 
 ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive'
+HFA_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
+# Couverture des prévisions historiques : avant, elles répondent 200 avec
+# des séries de null. L'archive, seule source de ces dates, ne connaît ni
+# orage ni brouillard ni averses : pas de repli inverse.
+HFA_FIRST_DAY = date(2017, 1, 1)
 HOURLY = ('temperature_2m', 'weather_code', 'precipitation', 'snowfall',
           'cloud_cover', 'wind_speed_10m', 'wind_direction_10m', 'is_day')
 FIRST_DAY = date(1940, 1, 1)
@@ -75,6 +90,11 @@ class WeatherError(Exception):
 def _url() -> str:
     # Tests : aucune requête ne doit sortir du poste.
     return os.environ.get('MYGCFLOW_WEATHER_URL') or ARCHIVE_URL
+
+
+def _hfa_url() -> str:
+    # Tests : aucune requête ne doit sortir du poste.
+    return os.environ.get('MYGCFLOW_WEATHER_HFA_URL') or HFA_URL
 
 
 def cell_key(lat: float, lon: float) -> str:
@@ -302,8 +322,9 @@ def _payload(body: dict) -> dict | None:
         return None
 
 
-def _fetch(cells: list[tuple[str, date]]) -> list[dict | None]:
-    """Un appel au service pour des couples (case, date), dans l'ordre."""
+def _request(url: str, cells: list[tuple[str, date]]) -> list[dict | None]:
+    """Un appel à un point d'entrée du service pour des couples (case,
+    date), dans l'ordre."""
     days = ','.join(day.isoformat() for _key, day in cells)
     params = {
         'latitude': ','.join(key.split(',')[0] for key, _day in cells),
@@ -316,7 +337,7 @@ def _fetch(cells: list[tuple[str, date]]) -> list[dict | None]:
         'timeformat': 'unixtime',
     }
     try:
-        response = _session.get(_url(), params=params, timeout=REQUEST_TIMEOUT_S,
+        response = _session.get(url, params=params, timeout=REQUEST_TIMEOUT_S,
                                 headers={'User-Agent': USER_AGENT})
         if response.status_code == 429:
             raise WeatherError('quota')
@@ -335,6 +356,58 @@ def _fetch(cells: list[tuple[str, date]]) -> list[dict | None]:
     if len(items) != len(cells):
         raise WeatherError('unavailable', 'nombre de réponses inattendu')
     return [_payload(item) for item in items]
+
+
+def _covered(payload) -> bool:
+    """Relevé qui sait dire le temps d'au moins une heure : hors couverture,
+    le service répond 200 avec des séries de null — un trou, pas une panne."""
+    return payload is not None and any(code is not None for code in payload['code'])
+
+
+def _fetch(cells: list[tuple[str, date]]) -> tuple[list[dict | None], WeatherError | None]:
+    """Relevés de couples (case, date) → (payloads alignés sur `cells`, None
+    = inexploitable ; erreur de la partie non servie ou None). Les dates
+    d'après 2017 partent aux prévisions historiques (orage, brouillard et
+    averses connus), les autres à l'archive ; un trou de couverture des
+    premières est redemandé à la seconde. Lève l'erreur quand rien n'a pu
+    être servi du tout."""
+    groups = (
+        (True, _hfa_url(), [(index, cell) for index, cell in enumerate(cells) if cell[1] >= HFA_FIRST_DAY]),
+        (False, _url(), [(index, cell) for index, cell in enumerate(cells) if cell[1] < HFA_FIRST_DAY]),
+    )
+    payloads = [None] * len(cells)
+    error = None
+    holes = []
+    for is_hfa, url, group in groups:
+        if not group:
+            continue
+        try:
+            results = _request(url, [cell for _index, cell in group])
+        except WeatherError as exc:
+            # Les deux points d'entrée sont indépendants : l'autre est
+            # interrogé quand même, l'erreur (la première) est mémorisée.
+            # Pas de repli sur une panne : elle peut être transitoire ou
+            # réseau, et l'erreur doit remonter plutôt qu'être masquée.
+            error = error or exc
+            continue
+        for (index, cell), payload in zip(group, results):
+            payloads[index] = payload
+            if is_hfa and not _covered(payload):
+                holes.append((index, cell))
+    if holes:
+        # Hors couverture (avant 2017, maille absente) : l'archive garde la
+        # main. Son relevé ne prime que s'il sait dire le temps, sinon celui
+        # des prévisions historiques (fût-ce un trou) est gardé.
+        try:
+            results = _request(_url(), [cell for _index, cell in holes])
+            for (index, _cell), fallback in zip(holes, results):
+                if _covered(fallback):
+                    payloads[index] = fallback
+        except WeatherError as exc:
+            error = error or exc
+    if error is not None and all(payload is None for payload in payloads):
+        raise error
+    return payloads, error
 
 
 def _usable(row: WeatherCache, now: datetime) -> bool:
@@ -400,7 +473,7 @@ def weather(session, raw_points, now: datetime | None = None) -> dict:
             for start in range(0, len(missing), FETCH_BATCH):
                 batch = missing[start:start + FETCH_BATCH]
                 try:
-                    payloads = _fetch(batch)
+                    payloads, err = _fetch(batch)
                 except WeatherError as exc:
                     logger.warning("Météo du parcours : service en échec (%s)", exc)
                     error = exc.code
@@ -409,6 +482,13 @@ def weather(session, raw_points, now: datetime | None = None) -> dict:
                     if payload is not None:
                         _store(session, cell, payload, known, now)
                 session.commit()
+                # Un échec partiel (un point d'entrée sur les deux) suspend
+                # la suite des lots pareillement : ce qui est servi l'est,
+                # le reste sera redemandé.
+                if err is not None:
+                    logger.warning("Météo du parcours : service en échec (%s)", err)
+                    error = err.code
+                    break
     served = {cell: json.loads(row.payload) for cell, row in known.items()}
     # Une ligne provisoire que le service n'a pas pu rafraîchir vaut mieux
     # que rien : elle ne compte pas comme un échec pour la page.

@@ -51,7 +51,12 @@ class WeatherTest(unittest.TestCase):
         self.ctx.push()
         self.client = self.app.test_client()
         self.calls = []
+        # Forme simple (statut ou exception) : les deux points d'entrée
+        # échouent pareil ; un dict {'hfa': …, 'archive': …} les distingue.
         self.fail = None
+        # Points d'entrée répondant 200 avec des codes tous null (trou de
+        # couverture, pas une panne).
+        self.null_codes = set()
         patches = (
             mock.patch.object(pw._session, "get", side_effect=self._get),
             mock.patch.object(pw.elevation, "elevations",
@@ -67,12 +72,17 @@ class WeatherTest(unittest.TestCase):
         self.ctx.pop()
 
     def _get(self, url, params, timeout, headers):
-        self.calls.append(params)
-        if isinstance(self.fail, Exception):
-            raise self.fail
-        if self.fail:
-            return FakeResponse(self.fail, {"error": True})
+        self.calls.append({"url": url, "params": params})
+        endpoint = "hfa" if url == pw.HFA_URL else "archive"
+        fail = self.fail.get(endpoint) if isinstance(self.fail, dict) else self.fail
+        if isinstance(fail, Exception):
+            raise fail
+        if fail:
+            return FakeResponse(fail, {"error": True})
         items = [item(day) for day in params["start_date"].split(",")]
+        if endpoint in self.null_codes:
+            for body in items:
+                body["hourly"]["weather_code"] = [None] * HOURS
         return FakeResponse(200, items[0] if len(items) == 1 else items)
 
     def request(self, method, url, json):
@@ -106,9 +116,9 @@ class WeatherTest(unittest.TestCase):
         # Un seul appel, deux couples, positions arrondies : rien de plus
         # précis que le dixième de degré ne sort.
         self.assertEqual(len(self.calls), 1)
-        self.assertEqual(self.calls[0]["latitude"], "45.9,45.9")
-        self.assertEqual(self.calls[0]["longitude"], "6.1,6.1")
-        self.assertEqual(self.calls[0]["start_date"], "2025-07-12,2025-07-13")
+        self.assertEqual(self.calls[0]["params"]["latitude"], "45.9,45.9")
+        self.assertEqual(self.calls[0]["params"]["longitude"], "6.1,6.1")
+        self.assertEqual(self.calls[0]["params"]["start_date"], "2025-07-12,2025-07-13")
         self.assertNotIn("45.91", str(self.calls))
         # Relecture : tout vient du cache.
         self.request("post", f"/api/parcours/{pid}/weather", {"points": points})
@@ -126,6 +136,71 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual(out["keys"], [None, None])
         self.assertIsNone(out["error"])
         self.assertEqual(self.calls, [])
+
+    def test_endpoint_depends_on_the_date(self):
+        # Frontière de couverture des prévisions historiques : à partir du
+        # 1er janvier 2017 chez elles, avant chez l'archive.
+        pw.weather(db.session, [{"lat": 1, "lon": 2, "date": "2016-12-31"}])
+        self.assertEqual([call["url"] for call in self.calls], [pw.ARCHIVE_URL])
+        self.calls.clear()
+        pw.weather(db.session, [{"lat": 1, "lon": 2, "date": "2017-01-01"}])
+        self.assertEqual([call["url"] for call in self.calls], [pw.HFA_URL])
+
+    def test_mixed_batch_reaches_both_endpoints_once(self):
+        points = [{"lat": 1, "lon": 2, "date": "2016-12-31"},
+                  {"lat": 1, "lon": 2, "date": "2017-01-01"}]
+        out = pw.weather(db.session, points)
+        self.assertNotIn(None, out["keys"])
+        self.assertIsNone(out["error"])
+        by_url = {}
+        for call in self.calls:
+            by_url.setdefault(call["url"], []).append(call["params"]["start_date"])
+        self.assertEqual(by_url, {pw.HFA_URL: ["2017-01-01"], pw.ARCHIVE_URL: ["2016-12-31"]})
+
+    def test_coverage_hole_falls_back_to_the_archive(self):
+        # Les prévisions historiques répondent 200 avec des codes tous null
+        # (trou de couverture, pas une panne) : le couple est redemandé à
+        # l'archive, dont le relevé sert.
+        self.null_codes.add("hfa")
+        out = pw.weather(db.session, [{"lat": 1, "lon": 2, "date": "2020-05-01"}])
+        self.assertEqual([call["url"] for call in self.calls], [pw.HFA_URL, pw.ARCHIVE_URL])
+        self.assertEqual(self.calls[1]["params"]["start_date"], "2020-05-01")
+        self.assertEqual(out["keys"], ["1.0,2.0|2020-05-01"])
+        self.assertIsNone(out["error"])
+        self.assertEqual(out["cells"]["1.0,2.0|2020-05-01"]["code"], [0] * HOURS)
+
+    def test_hfa_failure_serves_the_archive_part(self):
+        # Lot mixte, prévisions historiques en échec : l'archive est quand
+        # même interrogée et sert sa part ; l'erreur remonte. Pas de repli
+        # sur une panne : le couple récent reste sans relevé.
+        self.fail = {"hfa": 500}
+        points = [{"lat": 1, "lon": 2, "date": "2016-06-01"},
+                  {"lat": 1, "lon": 2, "date": "2024-06-01"}]
+        out = pw.weather(db.session, points)
+        self.assertEqual(out["error"], "unavailable")
+        self.assertEqual(out["keys"], ["1.0,2.0|2016-06-01", None])
+        self.assertEqual({call["url"] for call in self.calls}, {pw.HFA_URL, pw.ARCHIVE_URL})
+
+    def test_archive_failure_serves_the_hfa_part(self):
+        # Inverse : l'archive en échec ne prive pas des relevés récents.
+        self.fail = {"archive": 500}
+        points = [{"lat": 1, "lon": 2, "date": "2016-06-01"},
+                  {"lat": 1, "lon": 2, "date": "2024-06-01"}]
+        out = pw.weather(db.session, points)
+        self.assertEqual(out["error"], "unavailable")
+        self.assertEqual(out["keys"], [None, "1.0,2.0|2024-06-01"])
+        self.assertEqual({call["url"] for call in self.calls}, {pw.HFA_URL, pw.ARCHIVE_URL})
+
+    def test_total_failure_behaves_as_before(self):
+        # Les deux points d'entrée en échec : rien ne sert, l'erreur remonte
+        # — et chacun a bien été interrogé malgré l'échec de l'autre.
+        self.fail = {"hfa": 500, "archive": 500}
+        points = [{"lat": 1, "lon": 2, "date": "2016-06-01"},
+                  {"lat": 1, "lon": 2, "date": "2024-06-01"}]
+        out = pw.weather(db.session, points)
+        self.assertEqual(out["error"], "unavailable")
+        self.assertEqual(out["keys"], [None, None])
+        self.assertEqual({call["url"] for call in self.calls}, {pw.HFA_URL, pw.ARCHIVE_URL})
 
     def test_failure_returns_what_is_known(self):
         known = {"lat": 1, "lon": 2, "date": "2024-01-01"}
