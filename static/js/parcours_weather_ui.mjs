@@ -6,7 +6,7 @@
 // seule quand le parcours change (étape ajoutée, journée déplacée) ; un échec
 // suspend les demandes jusqu'à « Réessayer ». Rien ici ne touche à la
 // chronologie : la pastille et les textes sont relus à l'image suivante.
-import { showToast, t } from './notifications.js';
+import { showConfirmation, showToast, t } from './notifications.js';
 import { formatDay, pageLocale } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
 import { isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
@@ -74,6 +74,25 @@ function rainText(rainMm) {
 function windText(windMax) {
     const speed = Math.round(windMax / 5) * 5;
     return t('vent ${speed} km/h', { speed });
+}
+
+// Volume du cache serveur : mêmes unités francisées que les vidéos (« Ko »,
+// « Mo », « Go »), décimales selon la langue de la page. Les relevés météo
+// sont petits : sous le mégaoctet, « 0,0 Mo » serait moins lisible que « Ko ».
+function cacheSizeText(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '';
+    const locale = pageLocale();
+    if (bytes >= 1024 ** 3) {
+        const n = (bytes / (1024 ** 3)).toLocaleString(locale, { maximumFractionDigits: 2 });
+        return t('${n} Go', { n });
+    }
+    if (bytes >= 1024 ** 2) {
+        const megabytes = bytes / (1024 ** 2);
+        const n = megabytes.toLocaleString(locale, { maximumFractionDigits: megabytes < 10 ? 1 : 0 });
+        return t('${n} Mo', { n });
+    }
+    const n = Math.max(1, Math.round(bytes / 1024)).toLocaleString(locale);
+    return t('${n} Ko', { n });
 }
 
 // « Éclaircies · 14 → 24° · pluie le soir · 4 mm · vent 30 km/h » ; en
@@ -165,8 +184,13 @@ export function createParcoursWeather(deps) {
     let settings = normalizeWeatherSettings(null);
     let contextId = null;
     // « lat,lon|date » → { cell, altitude } ; null : date sans météo possible.
-    // Gardé d'un parcours à l'autre : les clés portent le lieu et la date.
+    // Gardé d'un parcours à l'autre : les clés portent le lieu et la date —
+    // sauf après un vidage explicite du cache serveur (ci-dessous).
     const known = new Map();
+    // Après un vidage du cache serveur : les relevés du parcours ouvert
+    // restent disponibles, mais ne doivent pas court-circuiter le cache vide
+    // au changement de parcours — la mémoire est alors invalidée une fois.
+    let dropKnownOnContextChange = false;
     let request = { state: 'idle', message: '', done: 0, total: 0 };
     let seq = 0;
     let loading = 0;               // seq de la demande en vol, 0 sinon
@@ -184,6 +208,20 @@ export function createParcoursWeather(deps) {
     // ou la météo.
     let readMemo = { timeline: null, revision: -1, ms: 0 };
     const openDays = new Set();
+    let cacheStats = null;       // relevé du cache serveur (tous parcours)
+
+    // Contenu du cache serveur : relevé au premier branchement puis après
+    // chaque demande de relevés (les résultats partiels d'un échec sont
+    // gardés eux aussi).
+    async function loadCacheStats() {
+        try {
+            cacheStats = await deps.fetchJson('/api/parcours/weather/cache');
+        } catch (error) {
+            console.warn('[PARCOURS] Relevé du cache météo indisponible :', error);
+            cacheStats = null;
+        }
+        render();
+    }
 
     const pointKey = (stop, date) => `${stop.lat.toFixed(4)},${stop.lon.toFixed(4)}|${date}`;
 
@@ -200,6 +238,10 @@ export function createParcoursWeather(deps) {
     function setContext(item) {
         const id = item?.id ?? null;
         if (id !== contextId) {
+            if (dropKnownOnContextChange) {
+                known.clear();
+                dropKnownOnContextChange = false;
+            }
             contextId = id;
             seq++;
             loading = 0;
@@ -284,6 +326,7 @@ export function createParcoursWeather(deps) {
         request = { state: 'loading', message: '', done, total };
         render();
         let failure = null;
+        let failureCode = null;
         // L'accord doit être enregistré : le serveur le vérifie.
         await saving;
         for (const batch of batches) {
@@ -297,6 +340,7 @@ export function createParcoursWeather(deps) {
                 });
             } catch (error) {
                 failure = error.message;
+                failureCode = error.code || null;
             }
             if (own !== seq) return;
             batch.forEach((point, i) => {
@@ -304,7 +348,10 @@ export function createParcoursWeather(deps) {
                 if (cell) known.set(point.key, { cell, altitude: body.altitudes?.[i] ?? null });
                 else if (body && !body.error) known.set(point.key, null);
             });
-            if (body?.error) failure = body.message || '';
+            if (body?.error) {
+                failure = body.message || '';
+                failureCode = body.error;
+            }
             if (failure !== null) break;
             done += batch.length;
             request = { state: 'loading', message: '', done, total };
@@ -312,9 +359,10 @@ export function createParcoursWeather(deps) {
         }
         loading = 0;
         request = failure === null ? { state: 'ready', message: '', done, total }
-            : { state: 'error', message: failure, done, total };
+            : { state: 'error', message: failure, code: failureCode, done, total };
         revision++;
         render();
+        loadCacheStats();
         deps.changed();
         // Étapes déplacées pendant l'attente.
         if (failure === null && missingPoints().length) ensure();
@@ -786,7 +834,9 @@ export function createParcoursWeather(deps) {
                     : request.state === 'error' ? request.message || t('Service météo injoignable.') : '';
         }
         const retry = el('btnParcoursWeatherRetry');
-        if (retry) retry.hidden = !(settings.enabled && request.state === 'error');
+        if (retry) {
+            retry.hidden = !(settings.enabled && request.state === 'error' && request.code !== 'refused');
+        }
         const hint = el('parcoursWeatherHint');
         if (hint) {
             const days = S().timeline?.days?.length || 0;
@@ -800,6 +850,23 @@ export function createParcoursWeather(deps) {
             offsetAlert.hidden = !mismatch;
             const offsetText = el('parcoursWeatherOffsetText');
             if (mismatch && offsetText) offsetText.textContent = mismatch.text;
+        }
+        // Cache serveur (tous parcours) : ligne d'information et bouton de
+        // vidage, visibles seulement quand le relevé est connu. Le bouton
+        // disparaît quand il n'y a rien à oublier.
+        const cacheLine = el('parcoursWeatherCache');
+        if (cacheLine) {
+            const count = cacheStats?.count;
+            const size = cacheSizeText(cacheStats?.bytes);
+            cacheLine.textContent = !settings.enabled || !Number.isFinite(count) ? ''
+                : count === 0 ? t('Cache météo vide.')
+                    : count === 1 ? t('Cache : 1 journée (${size})', { size })
+                        : t('Cache : ${n} journées (${size})', { n: count, size });
+        }
+        const clearCache = el('btnParcoursWeatherCacheClear');
+        if (clearCache) {
+            clearCache.hidden = !settings.enabled || !(cacheStats?.count > 0)
+                || request.state === 'loading';
         }
         renderDays();
     }
@@ -846,7 +913,42 @@ export function createParcoursWeather(deps) {
             request = { state: 'idle', message: '', done: 0, total: 0 };
             ensure();
         });
+        el('btnParcoursWeatherCacheClear')?.addEventListener('click', () => {
+            if (request.state === 'loading') return;
+            const count = cacheStats?.count || 0;
+            const message = count === 1
+                ? t('Vider le cache de la météo (1 journée) ? Chaque relevé sera redemandé au service en ligne au prochain besoin.')
+                : t('Vider le cache de la météo (${n} journées) ? Chaque relevé sera redemandé au service en ligne au prochain besoin.', { n: count });
+            showConfirmation(
+                message,
+                t('Vider le cache de la météo'),
+                async () => {
+                    let body;
+                    try {
+                        body = await deps.fetchJson('/api/parcours/weather/cache', { method: 'DELETE' });
+                    } catch (error) {
+                        showToast(error.message, 'error');
+                        return;
+                    }
+                    // Les relevés déjà résolus en mémoire restent affichés :
+                    // vider `known` relancerait aussitôt leur téléchargement,
+                    // à l'inverse du geste demandé. Ils ne sont pas relus ;
+                    // au changement de parcours (ou après rechargement), ils
+                    // seront redemandés puisque le cache serveur est vide.
+                    dropKnownOnContextChange = true;
+                    cacheStats = { count: 0, final: 0, provisional: 0, bytes: 0 };
+                    render();
+                    const removed = body?.removed || 0;
+                    showToast(removed === 1
+                        ? t('1 journée de météo oubliée.')
+                        : t('${n} journées de météo oubliées.', { n: removed }), 'success');
+                },
+                null,
+                { danger: true, confirmText: t('Vider') },
+            );
+        });
         el('btnParcoursWeatherOffsetTracks')?.addEventListener('click', () => deps.revealTracks());
+        loadCacheStats();
     }
 
     return {

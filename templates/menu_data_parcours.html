@@ -369,6 +369,12 @@
                             <button type="button" id="btnParcoursWeatherOffsetTracks" class="btn btn-sm btn-outline-secondary py-0 ms-1">{{ _("Heure locale des traces") }}</button>
                         </div>
                         <ul id="parcoursWeatherDays" class="list-unstyled mb-2 parcours-weather-days"></ul>
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <button type="button" id="btnParcoursWeatherCacheClear" class="btn btn-sm btn-outline-danger" hidden>
+                                <i class="ti ti-trash me-1" aria-hidden="true"></i>{{ _("Vider le cache") }}
+                            </button>
+                            <span id="parcoursWeatherCache" class="small text-muted" aria-live="polite"></span>
+                        </div>
                         <div class="form-hint text-muted small">
                             <a href="https://open-meteo.com/" target="_blank" rel="noopener">{{ _("Données météo : Open-Meteo.com") }}</a>
                             (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)

@@ -130,11 +130,25 @@ class WeatherTest(unittest.TestCase):
     def test_failure_returns_what_is_known(self):
         known = {"lat": 1, "lon": 2, "date": "2024-01-01"}
         pw.weather(db.session, [known])
-        for fail, code in ((429, "quota"), (500, "unavailable"), (requests.ConnectionError("x"), "unavailable")):
-            self.fail = fail
-            out = pw.weather(db.session, [known, {**known, "date": "2024-01-02"}])
-            self.assertEqual(out["error"], code)
-            self.assertEqual(out["keys"], ["1.0,2.0|2024-01-01", None])
+        failures = (
+            (429, "quota"),
+            (400, "refused"), (403, "refused"), (422, "refused"),
+            (500, "unavailable"), (requests.ConnectionError("x"), "unavailable"),
+        )
+        for fail, code in failures:
+            with self.subTest(fail=fail):
+                self.fail = fail
+                out = pw.weather(db.session, [known, {**known, "date": "2024-01-02"}])
+                self.assertEqual(out["error"], code)
+                self.assertEqual(out["keys"], ["1.0,2.0|2024-01-01", None])
+
+    def test_refused_is_reported(self):
+        pid = self.parcours()
+        self.fail = 422
+        body = self.request("post", f"/api/parcours/{pid}/weather",
+                            {"points": [{"lat": 1, "lon": 2, "date": "2024-01-01"}]}).get_json()
+        self.assertEqual(body["error"], "refused")
+        self.assertEqual(body["message"], "Le service météo refuse cette demande : réessayer ne changera rien.")
 
     def test_recent_days_are_refreshed(self):
         today = datetime.now()
@@ -143,14 +157,18 @@ class WeatherTest(unittest.TestCase):
         self.assertFalse(db.session.query(WeatherCache).one().final)
         pw.weather(db.session, [point], now=today + timedelta(hours=1))
         self.assertEqual(len(self.calls), 1)
-        # Service en panne : la version provisoire sert encore, sans erreur.
-        self.fail = 500
-        self.assertIsNone(pw.weather(db.session, [point], now=today + timedelta(hours=5))["error"])
+        # Service en échec — définitif (4xx) comme transitoire (quota, 5xx) :
+        # la version provisoire sert encore, sans erreur.
+        for status in (400, 429, 500):
+            with self.subTest(status=status):
+                self.fail = status
+                self.assertIsNone(pw.weather(db.session, [point], now=today + timedelta(hours=5))["error"])
         self.fail = None
         pw.weather(db.session, [point], now=today + timedelta(days=5))
         self.assertTrue(db.session.query(WeatherCache).one().final)
         pw.weather(db.session, [point], now=today + timedelta(days=50))
-        self.assertEqual(len(self.calls), 3)
+        # Appel initial, trois rafraîchissements en échec, une consolidation.
+        self.assertEqual(len(self.calls), 5)
 
     def test_unusable_answer_is_not_stored(self):
         with mock.patch.object(pw._session, "get", return_value=FakeResponse(200, {"hourly": {}})):
@@ -163,6 +181,28 @@ class WeatherTest(unittest.TestCase):
             out = pw.weather(db.session, [{"lat": 1, "lon": 2, "date": "2024-01-01"}])
         self.assertEqual(out["altitudes"], [None])
         self.assertIsNone(out["error"])
+
+    def test_cache_stats_and_clear(self):
+        cache = "/api/parcours/weather/cache"
+        self.assertEqual(self.client.get(cache, base_url=HOST).get_json()["count"], 0)
+        pw.weather(db.session, [{"lat": 1, "lon": 2, "date": "2024-01-01"}])
+        today = datetime.now()
+        recent = {"lat": 1, "lon": 2, "date": (today.date() - timedelta(days=1)).isoformat()}
+        pw.weather(db.session, [recent], now=today)
+
+        rows = db.session.query(WeatherCache).order_by(WeatherCache.day).all()
+        expected_bytes = sum(len(row.payload.encode("utf-8")) for row in rows)
+        stats = pw.cache_stats(db.session)
+        self.assertEqual(stats, {"count": 2, "final": 1, "provisional": 1, "bytes": expected_bytes})
+        body = self.client.get(cache, base_url=HOST).get_json()
+        self.assertTrue(body["success"])
+        self.assertEqual(body, {"success": True, **stats})
+
+        removed = self.client.delete(cache, headers={"Origin": HOST}, base_url=HOST).get_json()
+        self.assertEqual(removed, {"success": True, "removed": 2})
+        self.assertEqual(db.session.query(WeatherCache).count(), 0)
+        self.assertEqual(self.client.get(cache, base_url=HOST).get_json(),
+                         {"success": True, "count": 0, "final": 0, "provisional": 0, "bytes": 0})
 
     def test_invalid_requests(self):
         pid = self.parcours()

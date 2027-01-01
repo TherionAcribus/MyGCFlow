@@ -181,6 +181,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/gps-tracks` | Ajoute les traces `{ids}` (identifiants de la route précédente) recadrées sur le parcours, en tâche de fond : 202 `{task_id}`, bilan `{added, replaced, duplicates, skipped: [{file, reason}], stopped}` sur `/tasks/<id>` ; 400 `gps-tracks-invalid` sans id, 409 `gps-busy` |
 | `DELETE /api/parcours/gps/visits` | Oublie toutes les visites gardées (tous parcours) → `{removed, count, …}` |
 | `POST /api/parcours/<id>/weather` | Météo passée d'étapes `{points: [{lat, lon, date}]}` → `{keys, cells, altitudes, error, message}` ; 409 `weather-disabled` tant que la météo du parcours n'est pas activée, 400 `weather-invalid` (voir « Météo ») |
+| `GET` / `DELETE /api/parcours/weather/cache` | Contenu du cache météo (`cache_stats` : `count`, `final`, `provisional`, `bytes`) / « Vider le cache » (tous parcours ; `removed`) |
 | `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
@@ -897,12 +898,25 @@ garde tout.
 date}, …]}` (500 au plus) → `{keys, cells, altitudes, error, message}` :
 `keys` donne pour chaque point la clé `<case>|<date>` de son relevé dans
 `cells`, null sans météo. Un échec du service reste une réponse 200, avec
-`error` (`unavailable`, `quota`) et ce qui est déjà gardé.
+`error` et ce qui est déjà gardé. Trois codes distinguent la cause :
+`unavailable` — réseau ou 5xx, transitoire ; `quota` — limite journalière du
+service, transitoire ; `refused` — autre 4xx, donc refus définitif de la
+requête elle-même. La page affiche « Réessayer » pour les deux premiers,
+pas pour `refused` : insister à l'identique ne changerait rien.
 - Table `weather_cache` (migration v48), par case et par date, partagée
   entre parcours : la vidéo se refait hors ligne. Rédérivable, elle est dans
   `_TABLES_SANS_DONNEES`. Une journée de moins de deux jours contient encore
   de la prévision (`final` faux) : redemandée au bout de 3 h.
-- 25 couples (case, date) par appel, un appel à la fois.
+- `GET /api/parcours/weather/cache` compte les journées gardées (`count`),
+  leur part définitive (`final`) et provisoire (`provisional`), et le volume
+  approché des relevés (`bytes` : somme des JSON sérialisés, sans l'overhead
+  SQLite). `DELETE` vide la table et renvoie `removed`. Les relevés
+  définitifs ne périment pas d'eux-mêmes : vider est un choix de place
+  disque, et chaque relevé sera redemandé au service au prochain besoin.
+- 25 couples (case, date) par appel, un appel à la fois. Regrouper les dates
+  consécutives d'une même case en plages a été évalué puis écarté : volume
+  transféré et temps de réponse identiques, pour un découpage de réponses
+  multi-jours par fuseau local nettement plus complexe.
 - `MYGCFLOW_WEATHER_URL` remplace l'adresse (harnais e2e : injoignable).
 
 Pièges du service :
@@ -1032,7 +1046,18 @@ météo a la priorité quand les deux visent le bas à gauche. Relevé :
 choisie, `alpha`, null sans elle).
 
 `parcours_weather_ui.mjs` demande ce qui manque, par lots, à chaque
-changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer ».
+changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer »
+— bouton absent sur un refus définitif (`refused`). Quand la météo du
+parcours est activée, la section affiche aussi le cache serveur (« Cache :
+n journées (…) ») et propose de le vider avec confirmation. Ce vidage ne
+touche pas les relevés déjà résolus en mémoire par la page ouverte : les
+vider relancerait aussitôt leur téléchargement, à l'inverse du geste
+demandé. Ils ne sont pas relus depuis la table ; en revanche cette mémoire
+est invalidée au changement de parcours qui suit le vidage (elle l'est
+naturellement au rechargement de la page) : les relevés sont alors redemandés
+puisque le cache serveur est vide. Dans le parcours encore ouvert, une
+journée déplacée ou une étape ajoutée est redemandée elle aussi, n'étant pas
+en mémoire.
 La météo arrive après le premier rendu de la liste :
 `stopsPanel.refreshWeather()` écrit en place, sans la rebâtir, les lignes des
 journées et la pastille de chaque étape non dérivée (petit ciel et

@@ -950,6 +950,7 @@ def terrain_elevation():
 _WEATHER_MESSAGES = {
     'unavailable': lambda: _("Service météo injoignable : réessayez plus tard."),
     'quota': lambda: _("Le service météo limite les requêtes : réessayez plus tard."),
+    'refused': lambda: _("Le service météo refuse cette demande : réessayer ne changera rien."),
 }
 
 
@@ -975,6 +976,19 @@ def parcours_weather_points(parcours_id):
                         'message': _("Demande de météo invalide")}), 400
     message = _WEATHER_MESSAGES[result['error']]() if result['error'] else None
     return jsonify({'success': True, **result, 'message': message})
+
+
+@parcours_bp.route('/api/parcours/weather/cache', methods=['GET'])
+def weather_cache_stats():
+    """Contenu du cache météo, partagé par tous les parcours."""
+    return jsonify({'success': True, **parcours_weather.cache_stats(db.session)})
+
+
+@parcours_bp.route('/api/parcours/weather/cache', methods=['DELETE'])
+def weather_cache_clear():
+    """Vide le cache : chaque relevé sera redemandé au prochain besoin."""
+    removed = parcours_weather.clear_cache(db.session)
+    return jsonify({'success': True, 'removed': removed})
 
 
 @parcours_bp.route('/api/parcours/routes/cache', methods=['GET'])

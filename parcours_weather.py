@@ -65,7 +65,7 @@ _fetch_lock = threading.Lock()
 
 class WeatherError(Exception):
     """Requête invalide (`invalid`) ou service en échec (`unavailable`,
-    `quota`)."""
+    `quota`, `refused`)."""
 
     def __init__(self, code: str, detail: str = ''):
         super().__init__(detail or code)
@@ -145,6 +145,11 @@ def _fetch(cells: list[tuple[str, date]]) -> list[dict | None]:
                                 headers={'User-Agent': USER_AGENT})
         if response.status_code == 429:
             raise WeatherError('quota')
+        # Un 4xx refuse la requête elle-même : la retenter telle quelle ne
+        # sert à rien. Un 5xx (ou une coupure réseau, ci-dessous) peut être
+        # passager. Le détail garde le statut pour le journal serveur.
+        if 400 <= response.status_code < 500:
+            raise WeatherError('refused', f'HTTP {response.status_code}')
         if response.status_code != 200:
             raise WeatherError('unavailable', f'HTTP {response.status_code}')
         body = response.json()
@@ -201,8 +206,9 @@ def _altitudes(points) -> list:
 def weather(session, raw_points, now: datetime | None = None) -> dict:
     """Météo de points [{lat, lon, date}] → {keys: [« case|date » | None],
     cells: {clé → relevé}, altitudes: [m | None], error}. `keys` null : date
-    sans météo possible, ou service en échec (`error` : `unavailable` ou
-    `quota`) — ce qui est déjà gardé est rendu dans tous les cas. Lève
+    sans météo possible, ou service en échec (`error` : `unavailable`,
+    `quota` ou `refused`) — ce qui est déjà gardé est rendu dans tous les
+    cas. Lève
     WeatherError('invalid') sur une requête invalide."""
     points = _parse_points(raw_points)
     now = now or datetime.now()
@@ -239,6 +245,30 @@ def weather(session, raw_points, now: datetime | None = None) -> dict:
         'altitudes': _altitudes(points),
         'error': error,
     }
+
+
+def cache_stats(session) -> dict:
+    """Contenu du cache, tous parcours confondus : total de journées
+    (couples case/date), part définitive/provisoire, et volume approché des
+    données gardées. `bytes` additionne les longueurs en octets du JSON
+    sérialisé de chaque `payload` — pas l'overhead SQLite, les index ni les
+    colonnes de suivi."""
+    count = final = payload_bytes = 0
+    for is_final, payload in session.query(WeatherCache.final, WeatherCache.payload):
+        count += 1
+        final += bool(is_final)
+        payload_bytes += len((payload or '').encode('utf-8'))
+    return {'count': count, 'final': final, 'provisional': count - final, 'bytes': payload_bytes}
+
+
+def clear_cache(session) -> int:
+    """Vide le cache et renvoie le nombre de journées oubliées. Les relevés
+    définitifs ne périment pas d'eux-mêmes : le vidage est un choix de
+    l'utilisateur (place disque), et chaque relevé sera redemandé au service
+    au prochain besoin."""
+    removed = session.query(WeatherCache).delete()
+    session.commit()
+    return removed
 
 
 # --- Réglages du parcours (colonne `parcours.weather`) ------------------------------

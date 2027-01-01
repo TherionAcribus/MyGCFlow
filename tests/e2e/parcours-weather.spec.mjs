@@ -5,11 +5,12 @@
 // adresse injoignable. La météo vit dans le parcours : supprimée avec lui par
 // `cleanUp` ; seuls les panneaux Stats sont à remettre.
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BLANK_TILE, expect, test } from './base-test.mjs';
 import {
   cleanUp, clearLogs, collectErrors, createWeekend, deleteAllParcours, importFixture,
-  openEnrichSection, openParcoursPage, showStopsView, snapshot,
+  openEnrichSection, openFromList, openParcoursPage, showStopsView, snapshot,
 } from './parcours-helpers.mjs';
 
 const FLAT_TERRAIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
@@ -53,14 +54,20 @@ function cellOf(date, night = false) {
 
 async function mockWeather(page) {
   const requests = [];
-  const control = { requests, fail: false, night: false };
+  const control = {
+    requests,
+    fail: false,
+    failCode: 'unavailable',
+    failMessage: 'Service météo injoignable : réessayez plus tard.',
+    night: false,
+  };
   await page.route('**/api/parcours/*/weather', async (route) => {
     const { points } = route.request().postDataJSON();
     requests.push(points);
     if (control.fail) {
       await route.fulfill({ json: {
         success: true, keys: points.map(() => null), cells: {}, altitudes: points.map(() => null),
-        error: 'unavailable', message: 'Service météo injoignable : réessayez plus tard.',
+        error: control.failCode, message: control.failMessage,
       } });
       return;
     }
@@ -71,6 +78,32 @@ async function mockWeather(page) {
     } });
   });
   return control;
+}
+
+// Écrit directement deux lignes de `weather_cache` dans la base du runtime.
+// Le point testé est la présentation/vidage du cache : passer par le vrai
+// service est impossible en e2e (son adresse est volontairement injoignable),
+// et les réponses du navigateur sont interceptées avant le serveur — elles ne
+// remplissent donc jamais cette table. Le payload est petit mais conforme à
+// la forme gardée par parcours_weather.py.
+function seedWeatherCache() {
+  const payload = JSON.stringify({
+    timezone: 'Europe/Paris', offset: 7200, elevation: 450,
+    time: [1752271200], temp: [20], code: [0], precip: [0], snow: [0], cloud: [5],
+    wind: [10], windDir: [270], isDay: [1], sunrise: 1752292800, sunset: 1752348240,
+  });
+  const rows = ['2025-07-12', '2025-07-13'].map((day, i) => [`45.9,6.${i + 1}`, day, payload, 1, null]);
+  const script = [
+    'import json, sqlite3, sys',
+    'rows = json.loads(sys.argv[2])',
+    'con = sqlite3.connect(sys.argv[1])',
+    'con.executemany("INSERT OR REPLACE INTO weather_cache(cell_key, day, payload, final, fetched_at) VALUES (?, ?, ?, ?, ?)", rows)',
+    'con.commit()',
+    'con.close()',
+  ].join('\n');
+  const dbPath = path.join(process.env.MYGCFLOW_E2E_RUNTIME, 'instance', 'geocaching.db');
+  const result = spawnSync(process.env.MYGCFLOW_E2E_PYTHON, ['-c', script, dbPath, JSON.stringify(rows)], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`seed weather_cache: ${result.stderr || result.error}`);
 }
 
 async function openReady(page) {
@@ -360,6 +393,74 @@ test('service en panne : message, « Réessayer », pas de relance automatique',
   await expect(page.locator('#btnParcoursWeatherRetry')).toBeHidden();
   expect(control.requests).toHaveLength(2);
   expect(errors).toEqual([]);
+});
+
+test('refus définitif du service : message explicite, pas de bouton « Réessayer »', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const control = await mockWeather(page);
+  control.fail = true;
+  control.failCode = 'refused';
+  control.failMessage = 'Le service météo refuse cette demande : réessayer ne changera rien.';
+  await createWeekend(request);
+  await openReady(page);
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherEnabled').check();
+
+  await expect(page.locator('#parcoursWeatherStatus')).toContainText('refuse cette demande');
+  await expect(page.locator('#parcoursWeatherStatus')).toContainText('réessayer ne changera rien');
+  await expect(page.locator('#btnParcoursWeatherRetry')).toBeHidden();
+  await expect.poll(async () => (await snapshot(page)).weather.request).toMatchObject({ state: 'error', code: 'refused' });
+  expect(control.requests).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('cache météo : statistiques dans la section, vidage confirmé', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const control = await mockWeather(page);
+  // Les deux parcours sont créés AVANT le chargement de la page : la liste
+  // est lue une fois à l'ouverture et un POST direct ensuite n'y apparaîtrait
+  // pas. Mêmes dates et positions — le second parcours ne redemande les
+  // relevés que si la mémoire du premier a bien été invalidée au vidage.
+  const first = await createWeekend(request);
+  await request.patch(`/api/parcours/${first.id}`, { data: { weather: { enabled: true } } });
+  const other = await createWeekend(request, 'Autre week-end');
+  await request.patch(`/api/parcours/${other.id}`, { data: { weather: { enabled: true } } });
+  await request.delete('/api/parcours/weather/cache');
+  try {
+    seedWeatherCache();
+    await openReady(page);
+    if ((await snapshot(page)).selectedId !== first.id) await openFromList(page, first.id);
+    await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
+    await openEnrichSection(page, 'weather');
+
+    // Deux petites journées seedées : la ligne compte les couples case/date
+    // et arrondit leur JSON gardé en Ko francisés.
+    await expect(page.locator('#parcoursWeatherCache')).toHaveText('Cache : 2 journées (1 Ko)');
+    await expect(page.locator('#btnParcoursWeatherCacheClear')).toBeVisible();
+
+    await page.locator('#btnParcoursWeatherCacheClear').click();
+    const confirm = page.locator('.gcm-confirm-modal.show');
+    await expect(confirm).toContainText('Vider le cache de la météo (2 journées)');
+    await confirm.locator('[data-gcm-role="confirm"]').click();
+
+    await expect(page.locator('#parcoursWeatherCache')).toHaveText('Cache météo vide.');
+    await expect(page.locator('#btnParcoursWeatherCacheClear')).toBeHidden();
+    await expect.poll(async () => (await (await request.get('/api/parcours/weather/cache')).json()).count).toBe(0);
+    // Les relevés déjà résolus dans la page restent affichés (choix documenté :
+    // vider cette mémoire relancerait aussitôt leur téléchargement).
+    await expect(page.locator('#parcoursWeatherDays > li').first()).toContainText(SATURDAY_SUMMARY);
+    const requestsBeforeSwitch = control.requests.length;
+
+    // En revanche ils ne court-circuitent pas le cache vide au changement de
+    // parcours : même aux mêmes dates et positions, le second parcours les
+    // redemande (la réponse est interceptée ici, donc la table reste vide).
+    await openFromList(page, other.id);
+    await expect.poll(async () => control.requests.length).toBeGreaterThan(requestsBeforeSwitch);
+    await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text).toBe(SATURDAY_SUMMARY);
+    expect(errors).toEqual([]);
+  } finally {
+    await request.delete('/api/parcours/weather/cache');
+  }
 });
 
 test('fuseau du lieu différent de celui du parcours : avertissement, conseil et non erreur', async ({ page, request }) => {
