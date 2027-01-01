@@ -37,7 +37,7 @@ import { reportSave, markSaveError } from './saved_indicator.mjs';
 import { t } from './notifications.js';
 import { bindQuitButtons } from './app_quit.js';
 import { appMode, isEvolutionPage, isLifecyclePage, isMainPage, isPosesPage, perPage } from './app_mode.mjs';
-import { lifecycleEngine } from './lifecycle_engine.mjs';
+import { lifecycleEngine, mapHooks } from './lifecycle_engine.mjs';
 import { LIFECYCLE_FILTER_SELECTS } from './lifecycle_filter_selection.mjs';
 import { normalizeEventFlashes, normalizeOwnerFlashes } from './event_flash.mjs';
 import { ownerPointOptions } from './owner_model.mjs';
@@ -2296,14 +2296,14 @@ function initOptionsElements() {
     }
 }
 
-// Vue 3D du Parcours : l'export passe forcément en rendu image par image —
+// Vue 3D : l'export passe forcément en rendu image par image —
 // chaque image attend les tuiles de la carte 3D, ce que la capture temps
 // réel ne peut pas garantir (même garde côté capture dans mapgl.js). La
 // préférence utilisateur (« Capture rapide ») n'est JAMAIS réécrite : elle
 // reste latente et redevient effective à la sortie de la 3D.
 function forcedImageCapture() {
     try {
-        return !!(isLifecyclePage() && lifecycleEngine()?.forcesImageCapture?.() === true);
+        return mapHooks()?.forcesImageCapture?.() === true;
     } catch (_) {
         return false;
     }
@@ -2318,7 +2318,7 @@ function effectiveRecordMode() {
     return (selectRecordMode?.value || pkg.options?.record?.mode || 'mediarecorder') === 'mediarecorder' ? 'mediarecorder' : 'images';
 }
 
-// Bascule de vue du Parcours (2D ⇄ 3D, annoncée par parcours_3d.js) : le
+// Bascule de vue (2D ⇄ 3D, annoncée par parcours_3d.js et globe3d.js) : le
 // mode effectif peut changer sans toucher au choix de l'utilisateur —
 // visibilité des réglages, avertissements et résumé suivent.
 document.addEventListener('mygcflow:parcours-view', () => {

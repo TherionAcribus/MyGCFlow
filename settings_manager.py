@@ -729,6 +729,9 @@ class AppSettings:
     zones_display: bool = False
     # Même couche sur la page Évolution (caches actives du jeu ouvert).
     evolution_zones_display: bool = False
+    # Vue 3D de « Mes Géocaches » : le globe (globe3d.js), retenue d'une
+    # session à l'autre comme celle du Parcours (survol3d.enabled).
+    main_view_3d: bool = False
     # Jeton embarqué dans le bookmarklet « MyGCFlow — Lab Caches » : protège
     # /api/labs/receive contre un POST forgé par un site tiers (CSRF local).
     # Généré à la première demande du bookmarklet ; conservé au reset — c'est
@@ -2061,6 +2064,7 @@ PREF_SPECS = tuple(_spec(**entry) for entry in (
     dict(name="owner_in_trail", write=WRITE_BOOL, reload=_reload_bool_strict),
     dict(name="zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
     dict(name="evolution_zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="main_view_3d", write=WRITE_BOOL, reload=_reload_bool_strict),
     # --- Identifiants de l'installation (jamais écrits par PUT) ---
     dict(name="labs_receive_token", reload=lambda raw, d: str(raw) if raw else "", reset="preserve"),
     dict(name="logs_receive_token", reload=lambda raw, d: str(raw) if raw else "",

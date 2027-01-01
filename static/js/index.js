@@ -52,6 +52,8 @@ export * from './timeline_bar.js';
 export * from './zone_layer.js';
 export * from './zone_layer_ui.js';
 export * from './zone_report_ui.js';
+// Vue 3D de la page principale ; s'initialise elle-même au jalon mygcflow:ready.
+export * from './globe3d.js';
 
 // Scripts de démonstration (fonctions window.demo*/test* à appeler depuis la
 // console), réservés au développement. Le drapeau vient de Flask : tester

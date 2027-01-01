@@ -95,3 +95,17 @@ export function registerLifecycleEngine(engine) {
 export function lifecycleEngine() {
     return current;
 }
+
+// Vue 3D de la page principale (globe3d.js), qui n'a pas de moteur : elle
+// fournit les seuls crochets liés à la carte affichée — playbackRate,
+// captureReady, forcesImageCapture, attributionText.
+let mapView = null;
+
+export function registerMapView(view) {
+    mapView = view || null;
+}
+
+// Crochets de la carte affichée, quelle que soit la page.
+export function mapHooks() {
+    return current || mapView;
+}

@@ -15,7 +15,7 @@ import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
 import { isLifecyclePage, isParcoursPage } from './app_mode.mjs';
-import { lifecycleEngine } from './lifecycle_engine.mjs';
+import { mapHooks } from './lifecycle_engine.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
 import { collectAttributionItems, drawAttributionLine, joinAttributions } from './basemap_attribution.mjs';
@@ -374,6 +374,8 @@ export function createMap(){
     });
 }
 
+const VECTOR_MAP_URL = `${CONFIG.BASE_URL}/static/json/world-countries-50m.topo.json`;
+
 // ajoute les différents layers de cartes à la map et affiche la bonne
 export function addMaps() {
 
@@ -429,7 +431,7 @@ export function addMaps() {
     vectorTileLayer = new ol.layer.Vector({
         background: defaultSettings.vectorMap.background,
         source: new ol.source.Vector({
-            url: `${CONFIG.BASE_URL}/static/json/world-countries-50m.topo.json`,
+            url: VECTOR_MAP_URL,
             format: new ol.format.TopoJSON({ layers: ['countries'] }),
         }),
         style: buildVectorMapStyle(defaultSettings.vectorMap)
@@ -498,6 +500,7 @@ export function refreshVectorMap(newValues){
     // pays ne change pas, inutile de refaire une requête sur le fichier local.
     vectorTileLayer.setStyle(buildVectorMapStyle(newValues));
     vectorTileLayer.setBackground(newValues.background);
+    pkg.refreshGlobeBasemap?.();
     // Le fond du mini-aperçu « Apparence » du trait reflète ces couleurs.
     pkg.drawTrailStylePreview?.();
 }
@@ -540,6 +543,7 @@ export function refreshStamenTonerMap(newValues){
     watchTileErrors(newSource); // setSource() ci-dessous perd les écouteurs de l'ancienne source
     stamenTonerLayer.setSource(newSource);
     stamenTonerVariant = variant;
+    pkg.refreshGlobeBasemap?.();
     // Le fond du mini-aperçu « Apparence » du trait suit la variante clair/sombre.
     pkg.drawTrailStylePreview?.();
 }
@@ -562,6 +566,7 @@ export function applyStadiaApiKey() {
         watchTileErrors(newSource); // setSource() perd les écouteurs de l'ancienne source
         entry.layer.setSource(newSource);
     }
+    pkg.refreshGlobeBasemap?.();
     // Le fond du mini-aperçu « Apparence » du trait réutilise la source de la
     // couche active : s'il montre un fond Stadia, ses tuiles changent aussi.
     pkg.drawTrailStylePreview?.();
@@ -643,25 +648,7 @@ function ignTileLoader(transform) {
     return (tile, src) => {
         const controller = new AbortController();
         abortOnDispose(tile, controller);
-        fetch(src, { mode: 'cors', credentials: 'omit', signal: controller.signal })
-            .then(async (response) => {
-                if (response.status === 404) return blankTileCanvas();
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                // La destruction peut tomber entre la résolution du fetch et
-                // le décodage : sauter le travail coûteux (createImageBitmap,
-                // transform) d'une tuile morte — le catch final conclura en
-                // abort, sans marquer d'erreur.
-                if (controller.signal.aborted) throw new DOMException('Tuile détruite', 'AbortError');
-                const bitmap = await createImageBitmap(await response.blob());
-                const canvas = document.createElement('canvas');
-                canvas.width = bitmap.width;
-                canvas.height = bitmap.height;
-                const ctx = canvas.getContext('2d', { willReadFrequently: Boolean(transform) });
-                ctx.drawImage(bitmap, 0, 0);
-                bitmap.close?.();
-                if (transform) transform(ctx, canvas.width, canvas.height);
-                return canvas;
-            })
+        ignTileCanvas(src, transform, controller.signal)
             .then((canvas) => tile.setImage(canvas))
             .catch((err) => {
                 // Tuile annulée (évincée, donc détruite) : ne RIEN faire —
@@ -672,6 +659,25 @@ function ignTileLoader(transform) {
                 tile.setState(TILE_STATE_ERROR);
             });
     };
+}
+
+async function ignTileCanvas(src, transform, signal) {
+    const response = await fetch(src, { mode: 'cors', credentials: 'omit', signal });
+    if (response.status === 404) return blankTileCanvas();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    // La destruction peut tomber entre la résolution du fetch et le décodage :
+    // sauter le travail coûteux (createImageBitmap, transform) d'une tuile
+    // morte — l'appelant conclura en abort, sans marquer d'erreur.
+    if (signal?.aborted) throw new DOMException('Tuile détruite', 'AbortError');
+    const bitmap = await createImageBitmap(await response.blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: Boolean(transform) });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    if (transform) transform(ctx, canvas.width, canvas.height);
+    return canvas;
 }
 
 // L'estompage IGN est une image grise opaque (blanc = plat éclairé) : posée
@@ -828,6 +834,7 @@ export function applyIgnOverlays() {
         contours.setOpacity(opts.contoursOpacity);
         contours.setVisible(available && opts.contours);
     }
+    pkg.refreshGlobeBasemap?.();
 }
 
 // Reflète la disponibilité dans l'onglet Style › Cartes : carte du Plan IGN
@@ -905,6 +912,47 @@ export function getBasemapSnapshot() {
     };
 }
 
+// --- Même fond de carte, sur le globe (globe3d.js) ---------------------------
+//
+// Le globe montre le fond et les calques choisis dans le thème : mêmes
+// adresses de tuiles (donc même cache du navigateur), mêmes couleurs. Les
+// tuiles IGN passent par `loadIgnTile` : tuile vide hors de France et
+// estompage retouché, comme à plat.
+export const IGN_3D_PROTOCOL = 'mygcflow-ign';
+
+export function basemapFor3d() {
+    const id = getActiveBasemapId();
+    const layer = basemaps[id]?.layer;
+    if (!layer) return null;
+    const rasterOf = (source, kind = null) => ({
+        tiles: kind ? [`${IGN_3D_PROTOCOL}://${kind}/{z}/{x}/{y}`] : source.getUrls(),
+        minzoom: source.getTileGrid().getMinZoom(),
+        maxzoom: Math.min(20, source.getTileGrid().getMaxZoom()),
+        attribution: collectAttributionItems(source.getAttributions()).join(' · '),
+        html: [].concat(source.getAttributions()(null)).join(' '),
+    });
+    const opts = ignOverlayOptions();
+    const overlays = isIgnAvailable() ? ['hillshade', 'contours'].filter((kind) => opts[kind]).map((kind) => ({
+        id: kind, opacity: opts[`${kind}Opacity`], ...rasterOf(ignOverlayLayers[kind].getSource(), kind),
+    })) : [];
+    if (id === 'vectorMap') return { id, vector: { ...pkg.options.map.vectorMap }, overlays };
+    return { id, raster: rasterOf(layer.getSource(), id === 'planIGN' ? 'plan' : null), overlays };
+}
+
+export async function loadIgnTile(kind, z, x, y, signal) {
+    const src = ignTileUrlTemplate(IGN_LAYERS[kind]).replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    const canvas = await ignTileCanvas(src, kind === 'hillshade' ? hillshadeToAlpha : null, signal);
+    return (await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))).arrayBuffer();
+}
+
+// Pays du monde de la carte vectorielle, en GeoJSON (longitude, latitude).
+export async function vectorMapCountries() {
+    const response = await fetch(VECTOR_MAP_URL);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const features = new ol.format.TopoJSON({ layers: ['countries'] }).readFeatures(await response.json());
+    return new ol.format.GeoJSON().writeFeaturesObject(features);
+}
+
 // --- Attribution peinte dans les vidéos et exports -------------------------
 // L'attribution OpenLayers est un élément DOM : elle n'entre PAS dans la
 // vidéo ni l'export PNG, composés en peignant les seuls canevas de la carte.
@@ -942,9 +990,9 @@ export function getBasemapAttributionText() {
 // la ligne est remontée d'une ligne, constante, que les crédits existent ou
 // non (simple, jamais de superposition).
 export function drawBasemapAttribution(ctx, w, h, ratio) {
-    // Moteur de la page qui montre une autre carte (vue 3D du Parcours) :
+    // Page qui montre une autre carte (vues 3D) :
     // l'attribution de SES fonds, pas celle du fond OpenLayers masqué.
-    const text = lifecycleEngine()?.attributionText?.() || getBasemapAttributionText();
+    const text = mapHooks()?.attributionText?.() || getBasemapAttributionText();
     if (!text) return;
     let fontFamily = 'sans-serif';
     try {
@@ -1056,6 +1104,7 @@ function applyEffectiveBasemap() {
         basemaps[id].layer.setVisible(id === effective);
     }
     pkg.selectMapMenu(effective);
+    pkg.refreshGlobeBasemap?.();
     // Le fond du mini-aperçu « Apparence » du trait suit le fond de carte actif.
     pkg.drawTrailStylePreview?.();
 }

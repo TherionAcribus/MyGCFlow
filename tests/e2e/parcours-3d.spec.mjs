@@ -277,10 +277,10 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(seg2d(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'false');
 
-    // Hors du mode parcours, le sélecteur n'est pas généré du tout (pas
+    // Sur une page sans vue 3D, le sélecteur n'est pas généré du tout (pas
     // masqué : absent du HTML servi).
-    const mainHtml = await (await request.get('/')).text();
-    expect(mainHtml).not.toContain('parcoursViewSwitchToolbar');
+    const otherHtml = await (await request.get('/evolution')).text();
+    expect(otherHtml).not.toContain('parcoursViewSwitchToolbar');
     expect(errors).toEqual([]);
   });
 

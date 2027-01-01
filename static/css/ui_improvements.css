@@ -6767,6 +6767,11 @@ body.parcours-photo-dragging .parcours-photo-section.is-empty {
    cède la place à celle de MapLibre. */
 .parcours-3d-host { position: absolute; inset: 0; }
 .parcours-3d-map { width: 100%; height: 100%; }
+/* « Mes Géocaches » (globe3d.js) : ciel peint derrière le globe. */
+.globe-3d-space { position: absolute; inset: 0; }
+.globe-3d-space canvas { display: block; width: 100%; height: 100%; }
+/* Curseur de la carte à plat : une main sur un point cliquable. */
+.main-view-3d .maplibregl-canvas-container.maplibregl-interactive { cursor: inherit; }
 .parcours-3d-prepare {
     position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3;
     box-sizing: border-box; width: 340px; max-width: calc(100vw - 24px);

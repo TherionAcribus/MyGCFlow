@@ -32,6 +32,7 @@
 // `evolution_zones_display`) ; apparence : thème (pkg.options.zones,
 // zone_layer_model.mjs).
 
+import { globeProjector } from './globe_projection.mjs';
 import * as pkg from './index.js';
 import { t } from './notifications.js';
 import { isEvolutionPage, isMainPage } from './app_mode.mjs';
@@ -385,12 +386,15 @@ function ensureLayer(map) {
     if (!layer) {
         layer = new ol.layer.Vector({
             source: new ol.source.Vector(),
-            style: styleFor,
+            // Vue 3D : les contours sont peints sur le globe (drawZonesOnGlobe).
+            style: (feature) => (globeProjector() ? null : styleFor(feature)),
             zIndex: LAYER_Z_INDEX,
             updateWhileAnimating: true,
             updateWhileInteracting: true,
         });
         layer.set('name', 'zones');
+        layer.set('globeKeep', true);
+        layer.on('postrender', drawZonesOnGlobe);
         // Valeurs écrites sur les zones : couche à part, mêmes features, AU-
         // DESSUS des points et du trait — sous la couche de zones, des
         // trouvailles denses les recouvraient toutes. Sous la tête du
@@ -419,6 +423,44 @@ function ensureLayer(map) {
 function setVisible(on) {
     layer?.setVisible(on);
     labelLayer?.setVisible(on && opts().labels);
+}
+
+// Vue 3D : mêmes zones, mêmes couleurs, chaque sommet placé par la projection du
+// globe. Les sommets passés derrière la Terre sont omis.
+function drawZonesOnGlobe(event) {
+    const globe = globeProjector();
+    if (!globe) return;
+    const ctx = event.context;
+    const ratio = event.frameState.pixelRatio || 1;
+    const [a, b, c, d, e, f] = event.inversePixelTransform;
+    const trace = (ring) => {
+        let open = false;
+        for (const [x, y] of ring) {
+            const p = globe.project(x, y);
+            if (!p) continue;
+            const px = a * p[0] + c * p[1] + e;
+            const py = b * p[0] + d * p[1] + f;
+            if (open) ctx.lineTo(px, py);
+            else ctx.moveTo(px, py);
+            open = true;
+        }
+        if (open) ctx.closePath();
+    };
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (const feature of layer.getSource().getFeatures()) {
+        const style = styleFor(feature);
+        const geometry = feature.getGeometry();
+        if (!style || !geometry) continue;
+        const polygons = geometry.getType() === 'Polygon' ? [geometry.getCoordinates()] : geometry.getCoordinates();
+        ctx.beginPath();
+        for (const rings of polygons) rings.forEach(trace);
+        const fill = style.getFill()?.getColor();
+        if (fill) { ctx.fillStyle = fill; ctx.fill('evenodd'); }
+        const stroke = style.getStroke();
+        if (stroke) { ctx.strokeStyle = stroke.getColor(); ctx.lineWidth = stroke.getWidth() * ratio; ctx.stroke(); }
+    }
+    ctx.restore();
 }
 
 function ensureFeatures(level, countries) {
@@ -1046,7 +1088,8 @@ export function zonePopupAt(pixel) {
     // Test géométrique et non forEachFeatureAtPixel : celui-ci détecte le
     // style rendu, et une zone sans valeur n'a que sa frontière — son
     // intérieur ne serait pas cliquable.
-    const coordinate = map.getCoordinateFromPixel(pixel);
+    const globe = globeProjector();
+    const coordinate = globe ? globe.unproject(pixel) : map.getCoordinateFromPixel(pixel);
     if (!coordinate) return null;
     const feature = layer.getSource().getFeaturesAtCoordinate(coordinate)[0] || null;
     if (!feature) return null;

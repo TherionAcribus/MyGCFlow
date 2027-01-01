@@ -129,7 +129,8 @@ import {
     nameLabelsSnapshot,
     spawnNameLabels,
 } from './name_labels.mjs';
-import { lifecycleEngine } from './lifecycle_engine.mjs';
+import { lifecycleEngine, mapHooks } from './lifecycle_engine.mjs';
+import { curveSteps, globeProjector } from './globe_projection.mjs';
 import { CAPTURE_IMAGE_QUALITY, CAPTURE_IMAGE_TYPE } from './capture_image_format.mjs';
 import { captureRatioFor } from './capture_resolution.mjs';
 import { normalizeColorFidelity } from './color_fidelity.mjs';
@@ -819,9 +820,11 @@ function inspectTrailStopAt(pixel, coordinate) {
     const { route, path } = trailPreview;
     let best = -1;
     let bestD2 = TRAIL_PICK_PX * TRAIL_PICK_PX;
+    const globe = globeProjector();
     for (let i = 0; i < route.lon.length; i++) {
         const v = path.stopVertex[i];
-        const p = map.getPixelFromCoordinate([path.xy[2 * v], path.xy[2 * v + 1]]);
+        const p = globe ? globe.project(path.xy[2 * v], path.xy[2 * v + 1])
+            : map.getPixelFromCoordinate([path.xy[2 * v], path.xy[2 * v + 1]]);
         if (!p) continue;
         const dx = p[0] - pixel[0];
         const dy = p[1] - pixel[1];
@@ -3415,6 +3418,7 @@ export async function exportMapImage() {
     const capturing = isRecordingActive();
     if (!capturing) beginHighResCapture({ multiplier: 1 });
     try {
+        await mapHooks()?.captureReady?.(getCaptureRatio());
         const viewport = map.getViewport();
         const allCanvases = viewport.querySelectorAll('canvas');
         const rect = viewport.getBoundingClientRect();
@@ -3932,9 +3936,9 @@ export function stopAnimation(){
 // l'instant de la vidéo — sans quoi elle prendrait de l'avance.
 let stallMusicPaused = false;
 function livePreviewRate(rawMs) {
-    if (isRecording || isMediaRecording || !isLifecyclePage()) return 1;
+    if (isRecording || isMediaRecording) return 1;
     let rate = 1;
-    try { rate = lifecycleEngine()?.playbackRate?.(rawMs); } catch (e) { console.warn('playbackRate error:', e); }
+    try { rate = mapHooks()?.playbackRate?.(rawMs); } catch (e) { console.warn('playbackRate error:', e); }
     if (!Number.isFinite(rate) || rate >= 1) {
         if (stallMusicPaused) {
             stallMusicPaused = false;
@@ -4219,10 +4223,10 @@ export function recordAnimation(){
             pkg.showToast && pkg.showToast(pkg.t('Capture rapide non supportée, bascule en mode image par image.'), 'warning', pkg.t('Compatibilité'));
         }
     } catch(e) { console.warn('Detection MediaRecorder error:', e); }
-    // Vue 3D du Parcours : export toujours image par image — chaque image
+    // Vue 3D : export toujours image par image — chaque image
     // attend les tuiles de la carte 3D (aucune zone vide), ce que la capture
     // temps réel ne peut pas garantir.
-    if (mediaRecorderMode && isLifecyclePage() && lifecycleEngine()?.forcesImageCapture?.()) {
+    if (mediaRecorderMode && mapHooks()?.forcesImageCapture?.()) {
         mediaRecorderMode = false;
         pkg.showToast?.(pkg.t('Vue 3D : export image par image, pour qu’aucune zone de la carte ne manque.'), 'info', pkg.t('Enregistrement'));
     }
@@ -6082,11 +6086,11 @@ async function captureElement() {
                     // vidéo (l'assemblage compte les images) — l'enregistrement
                     // est abandonné proprement, après les nouveaux essais.
                     if (imgEncodeError) throw imgEncodeError;
-                    // Moteur de la page (vue 3D du Parcours) : sa carte, hors
-                    // d'OpenLayers, doit être au repos — tuiles chargées — avant
-                    // la composition ; à la densité de la capture.
-                    if (isLifecyclePage()) {
-                        await lifecycleEngine()?.captureReady?.(getCaptureRatio());
+                    // Vue 3D : sa carte, hors d'OpenLayers, doit être au
+                    // repos — tuiles chargées — avant la composition ; à la
+                    // densité de la capture.
+                    if (mapHooks()?.captureReady) {
+                        await mapHooks().captureReady(getCaptureRatio());
                         if (session !== recordingSession) { resolve(); return; }
                     }
                     // Récupérer tous les canvas de la carte (carte + points WebGL + animations)
@@ -6674,6 +6678,7 @@ function ensureTrailLayers() {
         trailLayer = new ol.layer.Vector({
             source: new ol.source.Vector(), style: null, zIndex: 1000, visible: false,
         });
+        trailLayer.set('globeKeep', true);
         trailLayer.on('postrender', drawTravelTrail);
         map.addLayer(trailLayer);
     }
@@ -6681,6 +6686,7 @@ function ensureTrailLayers() {
         trailHeadLayer = new ol.layer.Vector({
             source: new ol.source.Vector(), style: null, zIndex: 1050, visible: false,
         });
+        trailHeadLayer.set('globeKeep', true);
         trailHeadLayer.on('postrender', drawTravelTrailHead);
         map.addLayer(trailHeadLayer);
     }
@@ -7117,6 +7123,7 @@ function drawTravelTrail(event) {
         dotted: [0.01, width * 2.2],
     }[opts.lineStyle];
     const jumpDash = [width * 1.2, width * 2.4];
+    const globe = globeProjector();
 
     ctx.save();
     ctx.lineJoin = 'round';
@@ -7135,7 +7142,9 @@ function drawTravelTrail(event) {
                 ctx.lineWidth = width;
                 ctx.globalAlpha = alpha * run.bucket;
             }
-            strokeTrailRun(ctx, path, run, range, m, TRAIL_MIN_STEP_PX * ratio);
+            const minStep = TRAIL_MIN_STEP_PX * ratio;
+            if (globe) strokeTrailRunOnGlobe(ctx, path, run, range, globe, event.inversePixelTransform, minStep);
+            else strokeTrailRun(ctx, path, run, range, m, minStep);
         }
     }
     ctx.restore();
@@ -7161,8 +7170,12 @@ function drawTravelTrailHead(event) {
     if (path.kind[head.segment] === SEGMENT_HIDDEN && penLen < path.cum[head.segment] - 1e-6) return;
 
     const ctx = event.context;
-    const hx = m[0] * head.x + m[2] * head.y + m[4];
-    const hy = m[1] * head.x + m[3] * head.y + m[5];
+    const globe = globeProjector();
+    const onGlobe = globe?.project(head.x, head.y);
+    if (globe && !onGlobe) return; // derrière la Terre
+    const [hx, hy] = onGlobe
+        ? applyTransform(event.inversePixelTransform, onGlobe)
+        : applyTransform(m, [head.x, head.y]);
     const radius = Math.max(2.5, opts.width * 1.4) * ratio;
     ctx.save();
     ctx.strokeStyle = opts.color;
@@ -7206,6 +7219,35 @@ function strokeTrailRun(ctx, path, run, range, m, minStep) {
         lastX = px;
         lastY = py;
         trailDrawnVertices++;
+    }
+    ctx.stroke();
+}
+
+// Même tronçon sur le globe (vue 3D) : un long segment y est courbe, et le trait
+// s'interrompt là où il passe derrière la Terre.
+function strokeTrailRunOnGlobe(ctx, path, run, range, globe, toCanvas, minStep) {
+    const xy = path.xy;
+    let [x0, y0] = [xy[2 * (run.start - 1)], xy[2 * (run.start - 1) + 1]];
+    let last = null;
+    const to = (x, y, end) => {
+        const css = globe.project(x, y);
+        if (!css) { last = null; return; }
+        const p = applyTransform(toCanvas, css);
+        if (last && !end && Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < minStep) return;
+        if (last) ctx.lineTo(p[0], p[1]);
+        else ctx.moveTo(p[0], p[1]);
+        last = p;
+        trailDrawnVertices++;
+    };
+    ctx.beginPath();
+    to(x0, y0, true);
+    for (let v = run.start; v <= run.end; v++) {
+        const [x, y] = v === range.last && range.partial ? range.point : [xy[2 * v], xy[2 * v + 1]];
+        const steps = curveSteps(x0, y0, x, y);
+        for (let k = 1; k <= steps; k++) {
+            to(x0 + (x - x0) * k / steps, y0 + (y - y0) * k / steps, v === run.end && k === steps);
+        }
+        [x0, y0] = [x, y];
     }
     ctx.stroke();
 }
@@ -7513,6 +7555,18 @@ function flashFeatures(features, flashOptions) {
     });
 }
 
+// Vue 3D : un flash est dessiné là où le globe montre sa cache — la position
+// que la carte à plat donnerait à ce pixel. null derrière la Terre.
+function globeFlashGeometry(globe, geometry, frameState) {
+    const pixel = globe.project(...geometry.getCoordinates());
+    return pixel && new ol.geom.Point(
+        applyTransform(frameState.pixelToCoordinateTransform, pixel));
+}
+
+function applyTransform(t, [x, y]) {
+    return [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]];
+}
+
 // Unique listener postrender de animationLayer : dessine tous les flashs actifs
 // et retire ceux qui sont terminés. Un flash dont le départ est décalé (mode
 // impulsion) reste en attente, sans être dessiné, jusqu'à son tour.
@@ -7524,6 +7578,7 @@ function drawActiveFlashes(event) {
     let vectorContext = null;
     let liveFlashPending = false;
     let kept = 0;
+    const globe = globeProjector();
 
     for (const flash of activeFlashes) {
         let step, steps;
@@ -7547,12 +7602,14 @@ function drawActiveFlashes(event) {
         activeFlashes[kept++] = flash;
         if (!(step >= 0)) continue; // départ décalé pas encore atteint
 
+        const geometry = globe ? globeFlashGeometry(globe, flash.geometry, event.frameState) : flash.geometry;
+        if (!geometry) continue; // derrière le globe
         const style = flashStyleAt(step, steps, flash.flashOptions, flash.cacheType);
         if (style) {
             vectorContext ??= ol.render.getVectorContext(event);
             for (const layerStyle of (Array.isArray(style) ? style : [style])) {
                 vectorContext.setStyle(layerStyle);
-                vectorContext.drawGeometry(flash.geometry);
+                vectorContext.drawGeometry(geometry);
             }
         }
     }
@@ -7595,6 +7652,8 @@ function createFlashElements(){
         zIndex: 1100,
         visible: !soloActive(),
     });
+    // Redessinée sur le globe en vue 3D (globe3d.js), comme le trait.
+    animationLayer.set('globeKeep', true);
     map.addLayer(animationLayer);
     // Les flashs de l'ancienne couche ne seront plus dessinés : on repart à vide.
     activeFlashes = [];

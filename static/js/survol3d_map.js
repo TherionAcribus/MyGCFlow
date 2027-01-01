@@ -344,6 +344,126 @@ function style(def, { trailColor }) {
     };
 }
 
+// Lecture des tuiles d'une carte MapLibre, partagée par le survol d'un
+// parcours et le globe de « Mes Géocaches » (globe3d.js). `sources` : ids des
+// sources raster suivies.
+export function tileTools(map, sources = RASTER_SOURCES) {
+    return {
+        // Tuiles du fond VRAIMENT vides à l'écran : sans données et sans tuile
+        // dessinée qui les couvre (un parent plus flou, ou un enfant retenu,
+        // que MapLibre affiche en attendant). `includeErrored` : les tuiles en
+        // erreur comptent aussi comme vides — elles ne dessinent rien. La
+        // capture d'export l'exige (une panne ne doit pas passer pour une
+        // carte prête) ; l'aperçu non : ralentir n'y ferait pas recharger une
+        // tuile en erreur, que MapLibre ne retente jamais de lui-même.
+        uncoveredTiles(sourceId = 'basemap', { includeErrored = false } = {}) {
+            const manager = map.style?.tileManagers?.[sourceId];
+            if (!manager) return 0;
+            const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id))
+                .filter((tile) => tile?.hasData())
+                .map((tile) => tile.tileID.canonical);
+            let uncovered = 0;
+            for (const id of manager.getIds()) {
+                const tile = manager.getTileByID(id);
+                if (!tile || tile.hasData()) continue;
+                if (!includeErrored && tile.state === 'errored') continue;
+                if (!tileAreaCovered(tile.tileID.canonical, drawn)) uncovered += 1;
+            }
+            return uncovered;
+        },
+
+        // Tuiles en erreur encore requises à l'écran, par source raster :
+        // { sourceId: [{ z, x, y }] } (ids canoniques, dédupliqués). MapLibre
+        // ne retente jamais une tuile en erreur de lui-même — une panne
+        // passagère figerait la zone blanche, dans la vidéo comme à l'écran.
+        erroredTiles() {
+            const out = {};
+            for (const sourceId of sources) {
+                const manager = map.style?.tileManagers?.[sourceId];
+                if (!manager) continue;
+                const seen = new Set();
+                for (const id of manager.getIds()) {
+                    const tile = manager.getTileByID(id);
+                    if (tile?.state !== 'errored') continue;
+                    const c = tile.tileID.canonical;
+                    const key = `${c.z}/${c.x}/${c.y}`;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    (out[sourceId] ||= []).push({ z: c.z, x: c.x, y: c.y });
+                }
+            }
+            return out;
+        },
+
+        // Nouvel essai de tuiles d'une source (ids canoniques { z, x, y },
+        // API refreshTiles de MapLibre 5). Internes lus comme uncoveredTiles :
+        // un changement d'API MapLibre ne doit pas casser la capture.
+        refreshTiles(sourceId, ids) {
+            try {
+                // Rustine contre un bogue de MapLibre 5 : la retentative
+                // fait passer la tuile en erreur à « expired », état que
+                // hasData() compte comme « avec données » — le renderer
+                // dessine alors sa texture, qui n'existe pas (crash à
+                // chaque image le temps du rechargement). hasData de ces
+                // tuiles est corrigé pour ne valoir « données » qu'avec la
+                // donnée présente — définitif et exact dans tous les états.
+                const manager = map.style?.tileManagers?.[sourceId];
+                if (manager) {
+                    for (const id of manager.getIds()) {
+                        const tile = manager.getTileByID(id);
+                        if (tile?.state !== 'errored' || tile.retryPatch) continue;
+                        tile.retryPatch = true;
+                        tile.hasData = function hasDataPatched() {
+                            if (this.state === 'loaded') return true;
+                            if (this.state === 'reloading' || this.state === 'expired') return Boolean(this.texture || this.dem);
+                            return false;
+                        };
+                    }
+                }
+                map.refreshTiles(sourceId, ids);
+            } catch (err) { console.warn('refreshTiles', err); }
+        },
+
+        // Attend que la carte soit au repos (tuiles chargées, transitions
+        // finies) ; false au délai dépassé. `draw` est appelé DANS l'événement
+        // (ou à l'expiration) : le tampon WebGL est encore celui de l'image
+        // rendue — hors de lui, il peut avoir été vidé.
+        whenIdle(timeoutMs = 10_000, draw = null) {
+            return new Promise((resolve) => {
+                let done = false;
+                const finish = (value) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    map.off('idle', onIdle);
+                    if (draw) {
+                        // À l'expiration, on redessine d'abord pour lire une image complète.
+                        if (!value) map.redraw?.();
+                        draw();
+                    }
+                    resolve(value);
+                };
+                const onIdle = () => finish(true);
+                const timer = setTimeout(() => finish(false), timeoutMs);
+                map.once('idle', onIdle);
+                map.triggerRepaint();
+                // Déjà au repos : idle est une TRANSITION — une carte figée
+                // sans rien en chargement ne le redéclenche pas, et
+                // l'attente irait au timeout plein à chaque appel (mesuré
+                // 2026-12-20 : 15 s par image au lieu de l'instantané).
+                // loaded() ne se lit qu'après un rendu : la pose vient
+                // souvent d'être faite, et les tuiles qu'elle demande
+                // n'entrent dans la pyramide (donc dans loaded()) qu'au
+                // rendu suivant — le lire tout de suite jugerait la
+                // pyramide d'avant.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (map.loaded()) finish(true);
+                }));
+            });
+        },
+    };
+}
+
 // Carte du survol. `container` : id de l'élément ; `basemap` : définition
 // (basemapDef) ; `trailColor` : couleur du trait parcouru.
 // `preserveDrawingBuffer` : le canevas reste lisible hors de son rendu — la
@@ -590,118 +710,7 @@ export function createSurvolMap(container, {
             map.getSource('head').setData({ type: 'FeatureCollection', features: point ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } }] : [] });
         },
 
-        // Tuiles du fond VRAIMENT vides à l'écran : sans données et sans tuile
-        // dessinée qui les couvre (un parent plus flou, ou un enfant retenu,
-        // que MapLibre affiche en attendant). `includeErrored` : les tuiles en
-        // erreur comptent aussi comme vides — elles ne dessinent rien. La
-        // capture d'export l'exige (une panne ne doit pas passer pour une
-        // carte prête) ; l'aperçu non : ralentir n'y ferait pas recharger une
-        // tuile en erreur, que MapLibre ne retente jamais de lui-même.
-        uncoveredTiles(sourceId = 'basemap', { includeErrored = false } = {}) {
-            const manager = map.style?.tileManagers?.[sourceId];
-            if (!manager) return 0;
-            const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id))
-                .filter((tile) => tile?.hasData())
-                .map((tile) => tile.tileID.canonical);
-            let uncovered = 0;
-            for (const id of manager.getIds()) {
-                const tile = manager.getTileByID(id);
-                if (!tile || tile.hasData()) continue;
-                if (!includeErrored && tile.state === 'errored') continue;
-                if (!tileAreaCovered(tile.tileID.canonical, drawn)) uncovered += 1;
-            }
-            return uncovered;
-        },
-
-        // Tuiles en erreur encore requises à l'écran, par source raster :
-        // { sourceId: [{ z, x, y }] } (ids canoniques, dédupliqués). MapLibre
-        // ne retente jamais une tuile en erreur de lui-même — une panne
-        // passagère figerait la zone blanche, dans la vidéo comme à l'écran.
-        erroredTiles() {
-            const out = {};
-            for (const sourceId of RASTER_SOURCES) {
-                const manager = map.style?.tileManagers?.[sourceId];
-                if (!manager) continue;
-                const seen = new Set();
-                for (const id of manager.getIds()) {
-                    const tile = manager.getTileByID(id);
-                    if (tile?.state !== 'errored') continue;
-                    const c = tile.tileID.canonical;
-                    const key = `${c.z}/${c.x}/${c.y}`;
-                    if (seen.has(key)) continue;
-                    seen.add(key);
-                    (out[sourceId] ||= []).push({ z: c.z, x: c.x, y: c.y });
-                }
-            }
-            return out;
-        },
-
-        // Nouvel essai de tuiles d'une source (ids canoniques { z, x, y },
-        // API refreshTiles de MapLibre 5). Internes lus comme uncoveredTiles :
-        // un changement d'API MapLibre ne doit pas casser la capture.
-        refreshTiles(sourceId, ids) {
-            try {
-                // Rustine contre un bogue de MapLibre 5 : la retentative
-                // fait passer la tuile en erreur à « expired », état que
-                // hasData() compte comme « avec données » — le renderer
-                // dessine alors sa texture, qui n'existe pas (crash à
-                // chaque image le temps du rechargement). hasData de ces
-                // tuiles est corrigé pour ne valoir « données » qu'avec la
-                // donnée présente — définitif et exact dans tous les états.
-                const manager = map.style?.tileManagers?.[sourceId];
-                if (manager) {
-                    for (const id of manager.getIds()) {
-                        const tile = manager.getTileByID(id);
-                        if (tile?.state !== 'errored' || tile.retryPatch) continue;
-                        tile.retryPatch = true;
-                        tile.hasData = function hasDataPatched() {
-                            if (this.state === 'loaded') return true;
-                            if (this.state === 'reloading' || this.state === 'expired') return Boolean(this.texture || this.dem);
-                            return false;
-                        };
-                    }
-                }
-                map.refreshTiles(sourceId, ids);
-            } catch (err) { console.warn('refreshTiles', err); }
-        },
-
-        // Attend que la carte soit au repos (tuiles chargées, transitions
-        // finies) ; false au délai dépassé. `draw` est appelé DANS l'événement
-        // (ou à l'expiration) : le tampon WebGL est encore celui de l'image
-        // rendue — hors de lui, il peut avoir été vidé.
-        whenIdle(timeoutMs = 10_000, draw = null) {
-            return new Promise((resolve) => {
-                let done = false;
-                const finish = (value) => {
-                    if (done) return;
-                    done = true;
-                    clearTimeout(timer);
-                    map.off('idle', onIdle);
-                    if (draw) {
-                        // À l'expiration, on redessine d'abord pour lire une image complète.
-                        if (!value) map.redraw?.();
-                        draw();
-                    }
-                    resolve(value);
-                };
-                const onIdle = () => finish(true);
-                const timer = setTimeout(() => finish(false), timeoutMs);
-                map.once('idle', onIdle);
-                map.triggerRepaint();
-                // Déjà au repos : idle est une TRANSITION — une carte figée
-                // sans rien en chargement ne le redéclenche pas, et
-                // l'attente irait au timeout plein à chaque appel (mesuré
-                // 2026-12-20 : 15 s par image au lieu de l'instantané).
-                // loaded() ne se lit qu'après un rendu : la pose vient
-                // souvent d'être faite, et les tuiles qu'elle demande
-                // n'entrent dans la pyramide (donc dans loaded()) qu'au
-                // rendu suivant — le lire tout de suite jugerait la
-                // pyramide d'avant.
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                    if (map.loaded()) finish(true);
-                }));
-            });
-        },
+        ...tileTools(map),
 
         // Hauteur de la caméra au-dessus du sol rendu sous elle (m) ; négative
         // = caméra dans le relief. MapLibre 5 : position par le transform.

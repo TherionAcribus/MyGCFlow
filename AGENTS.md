@@ -1594,6 +1594,16 @@ Autres repères :
   synchrone testable en `sweep`) — une tuile évincée est retéléchargée,
   pas de LRU au contact (toucher chaque tuile lue doublerait les
   écritures disque).
+- Vue 3D de « Mes Géocaches » (docs/globe-3d.md) : mêmes sélecteurs et mêmes
+  ids que le Parcours (`#parcoursViewSwitchToolbar`, `#parcoursViewSwitch`).
+  Préférence globale `main_view_3d`, à remettre à `false` en sortie, page fermée
+  d'abord (`globe-3d.spec.mjs`). Relevé `getGlobeSnapshot()` : `points` donne le
+  pixel de chaque trouvaille affichée, null derrière la Terre. OpenLayers
+  dessine toujours les points : `vectorSource`, `seekAnimationToDate` et
+  `forEachFeatureAtPixel` restent valables en 3D. Une nouvelle couche de la page
+  principale est masquée en 3D sans `globeKeep: true` et un `postrender` qui
+  projette par `globeProjector()`. La fixture `my-finds.gpx` date ses trouvailles
+  du 1ᵉʳ au 6 janvier 2026 (date du log), pas 2025 (`<time>`).
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de
