@@ -82,6 +82,181 @@ def cell_key(lat: float, lon: float) -> str:
     return f'{round(lat, 1) + 0.0:.1f},{round(lon, 1) + 0.0:.1f}'
 
 
+# --- Relevés joints à un export de parcours ---------------------------------
+#
+# Le client échantillonne les étapes et les longs trajets ; le serveur ne
+# reconstruit pas cette chronologie à l'export. Il filtre donc large : dates
+# du parcours ET cases dans la boîte englobante des positions connues,
+# élargie de EXPORT_BBOX_MARGIN_DEG. Sans aucune position connue, la date
+# seule filtre (repli sur-inclusif, documenté dans docs/parcours.md) : les
+# relevés sont publics et une case de trop ne coûte que quelques centaines
+# d'octets, alors qu'une case manquante serait retéléchargée par le
+# destinataire. Pas de plafond de lignes : la plage d'un parcours est bornée
+# (92 jours) et le volume utile reste celui du cache local.
+EXPORT_BBOX_MARGIN_DEG = 0.2
+# Colonnes horaires gardées par `_payload` ; la validation d'import exige
+# leurs longueurs alignées sur `time` pour ne pas empoisonner le cache avec
+# un relevé inutilisable qui ne serait jamais redemandé (`final` vrai).
+_PAYLOAD_HOURLY_KEYS = ('temp', 'code', 'precip', 'snow', 'cloud', 'wind', 'windDir', 'isDay')
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def parse_cell_key(value) -> tuple[float, float] | None:
+    """Clé « lat,lon » d'une case de cache → coordonnées, None si elle n'a
+    pas la forme écrite par `cell_key` (une décimale exactement)."""
+    if not isinstance(value, str):
+        return None
+    parts = value.split(',')
+    if len(parts) != 2:
+        return None
+    try:
+        lat, lon = float(parts[0]), float(parts[1])
+    except ValueError:
+        return None
+    if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    if cell_key(lat, lon) != value or '.' not in parts[0] or '.' not in parts[1]:
+        return None
+    return lat, lon
+
+
+def valid_stored_payload(payload) -> bool:
+    """Relevé au format de `weather_cache` suffisamment sain pour être
+    importé : les instants sont croissants, les séries horaires existent et
+    suivent `time`, le fuseau est nommé, et les scalaires attendus sont
+    numériques ou absents. Les valeurs horaires peuvent être nulles (trous
+    du service), pas les instants."""
+    if not isinstance(payload, dict):
+        return False
+    times = payload.get('time')
+    if not isinstance(times, list) or not times or len(times) > 48 \
+            or any(not _number(item) for item in times) \
+            or any(times[i] >= times[i + 1] for i in range(len(times) - 1)):
+        return False
+    for key in _PAYLOAD_HOURLY_KEYS:
+        values = payload.get(key)
+        if not isinstance(values, list) or len(values) != len(times) \
+                or any(item is not None and not _number(item) for item in values):
+            return False
+    if not isinstance(payload.get('timezone'), str) or not payload.get('timezone'):
+        return False
+    if not _number(payload.get('offset')):
+        return False
+    for key in ('elevation', 'sunrise', 'sunset'):
+        value = payload.get(key)
+        if value is not None and not _number(value):
+            return False
+    return True
+
+
+def _positions_bbox(positions) -> tuple[float, float, float, float] | None:
+    """Boîte englobante (min/max lat, min/max lon) de positions (lat, lon),
+    élargie de la marge d'export — None sans position exploitable."""
+    min_lat = min_lon = math.inf
+    max_lat = max_lon = -math.inf
+    for lat, lon in positions or ():
+        if not (_number(lat) and _number(lon)) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        min_lat, max_lat = min(min_lat, lat), max(max_lat, lat)
+        min_lon, max_lon = min(min_lon, lon), max(max_lon, lon)
+    if math.isinf(min_lat):
+        return None
+    margin = EXPORT_BBOX_MARGIN_DEG
+    return (max(-90.0, min_lat - margin), min(90.0, max_lat + margin),
+            max(-180.0, min_lon - margin), min(180.0, max_lon + margin))
+
+
+def export_rows(session, start: date, end: date, positions) -> list[dict]:
+    """Relevés du cache à joindre à l'export d'un parcours, au format JSON
+    `{cell, day, payload, final}`. Les lignes sont celles des dates de la
+    plage ; si la boîte des positions connues est disponible, leur case doit
+    y tenir, sinon toutes les cases de la plage partent (repli documenté).
+    Une ligne dont le JSON gardé est illisible est simplement ignorée : elle
+    ne doit pas empêcher la sauvegarde du parcours."""
+    bbox = _positions_bbox(positions)
+    rows = session.query(WeatherCache).filter(
+        WeatherCache.day >= start, WeatherCache.day <= end,
+    ).order_by(WeatherCache.day, WeatherCache.cell_key).all()
+    exported = []
+    for row in rows:
+        coords = parse_cell_key(row.cell_key)
+        if coords is None:
+            continue
+        lat, lon = coords
+        if bbox is not None:
+            min_lat, max_lat, min_lon, max_lon = bbox
+            if not (min_lat <= lat <= max_lat and min_lon <= lon <= max_lon):
+                continue
+        try:
+            payload = json.loads(row.payload)
+        except (TypeError, ValueError):
+            continue
+        if not valid_stored_payload(payload):
+            continue
+        exported.append({'cell': row.cell_key, 'day': row.day.isoformat(),
+                         'payload': payload, 'final': bool(row.final)})
+    return exported
+
+
+def import_rows(session, raw) -> int:
+    """Relevés d'un export → nombre de lignes ajoutées au cache local.
+
+    Best-effort par conception : une entrée malformée est ignorée sans
+    invalider le document du parcours. Une ligne déjà présente n'est JAMAIS
+    écrasée (la copie locale est au moins aussi fraîche). `fetched_at` reste
+    vide : une ligne finale sert quand même, une ligne provisoire est
+    naturellement redemandée au service au prochain besoin."""
+    if not isinstance(raw, list):
+        return 0
+    entries = []
+    seen = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        cell = item.get('cell')
+        if parse_cell_key(cell) is None:
+            continue
+        try:
+            day = date.fromisoformat(item.get('day'))
+        except (TypeError, ValueError):
+            continue
+        payload = item.get('payload')
+        final = item.get('final')
+        if not valid_stored_payload(payload) or not isinstance(final, bool):
+            continue
+        key = (cell, day)
+        if key in seen:
+            continue
+        seen.add(key)
+        entries.append((cell, day, payload, final))
+    if not entries:
+        return 0
+
+    keys = sorted({cell for cell, _day, _payload, _final in entries})
+    days = [day for _cell, day, _payload, _final in entries]
+    wanted = {(cell, day) for cell, day, _payload, _final in entries}
+    existing = set()
+    for start_at in range(0, len(keys), 400):
+        for cell, day in session.query(WeatherCache.cell_key, WeatherCache.day).filter(
+                WeatherCache.cell_key.in_(keys[start_at:start_at + 400]),
+                WeatherCache.day >= min(days), WeatherCache.day <= max(days)):
+            if (cell, day) in wanted:
+                existing.add((cell, day))
+    added = 0
+    for cell, day, payload, final in entries:
+        if (cell, day) in existing:
+            continue
+        session.add(WeatherCache(cell_key=cell, day=day,
+                                 payload=json.dumps(payload, separators=(',', ':')),
+                                 final=final, fetched_at=None))
+        existing.add((cell, day))
+        added += 1
+    return added
+
+
 def _parse_points(raw) -> list[tuple[float, float, date]]:
     if not isinstance(raw, list) or not raw or len(raw) > MAX_POINTS:
         raise WeatherError('invalid')

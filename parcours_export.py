@@ -397,9 +397,10 @@ def _import_photos(session, zf, document, parcours_id, place_ids, report, writte
 
 def import_zip(session, stream) -> tuple:
     """Réimporte une archive « Exporter tout » → (parcours, report), report
-    = {photos, tracks, cameras, skipped: [{type, name, reason}]}. Le
-    document est validé comme à l'import JSON (une archive sans document
-    valide n'importe rien) ; les fichiers sont repris au mieux."""
+    = {photos, tracks, planned, cameras, weather, skipped: [{type, name,
+    reason}]}. Le document est validé comme à l'import JSON (une archive
+    sans document valide n'importe rien) ; les fichiers sont repris au
+    mieux."""
     try:
         zf = zipfile.ZipFile(stream)
     except zipfile.BadZipFile:
@@ -415,9 +416,9 @@ def import_zip(session, stream) -> tuple:
         # Document validé : tout le reste part en UNE transaction — une
         # erreur (disque plein pendant les photos, base illisible au commit)
         # ne laisse plus un parcours à moitié importé.
-        row, place_ids = store._import_core(session, document, commit=False)
+        report = {'photos': 0, 'tracks': 0, 'planned': 0, 'cameras': 0, 'weather': 0, 'skipped': []}
+        row, place_ids = store._import_core(session, document, commit=False, report=report)
         parcours_id = row.id
-        report = {'photos': 0, 'tracks': 0, 'planned': 0, 'cameras': 0, 'skipped': []}
         written = []
         try:
             _import_tracks(session, zf, document, parcours_id, report)

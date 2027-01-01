@@ -100,9 +100,42 @@ au-delà de 8 Mo, photos stockées sans compression (des JPEG/PNG ne se
 déflatent pas, c'était du CPU perdu aux deux bouts). But :
 sauvegarde et transfert entre machines — surcharges de lecture,
 d'affichage des photos, de style, de cartons et de vue 3D comprises, à
-l'export JSON comme à l'archive. « Importer un export » reprend
-aussi l'archive : document, traces, tracés prévus, appareils et photos
-partent désormais en **une seule transaction** (depuis le 2026-12-25 —
+l'export JSON comme à l'archive.
+
+Les relevés météo déjà gardés partent eux aussi, à l'export JSON comme dans
+`parcours.json` de l'archive : clé racine `weather` (pas dans `parcours`),
+liste de `{cell, day, payload, final}`, absente quand aucune ligne ne
+correspond — jamais de liste vide. Ce sont les relevés publics du temps
+qu'il a fait, sans lien avec un déplacement précis. Le serveur ne sait pas
+exactement quels points la page échantillonnera (étapes et points des longs
+trajets sont choisis côté client) : il retient donc les lignes dont la date
+est dans la plage du parcours et dont la case tombe dans la boîte englobante
+des positions connues, élargie de 0,2°. Positions connues : étapes reconstruites
+de la plage (trouvailles, Labs, DNF, GPS), lieux et bases, étapes déplacées
+et points de passage des ajustements, traces GPS et tracés prévus. Sans
+aucune position connue, repli volontairement large sur la plage de dates
+seule — documenté ici, sur-inclusif plutôt que sous-inclusif : une case en
+trop ne coûte que peu de données publiques, une case manquante serait
+retéléchargée. Il n'y a pas de plafond de lignes : la plage est déjà bornée
+à 92 jours et le volume reste celui du cache local. À l'import, ces relevés
+sont un supplément **best-effort** : les entrées malformées sont ignorées
+sans invalider le document. Pour être reprise, une entrée doit porter une
+clé de case au format du cache, une date ISO, un booléen `final` et un
+relevé dont les séries horaires suivent des instants croissants. Seules les
+lignes absentes sont insérées : une ligne déjà présente n'est jamais
+écrasée, la copie locale étant au moins aussi fraîche, et `final` est gardé.
+`fetched_at` n'est pas transporté :
+une ligne définitive sert quand même, une provisoire est naturellement
+redemandée au service au prochain besoin. L'import JSON n'a pas de rapport
+de reprise ; celui de l'archive compte ces lignes dans `weather`. La version
+du format reste 1 volontairement : une version ancienne ignore la clé
+`weather` comme les autres clés inconnues, une version récente accepte un
+export ancien qui ne l'a pas — la compatibilité ne doit pas casser pour un
+supplément facultatif.
+
+« Importer un export » reprend aussi l'archive : document, traces, tracés
+prévus, appareils et photos partent désormais en **une seule transaction**
+(depuis le 2026-12-25 —
 avant, une erreur disque au milieu des photos laissait un parcours à
 moitié importé ; une telle erreur refuse tout, `import-io`, et les photos
 déjà écrites sont retirées). Chaque fichier est relu par le chemin normal

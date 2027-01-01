@@ -581,10 +581,65 @@ def duplicate(session, parcours_id: int) -> Parcours:
     return row
 
 
+def _positions_from_segments(raw) -> list[tuple[float, float]]:
+    """Points (lon, lat, …) des segments JSON d'une trace ou d'un tracé
+    prévu → positions (lat, lon). JSON corrompu : aucune position — les
+    relevés météo joints à l'export sont un supplément, pas une raison de
+    refuser la sauvegarde du parcours."""
+    try:
+        segments = json.loads(raw) if raw else []
+    except (TypeError, ValueError):
+        return []
+    positions = []
+    for segment in segments if isinstance(segments, list) else ():
+        if not isinstance(segment, list):
+            continue
+        for point in segment:
+            if isinstance(point, (list, tuple)) and len(point) >= 2:
+                positions.append((point[1], point[0]))
+    return positions
+
+
+def _weather_positions(session, parcours: Parcours) -> list[tuple[float, float]]:
+    """Positions connues du parcours pour borner les relevés météo exportés :
+    étapes reconstruites de la plage (trouvailles, Labs, DNF, GPS), lieux,
+    positions d'étapes déplacées, points de passage, traces et tracés
+    prévus. Le client échantillonne aussi les longs trajets : la boîte
+    englobante élargie dans parcours_weather couvre ces intermédiaires sans
+    reconstruire toute la chronologie."""
+    positions = []
+    # Import local : parcours_dataset importe ce module pour lire le parcours
+    # et ses ajustements. À l'exécution de l'export, les deux modules sont
+    # chargés — pas de cycle à l'importation.
+    from parcours_dataset import build_days
+    days = build_days(session, parcours.date_start, parcours.date_end,
+                      include_labs=parcours.include_labs, include_dnf=parcours.include_dnf,
+                      utc_offset_minutes=parcours.utc_offset_minutes)['days']
+    for day in days:
+        for stop in day.get('stops') or []:
+            positions.append((stop.get('lat'), stop.get('lon')))
+    for row in session.query(ParcoursPlace.latitude, ParcoursPlace.longitude).filter_by(parcours_id=parcours.id):
+        positions.append((row[0], row[1]))
+    for row in session.query(ParcoursOverride).filter_by(parcours_id=parcours.id):
+        positions.append((row.latitude, row.longitude))
+        for point in _via_list(row.via) or []:
+            if isinstance(point, (list, tuple)) and len(point) >= 2:
+                positions.append((point[1], point[0]))
+    for (segments,) in session.query(ParcoursTrack.segments).filter_by(parcours_id=parcours.id):
+        positions.extend(_positions_from_segments(segments))
+    for (segments,) in session.query(ParcoursPlanned.segments).filter_by(parcours_id=parcours.id):
+        positions.extend(_positions_from_segments(segments))
+    return positions
+
+
 def export_payload(session, parcours_id: int) -> dict:
-    """Le parcours en un fichier JSON réimportable (sans photos ni traces)."""
+    """Le parcours en un fichier JSON réimportable (sans photos ni traces).
+
+    Les relevés météo du cache utiles à la plage et à la zone du parcours
+    partent à la racine (`weather`, best-effort à l'import) : clé absente
+    quand rien ne correspond, jamais de liste vide."""
     parcours = get(session, parcours_id)
-    return {
+    payload = {
         'format': EXPORT_FORMAT,
         'version': EXPORT_VERSION,
         'parcours': {
@@ -608,6 +663,12 @@ def export_payload(session, parcours_id: int) -> dict:
                    session.query(ParcoursPlace).filter_by(parcours_id=parcours.id)
                    .order_by(ParcoursPlace.id)],
     }
+    exported_weather = parcours_weather.export_rows(
+        session, parcours.date_start, parcours.date_end,
+        _weather_positions(session, parcours))
+    if exported_weather:
+        payload['weather'] = exported_weather
+    return payload
 
 
 def import_parcours(session, data: dict) -> Parcours:
@@ -618,12 +679,15 @@ def import_parcours(session, data: dict) -> Parcours:
     return row
 
 
-def _import_core(session, data: dict, commit: bool = True) -> tuple:
+def _import_core(session, data: dict, commit: bool = True, report: dict | None = None) -> tuple:
     """Cœur de l'import : (parcours recréé, {ancien id de lieu → nouvel id}).
     Le mapping sert à l'import d'une archive ZIP (parcours_export.import_zip)
     pour recoller les clés « place:<id> » des photos ; tout ou rien, comme
     import_parcours. `commit=False` : l'appelant commit lui-même — l'import
-    d'une archive couvre document, traces et photos en une transaction."""
+    d'une archive couvre document, traces et photos en une transaction.
+    `report` (archive seulement) reçoit le compte `weather` des relevés
+    météo ajoutés au cache partagé — clé absente ou entrées malformées : 0,
+    sans erreur."""
     data = data if isinstance(data, dict) else {}
     p = data.get('parcours')
     version = data.get('version')
@@ -701,6 +765,13 @@ def _import_core(session, data: dict, commit: bool = True) -> tuple:
                                        'info_card', 'via', 'planned_off')):
                 continue
             session.add(o)
+        # Relevés météo embarqués par l'export : cache partagé, best-effort.
+        # Contrairement au document du parcours, une entrée mal formée est
+        # écartée sans rien invalider ; une ligne déjà présente n'est jamais
+        # écrasée (parcours_weather.import_rows).
+        weather_added = parcours_weather.import_rows(session, data.get('weather'))
+        if report is not None:
+            report['weather'] = weather_added
         if commit:
             session.commit()
         else:

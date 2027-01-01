@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 
@@ -66,8 +67,11 @@ os.environ.setdefault(
 
 # Météo passée (parcours_weather.py) : adresse injoignable — aucune position ne
 # sort du poste. Un spec simule les réponses par `page.route` sur
-# `**/api/parcours/*/weather`.
-os.environ.setdefault("MYGCFLOW_WEATHER_URL", "http://127.0.0.1:9/archive")
+# `**/api/parcours/*/weather`. Les routes `/e2e/weather-spy/*` ci-dessous
+# permettent à un spec précis de compter les appels qui partiraient quand même.
+WEATHER_UNREACHABLE_URL = "http://127.0.0.1:9/archive"
+os.environ.setdefault("MYGCFLOW_WEATHER_URL", WEATHER_UNREACHABLE_URL)
+E2E_PORT = int(os.environ.get("MYGCFLOW_E2E_PORT", "5011"))
 
 # GPS Garmin (gps_visits.py) : la détection des lecteurs est remplacée par
 # un dossier du runtime, où un spec dépose un faux `Garmin/` — jamais les
@@ -80,6 +84,45 @@ database_path = (INSTANCE / "geocaching.db").as_posix()
 os.environ["DATABASE_URI"] = f"sqlite:///{database_path}"
 
 from app import app  # noqa: E402  (l'environnement doit précéder l'import)
+from flask import jsonify, request  # noqa: E402
+
+
+# Espion Open-Meteo, activable par un spec : `parcours_weather._url()` relit
+# la variable d'environnement à chaque appel, donc basculer ici suffit. Le
+# service simulé répond volontairement 500 — il sert à prouver qu'aucun appel
+# ne part (export/import du cache météo), pas à fournir des relevés.
+_weather_spy_calls = []
+_weather_spy_lock = threading.Lock()
+
+
+@app.post("/e2e/weather-spy/enable")
+def e2e_weather_spy_enable():
+    os.environ["MYGCFLOW_WEATHER_URL"] = f"http://127.0.0.1:{E2E_PORT}/e2e/weather-spy/archive"
+    with _weather_spy_lock:
+        _weather_spy_calls.clear()
+    return jsonify({"success": True})
+
+
+@app.post("/e2e/weather-spy/disable")
+def e2e_weather_spy_disable():
+    os.environ["MYGCFLOW_WEATHER_URL"] = WEATHER_UNREACHABLE_URL
+    with _weather_spy_lock:
+        _weather_spy_calls.clear()
+    return jsonify({"success": True})
+
+
+@app.get("/e2e/weather-spy/calls")
+def e2e_weather_spy_calls():
+    with _weather_spy_lock:
+        calls = list(_weather_spy_calls)
+    return jsonify({"count": len(calls), "calls": calls})
+
+
+@app.get("/e2e/weather-spy/archive")
+def e2e_weather_spy_archive():
+    with _weather_spy_lock:
+        _weather_spy_calls.append(dict(request.args))
+    return jsonify({"error": True, "reason": "appel inattendu du harnais e2e"}), 500
 
 
 if __name__ == "__main__":
@@ -99,7 +142,7 @@ if __name__ == "__main__":
     serve(
         app,
         host="127.0.0.1",
-        port=int(os.environ.get("MYGCFLOW_E2E_PORT", "5011")),
+        port=E2E_PORT,
         threads=8,
         max_request_body_size=16 * 1024 ** 3,  # cf. launcher.py (vidéos brutes)
         ident="MyGCFlow",

@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { BLANK_TILE, expect, test } from './base-test.mjs';
+import { BLANK_TILE, blankTileRoutes, expect, test } from './base-test.mjs';
 import {
   cleanUp, clearLogs, collectErrors, createWeekend, deleteAllParcours, importFixture,
   openEnrichSection, openFromList, openParcoursPage, showStopsView, snapshot,
@@ -86,13 +86,7 @@ async function mockWeather(page) {
 // et les réponses du navigateur sont interceptées avant le serveur — elles ne
 // remplissent donc jamais cette table. Le payload est petit mais conforme à
 // la forme gardée par parcours_weather.py.
-function seedWeatherCache() {
-  const payload = JSON.stringify({
-    timezone: 'Europe/Paris', offset: 7200, elevation: 450,
-    time: [1752271200], temp: [20], code: [0], precip: [0], snow: [0], cloud: [5],
-    wind: [10], windDir: [270], isDay: [1], sunrise: 1752292800, sunset: 1752348240,
-  });
-  const rows = ['2025-07-12', '2025-07-13'].map((day, i) => [`45.9,6.${i + 1}`, day, payload, 1, null]);
+function writeWeatherRows(rows) {
   const script = [
     'import json, sqlite3, sys',
     'rows = json.loads(sys.argv[2])',
@@ -104,6 +98,26 @@ function seedWeatherCache() {
   const dbPath = path.join(process.env.MYGCFLOW_E2E_RUNTIME, 'instance', 'geocaching.db');
   const result = spawnSync(process.env.MYGCFLOW_E2E_PYTHON, ['-c', script, dbPath, JSON.stringify(rows)], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`seed weather_cache: ${result.stderr || result.error}`);
+}
+
+function seedWeatherCache() {
+  const payload = JSON.stringify({
+    timezone: 'Europe/Paris', offset: 7200, elevation: 450,
+    time: [1752271200], temp: [20], code: [0], precip: [0], snow: [0], cloud: [5],
+    wind: [10], windDir: [270], isDay: [1], sunrise: 1752292800, sunset: 1752348240,
+  });
+  writeWeatherRows(['2025-07-12', '2025-07-13'].map((day, i) => [`45.9,6.${i + 1}`, day, payload, 1, null]));
+}
+
+// Relevés complets des deux cases touchées par la fixture sur les deux jours,
+// au format exact du cache serveur — assez pour que la page résume les
+// journées sans aucun appel au service une fois réimportés.
+function seedDetailedWeatherCache() {
+  const rows = [];
+  for (const day of ['2025-07-12', '2025-07-13']) {
+    for (const lon of [1, 2]) rows.push([`45.9,6.${lon}`, day, JSON.stringify(cellOf(day)), 1, null]);
+  }
+  writeWeatherRows(rows);
 }
 
 async function openReady(page) {
@@ -551,6 +565,77 @@ test('cache météo : statistiques dans la section, vidage confirmé', async ({ 
     await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text).toBe(SATURDAY_SUMMARY);
     expect(errors).toEqual([]);
   } finally {
+    await request.delete('/api/parcours/weather/cache');
+  }
+});
+
+test('export/import : les relevés météo embarqués servent sans appel au service', async ({ page, request, browser }, testInfo) => {
+  const errors = collectErrors(page);
+  const created = await createWeekend(request);
+  await request.patch(`/api/parcours/${created.id}`, { data: { weather: { enabled: true } } });
+  await request.delete('/api/parcours/weather/cache');
+  seedDetailedWeatherCache();
+
+  // L'export JSON (le même document que parcours.json dans l'archive) porte
+  // les quatre couples case/date utiles à la fixture, payload en objet.
+  const exported = await (await request.get(`/api/parcours/${created.id}/export`)).json();
+  expect(exported.weather).toHaveLength(4);
+  expect(exported.weather.every((row) => row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload))).toBe(true);
+  expect(new Set(exported.weather.map((row) => `${row.cell}|${row.day}`))).toEqual(new Set([
+    '45.9,6.1|2025-07-12', '45.9,6.1|2025-07-13',
+    '45.9,6.2|2025-07-12', '45.9,6.2|2025-07-13',
+  ]));
+
+  // Destinataire simulé : plus de parcours source ni de cache météo. L'import
+  // recrée les lignes avant même que sa météo soit activée (elle arrive
+  // coupée, choix de confidentialité inchangé).
+  await request.delete('/api/parcours/weather/cache');
+  await deleteAllParcours(request);
+  const importedResponse = await request.post('/api/parcours/import', { data: exported });
+  expect(importedResponse.status()).toBe(201);
+  const imported = (await importedResponse.json()).parcours;
+  expect(imported.weather.enabled).toBe(false);
+  await expect.poll(async () => (await (await request.get('/api/parcours/weather/cache')).json()).count).toBe(4);
+
+  // Contexte navigateur neuf : aucune mémoire `known` côté client. À
+  // l'activation, le serveur doit répondre depuis sa table ; l'espion posé sur
+  // le service Open-Meteo ne doit compter aucun appel.
+  await request.post('/e2e/weather-spy/enable');
+  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  await blankTileRoutes(context);
+  const recipient = await context.newPage();
+  const recipientErrors = collectErrors(recipient);
+  try {
+    await openParcoursPage(recipient);
+    await expect.poll(async () => (await snapshot(recipient)).status).toBe('ready');
+    await openEnrichSection(recipient, 'weather');
+    await recipient.locator('#parcoursWeatherEnabled').check();
+    await expect.poll(async () => (await snapshot(recipient)).weather.days.map((day) => day.text))
+      .toEqual([
+        expect.stringMatching(/^Ensoleillé · .*vent 30 km\/h$/),
+        expect.stringMatching(/^Pluie · .*4 mm · vent 30 km\/h$/),
+      ]);
+
+    // Contrôle direct de la réponse serveur : les quatre couples exportés
+    // sont servis et aucune erreur transitoire n'est rapportée.
+    const direct = await request.post(`/api/parcours/${imported.id}/weather`, { data: { points: [
+      { lat: 45.901, lon: 6.121, date: '2025-07-12' },
+      { lat: 45.901, lon: 6.121, date: '2025-07-13' },
+      { lat: 45.855, lon: 6.165, date: '2025-07-12' },
+      { lat: 45.855, lon: 6.165, date: '2025-07-13' },
+    ] } });
+    const body = await direct.json();
+    expect(body.error).toBeNull();
+    expect(body.keys.every(Boolean)).toBe(true);
+    expect(Object.keys(body.cells)).toHaveLength(4);
+
+    const calls = await (await request.get('/e2e/weather-spy/calls')).json();
+    expect(calls.count).toBe(0);
+    expect(recipientErrors).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+    await request.post('/e2e/weather-spy/disable');
     await request.delete('/api/parcours/weather/cache');
   }
 });
