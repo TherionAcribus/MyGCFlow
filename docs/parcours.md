@@ -926,7 +926,11 @@ heure (`weatherAt`), température corrigée de l'altitude réelle de l'étape
 lever et coucher du soleil ; résumé de la journée **sur les heures du
 parcours** (`daySummary` : temps dominant, « pluie l'après-midi » quand il a
 plu sans dominer, cumul des précipitations dès 0,5 mm — chaque relevé horaire
-ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; piste de la
+ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; bilan météo du
+voyage (`tripSummary` : jours regroupés par ciel dominant, deux groupes au
+plus, min des mins et max des maxs — carton de fin) ; heure murale d'un
+instant dans le fuseau du relevé (`wallMinutes` — lever et coucher du soleil
+du carton de journée) ; piste de la
 pastille (`buildWeatherTrack` : un temps de moins d'une seconde à l'écran est
 absorbé par le précédent). Les
 corrections de l'utilisateur changent le ciel et la température, jamais le
@@ -994,9 +998,24 @@ le titre, la ligne d'infos, les images et les panneaux Stats de son coin : sous
 leur pile (au-dessus en bas), ou à côté quand la pile prend toute la hauteur
 (`clearFixedPosition`) ; le cartouche fixe de la fiche des caches s'écarte
 d'elle. Elle s'efface sous les cartons d'ouverture
-et de fin. La ligne des cartons se décoche dans Style › Cartons (`day_weather`
-de `points.parcours_cards`) ; sur un parcours d'une journée, elle est portée
-par le carton d'ouverture.
+et de fin. Les lignes météo des cartons se décochent dans Style › Cartons
+(`day_weather`, `day_sun` et `end_weather` de `points.parcours_cards`) ; sur
+un parcours d'une journée, la météo du jour est portée par le carton
+d'ouverture. Le carton de fin porte le **bilan météo du voyage** — « 4 jours
+de soleil · 1 jour de pluie · −2 → 18° » : jours regroupés par ciel dominant
+(deux groupes au plus, les jours sans relevé exclus des comptes) puis
+min-max des journées dans l'unité de température choisie ; rien n'est
+redemandé au service, tout vient des résumés déjà calculés. Celui d'un
+parcours d'une journée n'a pas lieu d'être : l'ouverture dit déjà le temps.
+Le carton de journée porte le **lever et le coucher du soleil** (« ↑ 06:12 ·
+↓ 21:24 », `day_sun`) quand la météo est activée et que la journée a un
+relevé : heures murales dans le vrai fuseau du lieu, lues sur la cellule de
+la première étape non dérivée qui en a un — même choix que l'avertissement
+de fuseau ; ligne absente, silencieusement, sinon. Les flèches ne sont pas
+dans tous les sous-ensembles de polices servis en local : comme le « ♥ » et
+le « ✓ » des fiches, le canevas les prend alors dans la police de repli du
+système, où elles sont partout — le rendu reste celui de la machine qui
+produit la vidéo.
 
 Quand `trail_color_by` vaut `temperature`, la lecture ajoute en bas à gauche
 une **légende des températures** (`temperature_legend`, défaut `true`) :
@@ -1512,9 +1531,11 @@ réglage.
 
 - Contenu, carton par carton : ouverture (nom, dates, bilan, photo
   favorite, ligne libre `open_text`), journées (« Jour n », date, « n jours
-  plus tard », météo — `day_weather`, voir « Météo » —, bilan de la
+  plus tard », météo — `day_weather`, voir « Météo » —, lever et coucher du
+  soleil — `day_sun` —, bilan de la
   journée, photo), fin (nom, dates — décochées par
-  défaut —, bilan, mosaïque, ligne libre `end_text`). Le bilan compte au
+  défaut —, bilan météo du voyage — `end_weather`, parcours de plusieurs
+  journées —, bilan, mosaïque, ligne libre `end_text`). Le bilan compte au
   choix étapes, distance, journées (`stats_*`, communs aux trois ; jamais
   de journées dans celui d'une journée). Lignes libres : une ligne, blancs
   réduits, 80 caractères. `cardLines` retire les lignes décochées ou vides

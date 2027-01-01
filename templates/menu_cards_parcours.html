@@ -92,6 +92,10 @@
                         <input id="parcoursCardsDayWeather" class="form-check-input" type="checkbox">
                         <span class="form-check-label">{{ _("Météo de la journée") }}</span>
                     </label>
+                    <label class="form-check mb-1" title="{{ _('Quand la météo du parcours est activée (Données › Météo) et que la journée a un relevé') }}">
+                        <input id="parcoursCardsDaySun" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Lever et coucher du soleil") }}</span>
+                    </label>
                     <label class="form-check mb-1">
                         <input id="parcoursCardsDayStats" class="form-check-input" type="checkbox">
                         <span class="form-check-label">{{ _("Bilan de la journée") }}</span>
@@ -110,6 +114,10 @@
                     <label class="form-check mb-1">
                         <input id="parcoursCardsEndDates" class="form-check-input" type="checkbox">
                         <span class="form-check-label">{{ _("Dates") }}</span>
+                    </label>
+                    <label class="form-check mb-1" title="{{ _('Quand la météo du parcours est activée (Données › Météo) — parcours de plusieurs journées') }}">
+                        <input id="parcoursCardsEndWeather" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Bilan météo du voyage") }}</span>
                     </label>
                     <label class="form-check mb-1">
                         <input id="parcoursCardsEndStats" class="form-check-input" type="checkbox">

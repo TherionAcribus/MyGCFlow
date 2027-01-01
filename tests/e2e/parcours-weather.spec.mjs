@@ -422,6 +422,60 @@ test('parcours d’un jour : la météo passe sur le carton d’ouverture', asyn
   await page.locator('#btnQuickStop').click();
 });
 
+test('cartons : bilan météo du voyage à la fin, lever et coucher du soleil le jour, lignes décochables', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
+
+  // Attendus de la fixture : samedi ensoleillé à 24°, dimanche pluvieux à
+  // 15° — à égalité d'un jour chacun, le ciel de la première journée passe
+  // devant. Lever à 6 h, coucher à 21 h 24 (heures murales d'Europe/Paris).
+  const TRIP = '1 jour de soleil · 1 jour de pluie · 15 → 24°';
+  const SUN = '↑ 06:00 · ↓ 21:24';
+
+  // « Voir sur la carte » ouvre l'aperçu en pause au cœur du carton choisi.
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursCards"]').click();
+  await expect(page.locator('#parcoursCardsEndWeather')).toBeChecked();
+  await expect(page.locator('#parcoursCardsDaySun')).toBeChecked();
+  const showOnMap = async (kind) => {
+    await page.locator(`#parcoursCards [data-cards-preview="${kind}"]`).click();
+    await page.locator('#btnParcoursCardsShow').click();
+    await expect.poll(() => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState()), FAST)
+      .toBe('paused');
+  };
+
+  // (a) Carton de fin : le bilan météo du voyage est là pendant sa visibilité.
+  await showOnMap('end');
+  await expect.poll(async () => (await snapshot(page)).scene.endCard?.alpha ?? 0, FAST).toBeGreaterThan(0.5);
+  await expect.poll(async () => (await snapshot(page)).scene.endCardText?.lines ?? [], FAST).toContain(TRIP);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-bilan-fin.png` });
+
+  // (b) Carton de la deuxième journée : lever et coucher du soleil.
+  await showOnMap('day');
+  await expect.poll(async () => (await snapshot(page)).scene.cardText?.lines ?? [], FAST).toContain(SUN);
+  await expect.poll(async () => (await snapshot(page)).scene.cardText?.lines ?? [], FAST).toContain(SUNDAY_SUMMARY);
+
+  // (c) Les deux lignes se décochent en Style › Cartons.
+  await page.locator('#parcoursCardsEndWeather').uncheck();
+  await page.locator('#parcoursCardsDaySun').uncheck();
+  await showOnMap('end');
+  await expect.poll(async () => ((await snapshot(page)).scene.endCardText?.lines ?? []).includes(TRIP), FAST).toBe(false);
+  await showOnMap('day');
+  await expect.poll(async () => ((await snapshot(page)).scene.cardText?.lines ?? []).includes(SUN), FAST).toBe(false);
+  // … mais la météo de la journée, elle, reste cochée.
+  await expect.poll(async () => (await snapshot(page)).scene.cardText?.lines ?? [], FAST).toContain(SUNDAY_SUMMARY);
+  await page.locator('#btnQuickStop').click();
+
+  // Aucune nouvelle demande au service : les cartons ne lisent que les
+  // relevés déjà là.
+  expect((await snapshot(page)).weather.request.state).toBe('ready');
+  expect(errors).toEqual([]);
+});
+
 test('ambiance : pluie du dimanche, nuit à la lampe, réglages, passage à voir', async ({ page, request }) => {
   const errors = collectErrors(page);
   const control = await mockWeather(page);

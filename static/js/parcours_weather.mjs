@@ -367,6 +367,56 @@ export function daySummary(timeline, dayIndex, resolve) {
     };
 }
 
+// Bilan météo du voyage (carton de fin) : agrégation des résumés de toutes
+// les journées. → { groups: [{ sky, count }] (au plus deux, triés par count
+// décroissant — casse-égalité stable : premier ciel rencontré d'abord),
+// min, max } ou null sans aucune donnée. Les journées sans résumé (pas de
+// relevé) sont exclues des comptes ; `min`/`max` : min des mins et max des
+// maxs des journées qui en ont (null quand aucune n'en a).
+export function tripSummary(timeline, resolve) {
+    const counts = new Map();
+    let min = Infinity;
+    let max = -Infinity;
+    let days = 0;
+    for (let index = 0; index < (timeline?.days?.length || 0); index++) {
+        const summary = daySummary(timeline, index, resolve);
+        if (!summary) continue;
+        days++;
+        if (summary.sky) counts.set(summary.sky, (counts.get(summary.sky) || 0) + 1);
+        if (Number.isFinite(summary.min)) min = Math.min(min, summary.min);
+        if (Number.isFinite(summary.max)) max = Math.max(max, summary.max);
+    }
+    if (!days) return null;
+    // sort est stable : à compte égal, le ciel de la première journée qui le
+    // porte passe devant — déterministe.
+    const groups = [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([sky, count]) => ({ sky, count }));
+    return {
+        groups,
+        min: min === Infinity ? null : min,
+        max: max === -Infinity ? null : max,
+    };
+}
+
+// Heure murale (minutes depuis minuit, arrondie à la minute) d'un instant en
+// secondes epoch, dans le fuseau du relevé — lever et coucher du soleil du
+// carton de journée. Le nom du fuseau donne le vrai décalage à cette date
+// (heure d'été comprise) ; `offset`, celui du jour de la demande, ne sert
+// que de repli. null sans instant lisible ni fuseau exploitable.
+export function wallMinutes(cell, seconds) {
+    if (!Number.isFinite(seconds)) return null;
+    const format = zoneFormat(cell?.timezone);
+    if (format) {
+        const p = Object.fromEntries(format.formatToParts(new Date(seconds * 1000)).map(({ type, value }) => [type, Number(value)]));
+        return p.hour * 60 + p.minute + ((seconds % 60) >= 30 ? 1 : 0);
+    }
+    if (!Number.isFinite(cell?.offset)) return null;
+    const shifted = Math.round((seconds + cell.offset) / 60) % (24 * 60);
+    return shifted < 0 ? shifted + 24 * 60 : shifted;
+}
+
 // La journée a des étapes sans aucune heure sûre : elle démarre alors à
 // l'heure par défaut et la météo est lue à des heures supposées. Les heures
 // sûres sont celles qui ont confidence `anchored` (trace, photo, épingle,

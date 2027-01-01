@@ -6,9 +6,21 @@ import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
     LEG_SAMPLE_KM, LEG_SAMPLE_MAX, legTemperatures, legWeatherSamples, localMinutes,
     normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve,
-    temperatureInputRange, temperatureRangeText, toDisplayUnit, umbrellaAt,
-    weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
+    temperatureInputRange, temperatureRangeText, toDisplayUnit, tripSummary, umbrellaAt,
+    wallMinutes, weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
+
+// Le formatage des bilans (skyDaysText, tripTextOf) vit dans
+// parcours_weather_ui.mjs, qui importe notifications.js — son chargement
+// instancie le gestionnaire de toasts. Même stub minimal que
+// parcours_labels.test.mjs ; sans globalThis.t, t() renvoie le msgid
+// français substitué — exactement ce qu'il faut pour vérifier le format.
+globalThis.document = {
+    documentElement: { lang: 'fr' },
+    createElement: () => ({}),
+    body: { appendChild: () => {} },
+};
+const { skyDaysText, tripTextOf } = await import('../../static/js/parcours_weather_ui.mjs');
 import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
 import {
     badgeLayout, drawTemperatureLegend, drawUmbrella, drawWeatherBadge, temperatureLegendLayout,
@@ -703,4 +715,111 @@ test('correction d’étape : effets proportionnés sur résumé, liste et traje
     // Température du premier trajet : départ lu à la borne incluse de la
     // fenêtre (7° corrigé), arrivée à 13° — moyenne 10° au lieu de 11°.
     assert.equal(legTemperatures(timeline, resolve)[0], 10);
+});
+
+// --- Bilan météo du voyage (tripSummary) et lever/coucher du soleil ----------
+
+// Chronologie de `n` journées, même gabarit que timelineOf (trois étapes par
+// journée, du 14 août au fil des jours).
+function tripTimelineOf(n) {
+    const stop = (key, minutes, lon) => ({
+        key, kind: 'find', lat: 45, lon, arrivalMin: minutes, visitMin: 10, confidence: 'anchored',
+    });
+    const day = (date, d) => ({
+        date, excluded: [],
+        stops: [stop(`A${d}`, 540, 6 + d), stop(`B${d}`, 780, 6.05 + d), stop(`C${d}`, 1010, 6.1 + d)],
+    });
+    const days = Array.from({ length: n }, (_, d) => day(`2024-08-${14 + d}`, d));
+    return buildParcoursTimeline({ days }, {});
+}
+
+test('bilan du voyage : groupes triés et bornés à deux, jours sans relevé exclus', () => {
+    const timeline = tripTimelineOf(5);
+    // Ciel et température par date : clair × 2 (8→16°), pluie × 2 (5→12°),
+    // neige × 1 — la cinquième journée n'a aucun relevé.
+    const skies = {
+        '2024-08-14': 'clear', '2024-08-15': 'rain', '2024-08-16': 'clear',
+        '2024-08-17': 'rain', '2024-08-18': 'snow',
+    };
+    // Températures décalées par journée (9→17° plus l'offset) : les bornes
+    // du voyage sont le min des mins et le max des maxs, pas ceux d'un jour.
+    const offsets = { '2024-08-14': 0, '2024-08-15': 3, '2024-08-16': 0, '2024-08-17': 3, '2024-08-18': -10 };
+    const resolve = (_stop, date, minutes) => {
+        const sky = skies[date];
+        if (!sky) return null;
+        return { sky, temp: minutes / 60 + offsets[date], night: false };
+    };
+    const summary = tripSummary(timeline, resolve);
+    // clear et rain à égalité (2 partout) : casse-égalité stable, le ciel de
+    // la première journée d'abord ; snow (1) éliminé par la borne de deux.
+    assert.deepEqual(summary.groups, [{ sky: 'clear', count: 2 }, { sky: 'rain', count: 2 }]);
+    // Neige à −10 : 9 − 10 = −1 ; pluie à +3 : 17 + 3 = 20.
+    assert.equal(summary.min, -1);
+    assert.equal(summary.max, 20);
+    // Sans aucune donnée : null.
+    assert.equal(tripSummary(timeline, () => null), null);
+    assert.equal(tripSummary(null, resolve), null);
+});
+
+test('bilan du voyage : dominant devant, températures des journées qui en ont', () => {
+    const timeline = tripTimelineOf(3);
+    const resolve = (_stop, date, minutes) => {
+        if (date === '2024-08-15') return null;   // journée sans relevé : exclue
+        if (date === '2024-08-16') return { sky: null, temp: null, night: false };  // rien d'exploitable
+        return { sky: 'fog', temp: minutes / 60, night: false };
+    };
+    const summary = tripSummary(timeline, resolve);
+    assert.deepEqual(summary.groups, [{ sky: 'fog', count: 1 }]);
+    // La journée 15 n'entre ni dans les comptes ni dans les bornes ; la 16
+    // n'a ni ciel ni température — seule la 14 fait les deux.
+    const one = daySummary(timeline, 0, resolve);
+    assert.equal(summary.min, one.min);
+    assert.equal(summary.max, one.max);
+    // Températures sans ciel : groups vide mais bornes présentes.
+    const tempsOnly = tripSummary(timeline, (_s, date, minutes) => (
+        date === '2024-08-14' ? { sky: null, temp: minutes / 60, night: false } : null));
+    assert.deepEqual(tempsOnly.groups, []);
+    assert.ok(Number.isFinite(tempsOnly.min) && Number.isFinite(tempsOnly.max));
+});
+
+test('bilan du voyage formaté : jointure, singulier et pluriel, élision, Fahrenheit', () => {
+    // Singulier : « 1 jour de … », pluriel : « n jours de … » — et élision.
+    assert.equal(skyDaysText('clear', 1), '1 jour de soleil');
+    assert.equal(skyDaysText('clear', 4), '4 jours de soleil');
+    assert.equal(skyDaysText('partly', 1), '1 jour d’éclaircies');
+    assert.equal(skyDaysText('thunder', 2), '2 jours d’orage');
+    assert.equal(skyDaysText('overcast', 3), '3 jours de nuages');
+    assert.equal(skyDaysText('inconnu', 2), '');
+    // La forme du carton de fin : groupes joints par « · », puis les températures.
+    const text = tripTextOf({ groups: [{ sky: 'clear', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'c');
+    assert.equal(text, '4 jours de soleil · 1 jour de pluie · −2 → 18°');
+    // Fahrenheit : les températures seules sont converties.
+    const textF = tripTextOf({ groups: [{ sky: 'clear', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'f');
+    assert.equal(textF, '4 jours de soleil · 1 jour de pluie · 28 → 64°');
+    // Températures sans ciel, ciel sans températures, rien du tout.
+    assert.equal(tripTextOf({ groups: [], min: 3, max: 3 }, 'c'), '3°');
+    assert.equal(tripTextOf({ groups: [{ sky: 'snow', count: 2 }], min: null, max: null }, 'c'), '2 jours de neige');
+    assert.equal(tripTextOf(null, 'c'), '');
+    assert.equal(tripTextOf({ groups: [], min: null, max: null }, 'c'), '');
+});
+
+test('heure murale du relevé : vrai fuseau à la date, repli sur le décalage', () => {
+    // 14 août 2024, Europe/Paris en heure d'été (UTC+2) : 4:30 UTC est 6:30
+    // murales, 18:50 UTC est 20:50.
+    const c = cell();
+    assert.equal(wallMinutes(c, c.sunrise), 6 * 60 + 30);
+    assert.equal(wallMinutes(c, c.sunset), 20 * 60 + 50);
+    // Arrondi à la minute la plus proche.
+    assert.equal(wallMinutes(c, c.sunrise + 29), 6 * 60 + 30);
+    assert.equal(wallMinutes(c, c.sunrise + 31), 6 * 60 + 31);
+    // En hiver, même fuseau, même heure UTC : une heure murale de moins.
+    const winter = cell({ timezone: 'Europe/Paris' });
+    assert.equal(wallMinutes(winter, Date.UTC(2024, 0, 15, 4, 30) / 1000), 5 * 60 + 30);
+    // Fuseau inconnu du navigateur : repli sur le décalage de la demande.
+    const unknown = cell({ timezone: 'Lune/Mer', offset: 3600 });
+    assert.equal(wallMinutes(unknown, unknown.sunrise), 5 * 60 + 30);
+    // Ni fuseau ni décalage, ou instant illisible : null.
+    assert.equal(wallMinutes(cell({ timezone: '', offset: null }), c.sunrise), null);
+    assert.equal(wallMinutes(c, NaN), null);
+    assert.equal(wallMinutes(null, c.sunrise), null);
 });

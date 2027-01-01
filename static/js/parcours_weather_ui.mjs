@@ -13,8 +13,8 @@ import { isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, fromDisplayUnit,
     legTemperatures, legWeatherSamples, normalizeTemperatureUnit, normalizeWeatherSettings, SKIES, stopWeathers,
-    temperatureAt, temperatureCurve, temperatureInputRange, temperatureRangeText, toDisplayUnit, umbrellaAt,
-    weatherAt, withFix, withStopFix, zoneOffsetMinutes,
+    temperatureAt, temperatureCurve, temperatureInputRange, temperatureRangeText, toDisplayUnit, tripSummary, umbrellaAt,
+    wallMinutes, weatherAt, withFix, withStopFix, zoneOffsetMinutes,
 } from './parcours_weather.mjs';
 import { TEMPERATURE_UNIT_EVENT } from './settings_api.mjs';
 
@@ -87,6 +87,37 @@ export function summaryText(summary, unit = 'c') {
     if (summary.wet) parts.push(wetText(summary.wet));
     if (Number.isFinite(summary.rainMm) && summary.rainMm >= 0.5) parts.push(rainText(summary.rainMm));
     if (Number.isFinite(summary.windMax) && summary.windMax >= 30) parts.push(windText(summary.windMax));
+    return parts.join(' · ');
+}
+
+// Compte de journées d'un ciel, pour le bilan du voyage : phrases entières
+// par ciel — l'élision (« d'éclaircies », « d'orage ») interdit la simple
+// interpolation du nom — déclinées au singulier et au pluriel (deux msgids
+// choisis en code, comme stopsCountText ; pas de machinerie de pluriel).
+export function skyDaysText(sky, count) {
+    const plural = count > 1;
+    const n = count;
+    switch (sky) {
+        case 'clear': return plural ? t('${n} jours de soleil', { n }) : t('1 jour de soleil');
+        case 'partly': return plural ? t('${n} jours d’éclaircies', { n }) : t('1 jour d’éclaircies');
+        case 'overcast': return plural ? t('${n} jours de nuages', { n }) : t('1 jour de nuages');
+        case 'fog': return plural ? t('${n} jours de brouillard', { n }) : t('1 jour de brouillard');
+        case 'drizzle': return plural ? t('${n} jours de bruine', { n }) : t('1 jour de bruine');
+        case 'rain': return plural ? t('${n} jours de pluie', { n }) : t('1 jour de pluie');
+        case 'heavy_rain': return plural ? t('${n} jours de fortes pluies', { n }) : t('1 jour de fortes pluies');
+        case 'snow': return plural ? t('${n} jours de neige', { n }) : t('1 jour de neige');
+        case 'thunder': return plural ? t('${n} jours d’orage', { n }) : t('1 jour d’orage');
+        default: return '';
+    }
+}
+
+// « 4 jours de soleil · 1 jour de pluie · −2 → 18° » : groupes joints par
+// « · », températures dans l'unité demandée. '' sans aucune donnée.
+export function tripTextOf(summary, unit = 'c') {
+    if (!summary) return '';
+    const parts = summary.groups.map(({ sky, count }) => skyDaysText(sky, count)).filter((text) => text !== '');
+    const temperatures = temperatureRangeText(summary.min, summary.max, unit);
+    if (temperatures) parts.push(temperatures);
     return parts.join(' · ');
 }
 
@@ -418,18 +449,73 @@ export function createParcoursWeather(deps) {
         });
     }
 
+    // Mémo des résumés (journées, voyage, soleils) : refait avec la
+    // chronologie, la météo ou l'unité.
+    function summaries(unit) {
+        const { timeline } = S();
+        if (summaryMemo.timeline !== timeline || summaryMemo.revision !== revision || summaryMemo.unit !== unit) {
+            summaryMemo = { timeline, revision, unit, days: new Map(), suns: new Map() };
+        }
+        return summaryMemo;
+    }
+
     // Résumé d'une journée de la chronologie, '' sans météo.
     function dayText(dayIndex) {
         const { timeline } = S();
         if (!settings.enabled || !timeline?.days?.[dayIndex]) return '';
-        const unit = currentTemperatureUnit();
-        if (summaryMemo.timeline !== timeline || summaryMemo.revision !== revision || summaryMemo.unit !== unit) {
-            summaryMemo = { timeline, revision, unit, days: new Map() };
+        const memo = summaries(currentTemperatureUnit());
+        if (!memo.days.has(dayIndex)) {
+            memo.days.set(dayIndex, summaryText(daySummary(timeline, dayIndex, resolve), memo.unit));
         }
-        if (!summaryMemo.days.has(dayIndex)) {
-            summaryMemo.days.set(dayIndex, summaryText(daySummary(timeline, dayIndex, resolve), unit));
+        return memo.days.get(dayIndex);
+    }
+
+    // Bilan météo du voyage (carton de fin) : « 4 jours de soleil · 1 jour
+    // de pluie · −2 → 18° », '' sans météo ou sans aucune donnée.
+    function tripText() {
+        const { timeline } = S();
+        if (!settings.enabled || !timeline?.days?.length) return '';
+        const memo = summaries(currentTemperatureUnit());
+        if (!('trip' in memo)) {
+            memo.trip = tripTextOf(tripSummary(timeline, resolve), memo.unit);
         }
-        return summaryMemo.days.get(dayIndex);
+        return memo.trip;
+    }
+
+    // Lever et coucher du soleil de la journée (« ↑ 06:12 · ↓ 21:24 »), lus
+    // sur la cellule de la première étape non dérivée qui a un relevé — même
+    // choix qu'offsetMismatch : une journée traversant plusieurs fuseaux
+    // n'est vue que par elle. Les heures sont murales, dans le vrai fuseau
+    // du lieu à cette date (wallMinutes). '' sans météo, sans relevé ou sans
+    // heures connues. Les flèches ne sont pas dans tous les sous-ensembles
+    // de polices des cartons : comme le « ♥ » et le « ✓ » des fiches, le
+    // canevas les prend dans la police de repli du système (elles y sont
+    // partout) — voir docs/parcours.md, « Cartons ».
+    function daySunText(dayIndex) {
+        const { timeline } = S();
+        if (!settings.enabled || !timeline?.days?.[dayIndex]) return '';
+        const memo = summaries(currentTemperatureUnit());
+        if (!memo.suns.has(dayIndex)) {
+            memo.suns.set(dayIndex, sunTextOf(timeline, dayIndex));
+        }
+        return memo.suns.get(dayIndex);
+    }
+
+    function sunTextOf(timeline, dayIndex) {
+        const day = timeline.days[dayIndex];
+        if (!Number.isFinite(day.first) || !Number.isFinite(day.last)) return '';
+        let cell = null;
+        for (let i = Math.max(0, day.first); i <= day.last && i < (timeline.stops || []).length; i++) {
+            const stop = timeline.stops[i];
+            if (!stop || isDerivedStop(stop) || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) continue;
+            const entry = known.get(pointKey(stop, day.date));
+            if (entry?.cell) { cell = entry.cell; break; }
+        }
+        if (!cell || !Number.isFinite(cell.sunrise) || !(cell.sunset > cell.sunrise)) return '';
+        const rise = wallMinutes(cell, cell.sunrise);
+        const set = wallMinutes(cell, cell.sunset);
+        if (!Number.isFinite(rise) || !Number.isFinite(set)) return '';
+        return t('↑ ${rise} · ↓ ${set}', { rise: minutesToTime(rise), set: minutesToTime(set) });
     }
 
     function dayTextOf(date) {
@@ -764,7 +850,7 @@ export function createParcoursWeather(deps) {
     }
 
     return {
-        bind, setContext, ensure, render, badge, dayText, dayTextOf, credited,
+        bind, setContext, ensure, render, badge, dayText, dayTextOf, tripText, daySunText, credited,
         corner: () => settings.badge,
         scene, umbrella, stopWeather, legTemp, tempAt, temperatures,
         temperatureUnit: currentTemperatureUnit,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 10:33+0100\n"
+"POT-Creation-Date: 2027-01-01 11:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -650,7 +650,7 @@ msgstr ""
 
 #: poses_dataset.py:629 static/js/ui.js:10470
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
-#: templates/menu_cards_parcours.html:212
+#: templates/menu_cards_parcours.html:220
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
 msgid "Taille"
 msgstr ""
@@ -742,7 +742,7 @@ msgid "Active"
 msgstr ""
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:707 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:793 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr ""
@@ -7424,7 +7424,7 @@ msgid ""
 msgstr ""
 
 #: static/js/labs.js:1531 templates/guide.html:257
-#: templates/menu_cards_parcours.html:219 templates/menu_images.html:163
+#: templates/menu_cards_parcours.html:227 templates/menu_images.html:163
 #: templates/menu_informations.html:156 templates/menu_stats.html:324
 msgid "Position"
 msgstr ""
@@ -8145,13 +8145,13 @@ msgstr ""
 #: static/js/parcours_adjust.mjs:238 static/js/parcours_adjust.mjs:241
 #: static/js/parcours_adjust.mjs:243 static/js/parcours_data.js:488
 #: static/js/parcours_data.js:547 static/js/parcours_data.js:1481
-#: static/js/parcours_data.js:1819 static/js/parcours_data.js:2238
-#: static/js/parcours_data.js:2454 static/js/parcours_photos_panel.mjs:1766
+#: static/js/parcours_data.js:1819 static/js/parcours_data.js:2240
+#: static/js/parcours_data.js:2456 static/js/parcours_photos_panel.mjs:1766
 #: static/js/parcours_photos_panel.mjs:1809
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:309
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:340
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8210,8 +8210,8 @@ msgstr ""
 msgid "Mon parcours"
 msgstr ""
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1574
-#: static/js/parcours_weather_ui.mjs:708
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1575
+#: static/js/parcours_weather_ui.mjs:794
 #, python-brace-format
 msgid "${n} journées"
 msgstr ""
@@ -8453,15 +8453,15 @@ msgstr ""
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr ""
 
-#: static/js/parcours_data.js:2238
+#: static/js/parcours_data.js:2240
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr ""
 
-#: static/js/parcours_data.js:2453
+#: static/js/parcours_data.js:2455
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr ""
 
-#: static/js/parcours_data.js:2454
+#: static/js/parcours_data.js:2456
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -10308,11 +10308,11 @@ msgstr ""
 msgid "Température"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1583
+#: static/js/parcours_play.mjs:1584
 msgid "Le parcours"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1589 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1594 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr ""
 
@@ -11111,7 +11111,7 @@ msgid "Début"
 msgstr ""
 
 #: static/js/parcours_tracks_panel.mjs:398 static/js/stats_page_editor.js:282
-#: templates/menu_cards_parcours.html:33 templates/menu_cards_parcours.html:105
+#: templates/menu_cards_parcours.html:33 templates/menu_cards_parcours.html:109
 msgid "Fin"
 msgstr ""
 
@@ -11463,26 +11463,107 @@ msgstr ""
 msgid "vent ${speed} km/h"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:94
+#: static/js/parcours_weather_ui.mjs:101
+#, python-brace-format
+msgid "${n} jours de soleil"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:101
+msgid "1 jour de soleil"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:102
+#, python-brace-format
+msgid "${n} jours d’éclaircies"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:102
+msgid "1 jour d’éclaircies"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:103
+#, python-brace-format
+msgid "${n} jours de nuages"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:103
+msgid "1 jour de nuages"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:104
+#, python-brace-format
+msgid "${n} jours de brouillard"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:104
+msgid "1 jour de brouillard"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:105
+#, python-brace-format
+msgid "${n} jours de bruine"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:105
+msgid "1 jour de bruine"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:106
+#, python-brace-format
+msgid "${n} jours de pluie"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:106
+msgid "1 jour de pluie"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:107
+#, python-brace-format
+msgid "${n} jours de fortes pluies"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:107
+msgid "1 jour de fortes pluies"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:108
+#, python-brace-format
+msgid "${n} jours de neige"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:108
+msgid "1 jour de neige"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:109
+#, python-brace-format
+msgid "${n} jours d’orage"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:109
+msgid "1 jour d’orage"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:125
 msgid "Matin"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:95
+#: static/js/parcours_weather_ui.mjs:126
 msgid "Après-midi"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:95
+#: static/js/parcours_weather_ui.mjs:126
 msgid "Soir"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:119
+#: static/js/parcours_weather_ui.mjs:150
 #, python-brace-format
 msgid ""
 "Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
 "${parcours} — la météo et la lumière sont lues à des heures décalées."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:122
+#: static/js/parcours_weather_ui.mjs:153
 #, python-brace-format
 msgid ""
 "Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
@@ -11490,7 +11571,7 @@ msgid ""
 "1 autre journée)."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:124
+#: static/js/parcours_weather_ui.mjs:155
 #, python-brace-format
 msgid ""
 "Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
@@ -11498,72 +11579,77 @@ msgid ""
 "${n} autres journées)."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:309
+#: static/js/parcours_weather_ui.mjs:340
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:505
+#: static/js/parcours_weather_ui.mjs:518
+#, python-brace-format
+msgid "↑ ${rise} · ↓ ${set}"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:591
 msgid "Selon le relevé"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:541
+#: static/js/parcours_weather_ui.mjs:627
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:542
+#: static/js/parcours_weather_ui.mjs:628
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:584
+#: static/js/parcours_weather_ui.mjs:670
 #, python-brace-format
 msgid "Temps : ${name}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:585
+#: static/js/parcours_weather_ui.mjs:671
 #, python-brace-format
 msgid "Température : ${name}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:609
+#: static/js/parcours_weather_ui.mjs:695
 msgid "heures estimées"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:610
+#: static/js/parcours_weather_ui.mjs:696
 msgid ""
 "Sans trace, photo ni heure épinglée, les heures de cette journée sont "
 "supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour"
 " la caler."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:620
+#: static/js/parcours_weather_ui.mjs:706
 msgid "Par étape"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:627
+#: static/js/parcours_weather_ui.mjs:713
 msgid "Corriger"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:662
+#: static/js/parcours_weather_ui.mjs:748
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:663
+#: static/js/parcours_weather_ui.mjs:749
 msgid "en attente…"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:663
+#: static/js/parcours_weather_ui.mjs:749
 msgid "pas de relevé"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:699
+#: static/js/parcours_weather_ui.mjs:785
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:700 static/js/stats_panels.js:2095
+#: static/js/parcours_weather_ui.mjs:786 static/js/stats_panels.js:2095
 msgid "Service météo injoignable."
 msgstr ""
 
@@ -12828,14 +12914,14 @@ msgid "Comme l'écran"
 msgstr ""
 
 #: static/js/stats_page_dashboard.js:503 templates/_app_header.html:58
-#: templates/menu_cards_parcours.html:204 templates/menu_info_parcours.html:240
+#: templates/menu_cards_parcours.html:212 templates/menu_info_parcours.html:240
 #: templates/menu_options.html:45 templates/menu_stats.html:388
 #: templates/menu_style.html:226 templates/stats_page.html:953
 msgid "Clair"
 msgstr ""
 
 #: static/js/stats_page_dashboard.js:504 templates/_app_header.html:59
-#: templates/menu_cards_parcours.html:201 templates/menu_info_parcours.html:243
+#: templates/menu_cards_parcours.html:209 templates/menu_info_parcours.html:243
 #: templates/menu_options.html:46 templates/menu_stats.html:387
 #: templates/menu_style.html:229 templates/stats_page.html:954
 msgid "Sombre"
@@ -16622,7 +16708,7 @@ msgid "Guide"
 msgstr ""
 
 #: templates/_app_header.html:56 templates/guide.html:244
-#: templates/guide.html:521 templates/menu_cards_parcours.html:147
+#: templates/guide.html:521 templates/menu_cards_parcours.html:155
 #: templates/menu_images.html:215 templates/menu_names.html:282
 #: templates/menu_options.html:42 templates/menu_photos_parcours.html:264
 #: templates/menu_stats.html:376 templates/menu_trail.html:94
@@ -17798,7 +17884,7 @@ msgstr ""
 msgid "Réglez le"
 msgstr ""
 
-#: templates/guide.html:257 templates/menu_cards_parcours.html:181
+#: templates/guide.html:257 templates/menu_cards_parcours.html:189
 #: templates/menu_info_parcours.html:218 templates/menu_informations.html:153
 #: templates/menu_informations.html:294 templates/menu_stats.html:403
 msgid "Texte"
@@ -21322,25 +21408,25 @@ msgstr ""
 msgid "Contenu"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:60 templates/menu_cards_parcours.html:108
+#: templates/menu_cards_parcours.html:60 templates/menu_cards_parcours.html:112
 #: templates/menu_informations.html:53
 msgid "Nom du parcours"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:64 templates/menu_cards_parcours.html:112
+#: templates/menu_cards_parcours.html:64 templates/menu_cards_parcours.html:116
 msgid "Dates"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:68 templates/menu_cards_parcours.html:116
+#: templates/menu_cards_parcours.html:68 templates/menu_cards_parcours.html:124
 msgid "Bilan"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:72 templates/menu_cards_parcours.html:101
+#: templates/menu_cards_parcours.html:72 templates/menu_cards_parcours.html:105
 #: templates/menu_photos_parcours.html:85
 msgid "Photo favorite"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:74 templates/menu_cards_parcours.html:122
+#: templates/menu_cards_parcours.html:74 templates/menu_cards_parcours.html:130
 msgid "Ligne libre"
 msgstr ""
 
@@ -21368,35 +21454,55 @@ msgstr ""
 msgid "Météo de la journée"
 msgstr ""
 
+#: templates/menu_cards_parcours.html:95
+msgid ""
+"Quand la météo du parcours est activée (Données › Météo) et que la "
+"journée a un relevé"
+msgstr ""
+
 #: templates/menu_cards_parcours.html:97
+msgid "Lever et coucher du soleil"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:101
 msgid "Bilan de la journée"
 msgstr ""
 
+#: templates/menu_cards_parcours.html:118
+msgid ""
+"Quand la météo du parcours est activée (Données › Météo) — parcours de "
+"plusieurs journées"
+msgstr ""
+
 #: templates/menu_cards_parcours.html:120
+msgid "Bilan météo du voyage"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:128
 msgid "Mosaïque des photos favorites"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:123
+#: templates/menu_cards_parcours.html:131
 msgid "Ex. : À bientôt sur les chemins"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:127
+#: templates/menu_cards_parcours.html:135
 msgid "Le bilan compte"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:130
+#: templates/menu_cards_parcours.html:138
 msgid "Les étapes"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:134
+#: templates/menu_cards_parcours.html:142
 msgid "La distance"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:138
+#: templates/menu_cards_parcours.html:146
 msgid "Les journées"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:141
+#: templates/menu_cards_parcours.html:149
 msgid ""
 "Une ligne décochée disparaît et les suivantes remontent : la première "
 "ligne affichée prend le style du titre. Les photos favorites se "
@@ -21404,111 +21510,111 @@ msgid ""
 "pour un parcours de plusieurs jours."
 msgstr ""
 
-#: templates/menu_cards_parcours.html:150
+#: templates/menu_cards_parcours.html:158
 msgid "Couleurs et police de la fiche des caches"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:154
+#: templates/menu_cards_parcours.html:162
 msgid ""
 "Les cartons reprennent le design, la police et les couleurs de la fiche "
 "des caches (sous-onglet Fiches). Coupez l'interrupteur pour leur donner "
 "les leurs, en partant de ce que vous voyez."
 msgstr ""
 
-#: templates/menu_cards_parcours.html:156
+#: templates/menu_cards_parcours.html:164
 msgid "Design des cartons"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:158
+#: templates/menu_cards_parcours.html:166
 msgid "Encadré"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:159 templates/menu_info_parcours.html:179
+#: templates/menu_cards_parcours.html:167 templates/menu_info_parcours.html:179
 msgid "Bandeau"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:160
+#: templates/menu_cards_parcours.html:168
 msgid "Bande pleine largeur"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:161 templates/menu_info_parcours.html:180
+#: templates/menu_cards_parcours.html:169 templates/menu_info_parcours.html:180
 msgid "Texte seul"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:170 templates/menu_info_parcours.html:190
+#: templates/menu_cards_parcours.html:178 templates/menu_info_parcours.html:190
 #: templates/menu_informations.html:173 templates/menu_names.html:284
 msgid "Police"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:172 templates/menu_info_parcours.html:192
+#: templates/menu_cards_parcours.html:180 templates/menu_info_parcours.html:192
 #: templates/menu_names.html:286
 msgid "Sans empattement"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:173 templates/menu_info_parcours.html:193
+#: templates/menu_cards_parcours.html:181 templates/menu_info_parcours.html:193
 #: templates/menu_names.html:287
 msgid "Avec empattement"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:174 templates/menu_info_parcours.html:194
+#: templates/menu_cards_parcours.html:182 templates/menu_info_parcours.html:194
 #: templates/menu_names.html:289
 msgid "Arrondie"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:175 templates/menu_info_parcours.html:195
+#: templates/menu_cards_parcours.html:183 templates/menu_info_parcours.html:195
 msgid "Condensée"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:176 templates/menu_info_parcours.html:196
+#: templates/menu_cards_parcours.html:184 templates/menu_info_parcours.html:196
 #: templates/menu_names.html:43 templates/menu_names.html:288
 msgid "Machine à écrire"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:177 templates/menu_info_parcours.html:197
+#: templates/menu_cards_parcours.html:185 templates/menu_info_parcours.html:197
 #: templates/menu_names.html:291
 msgid "Manuscrite"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:185 templates/menu_images.html:293
+#: templates/menu_cards_parcours.html:193 templates/menu_images.html:293
 #: templates/menu_info_parcours.html:222 templates/menu_informations.html:221
 #: templates/menu_names.html:352 templates/menu_stats.html:399
 #: templates/stats_page.html:950
 msgid "Fond"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:189
+#: templates/menu_cards_parcours.html:197
 msgid "Accent"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:193 templates/menu_images.html:297
+#: templates/menu_cards_parcours.html:201 templates/menu_images.html:297
 #: templates/menu_info_parcours.html:232 templates/menu_names.html:364
 #: templates/menu_stats.html:411
 msgid "Opacité du fond"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:221 templates/menu_info_parcours.html:33
+#: templates/menu_cards_parcours.html:229 templates/menu_info_parcours.html:33
 #: templates/menu_photos_parcours.html:204
 msgid "En haut"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:222 templates/menu_stats.html:331
+#: templates/menu_cards_parcours.html:230 templates/menu_stats.html:331
 msgid "Au centre"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:223 templates/menu_info_parcours.html:34
+#: templates/menu_cards_parcours.html:231 templates/menu_info_parcours.html:34
 #: templates/menu_photos_parcours.html:203
 msgid "En bas"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:229
+#: templates/menu_cards_parcours.html:237
 msgid "Titre à la couleur d'accent"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:233
+#: templates/menu_cards_parcours.html:241
 msgid "Titre en majuscules"
 msgstr ""
 
-#: templates/menu_cards_parcours.html:237
+#: templates/menu_cards_parcours.html:245
 msgid ""
 "Bandeau : le fond prend la couleur d'accent, le texte s'y adapte. Bande "
 "pleine largeur : filets d'accent en haut et en bas. Texte seul : le fond "
@@ -21516,7 +21622,7 @@ msgid ""
 "effet de nuit."
 msgstr ""
 
-#: templates/menu_cards_parcours.html:242 templates/menu_info_parcours.html:256
+#: templates/menu_cards_parcours.html:250 templates/menu_info_parcours.html:256
 msgid "Tout réinitialiser"
 msgstr ""
 

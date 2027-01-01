@@ -188,3 +188,44 @@ test('dessin : encadré, bande pleine largeur, texte seul liseré, titre à l’
     const colors = cardColors(cardAppearance({ ...base, design: 'banner' }));
     assert.notEqual(colors.title, '#ff8800');
 });
+
+test('météo du voyage et soleil : lignes end_weather et day_sun, positions, décochage', () => {
+    const cards = parcoursCardsDefaults();
+    // Carton de fin : le bilan météo du voyage passe entre les dates (si
+    // cochées) et le bilan — ici sans dates (défaut), avant « étapes · km ».
+    const end = cardLines('end', cards, { ...PARTS, weather: '4 jours de soleil · 1 jour de pluie · −2 → 18°' });
+    assert.deepEqual(end.lines, [
+        'Week-end', '4 jours de soleil · 1 jour de pluie · −2 → 18°', '5 étapes · 7,9 km · 2 journées',
+    ]);
+    // end_weather décoché, ou texte absent : pas de ligne.
+    const noWeather = normalizeParcoursCards({ end_weather: false });
+    assert.deepEqual(cardLines('end', noWeather, { ...PARTS, weather: 'soleil' }).lines, ['Week-end', '5 étapes · 7,9 km · 2 journées']);
+    assert.deepEqual(cardLines('end', cards, { ...PARTS, weather: null }).lines, ['Week-end', '5 étapes · 7,9 km · 2 journées']);
+    // end_weather ne concerne pas l'ouverture : elle garde day_weather.
+    const open = cardLines('open', noWeather, { ...PARTS, weather: 'Ensoleillé · 24°' });
+    assert.deepEqual(open.lines, ['Week-end', '12 juil. → 14 juil.', 'Ensoleillé · 24°', '5 étapes · 7,9 km · 2 journées']);
+
+    // Carton de journée : lever/coucher après la météo, dans la ligne de
+    // détail, avant le bilan.
+    const day = cardLines('day', cards, {
+        title: 'Jour 2', date: 'dimanche 13 juillet 2025', gap: null,
+        weather: 'Pluie · 15°', sun: '↑ 06:12 · ↓ 21:24', steps: '3 étapes', km: '7,9 km',
+    });
+    // `lines` garde les lignes séparées ; l'alias `detail` les joint.
+    assert.deepEqual(day.lines, [
+        'Jour 2', 'dimanche 13 juillet 2025', 'Pluie · 15°', '↑ 06:12 · ↓ 21:24', '3 étapes · 7,9 km',
+    ]);
+    assert.equal(day.detail, 'Pluie · 15° · ↑ 06:12 · ↓ 21:24 · 3 étapes · 7,9 km');
+    // day_sun décoché : la ligne s'efface, les autres remontent inchangées.
+    const noSun = normalizeParcoursCards({ day_sun: false });
+    const dayNoSun = cardLines('day', noSun, {
+        title: 'Jour 2', date: 'dimanche 13 juillet 2025', weather: 'Pluie · 15°', sun: '↑ 06:12 · ↓ 21:24',
+        steps: '3 étapes', km: '7,9 km',
+    });
+    assert.deepEqual(dayNoSun.lines, ['Jour 2', 'dimanche 13 juillet 2025', 'Pluie · 15°', '3 étapes · 7,9 km']);
+    // Sans météo ni relevé (textes vides), le soleil seul tient la ligne.
+    const sunOnly = cardLines('day', cards, {
+        title: 'Jour 2', date: 'dimanche', weather: '', sun: '↑ 06:12 · ↓ 21:24', steps: null, km: null,
+    });
+    assert.deepEqual(sunOnly.lines, ['Jour 2', 'dimanche', '↑ 06:12 · ↓ 21:24']);
+});

@@ -1554,6 +1554,7 @@ export function createParcoursPlayDraw(deps) {
             date: formatDay(day.date),
             gap: stats && stats.gapDays > 1 ? t('${n} jours plus tard', { n: stats.gapDays }) : null,
             weather: deps.weather.dayText(dayIndex),
+            sun: deps.weather.daySunText(dayIndex) || null,
             steps: stats?.counted ? stopsCountText(stats.counted) : null,
             km: stats?.km >= 0.05 ? formatKm(stats.km) : null,
         });
@@ -1583,10 +1584,16 @@ export function createParcoursPlayDraw(deps) {
         return cardLines('open', paints.cardsSettings(), parcoursCardParts(t('Le parcours')));
     }
 
-    // Carton final de synthèse : nom du parcours, puis « 5 étapes · 7,9 km »
-    // et les journées quand il y en a plusieurs (dates si cochées).
+    // Carton final de synthèse : nom du parcours, bilan météo du voyage
+    // quand il y a plusieurs journées (celle d'un parcours d'un jour est
+    // déjà portée par l'ouverture), puis « 5 étapes · 7,9 km » et les
+    // journées (dates si cochées).
     function endCardText() {
-        return cardLines('end', paints.cardsSettings(), parcoursCardParts(t('Fin du parcours')));
+        const days = S().timeline?.days || [];
+        return cardLines('end', paints.cardsSettings(), {
+            ...parcoursCardParts(t('Fin du parcours')),
+            weather: days.length > 1 ? deps.weather.tripText() || null : null,
+        });
     }
 
     // Photos favorites des cartons (`cardPhotos` de parcours_photo_layout.mjs),

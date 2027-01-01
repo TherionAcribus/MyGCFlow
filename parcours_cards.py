@@ -4,8 +4,11 @@ Bloc du thème `points.parcours_cards` : ce que disent le carton d'ouverture,
 les cartons de journée et le carton final, et leur apparence.
 
 - Contenu, carton par carton : titre (nom du parcours, « Jour n »), dates,
-  écart « n jours plus tard », bilan (étapes, distance, journées — au choix),
-  photo favorite, et une ligne libre pour l'ouverture et la fin. Les lignes
+  écart « n jours plus tard », météo (celle de la journée — portée par
+  l'ouverture pour un parcours d'un jour —, lever et coucher du soleil du
+  carton de journée, bilan météo du voyage du carton de fin), bilan (étapes,
+  distance, journées — au choix), photo favorite, et une ligne libre pour
+  l'ouverture et la fin. Les lignes
   décochées disparaissent et les suivantes remontent : la première ligne
   affichée prend le style du titre.
 - Apparence : couleurs et police reprises de la fiche des caches
@@ -33,8 +36,8 @@ FONTS = ("sans", "serif", "mono", "rounded", "condensed", "handwritten")
 POSITIONS = ("top", "center", "bottom")
 CONTENT = (
     "open_title", "open_dates", "open_stats", "open_photo",
-    "day_title", "day_date", "day_gap", "day_weather", "day_stats", "day_photo",
-    "end_title", "end_dates", "end_stats", "end_photos",
+    "day_title", "day_date", "day_gap", "day_weather", "day_sun", "day_stats", "day_photo",
+    "end_title", "end_dates", "end_weather", "end_stats", "end_photos",
     "stats_steps", "stats_km", "stats_days",
 )
 BOOLS = ("follow_info", "title_accent", "uppercase")
@@ -64,10 +67,12 @@ def parcours_cards_defaults() -> dict:
         "day_date": True,
         "day_gap": True,
         "day_weather": True,
+        "day_sun": True,
         "day_stats": True,
         "day_photo": True,
         "end_title": True,
         "end_dates": False,
+        "end_weather": True,
         "end_stats": True,
         "end_photos": True,
         "end_text": "",

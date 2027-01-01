@@ -2045,6 +2045,8 @@ const playDraw = createParcoursPlayDraw({
         temperatureUnit: () => weather.temperatureUnit(),
         revision: () => weather.revision(),
         dayText: (dayIndex) => weather.dayText(dayIndex),
+        tripText: () => weather.tripText(),
+        daySunText: (dayIndex) => weather.daySunText(dayIndex),
     },
     getMap: () => pkg.getMap?.(),
     getPanelRects: () => pkg.getMapPanelRects?.(),
