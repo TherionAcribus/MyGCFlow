@@ -159,6 +159,70 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   expect(errors).toEqual([]);
 });
 
+test('correction par étape : pluie à une cache, pas ailleurs, persistance', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text).toBe(SATURDAY_SUMMARY);
+
+  // Panneau du samedi : l'en-tête « Par étape » puis une ligne par étape de
+  // la journée, dans l'ordre de visite (les heures sont celles de la liste).
+  await openEnrichSection(page, 'weather');
+  const saturday = page.locator('#parcoursWeatherDays > li[data-date="2025-07-12"]');
+  await saturday.locator('.parcours-weather-edit').click();
+  await expect(saturday.locator('.parcours-weather-stops-head')).toHaveText('Par étape');
+  const stopRows = saturday.locator('.parcours-weather-stop-fix');
+  await expect(stopRows).toHaveCount(3);
+  expect(await stopRows.evaluateAll((rows) => rows.map((row) => row.dataset.stopKey)))
+    .toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-correction-etapes.png` });
+
+  // Il pleuvait à GCPAR01 : le ciel de l'étape est corrigé en pluie.
+  const row = saturday.locator('.parcours-weather-stop-fix[data-stop-key="GCPAR01"]');
+  await row.locator('.parcours-weather-sky').selectOption('rain');
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${id}`)).json())
+    .parcours.weather.stop_fixes).toEqual({ GCPAR01: { sky: 'rain' } });
+
+  // (c) Le résumé du samedi porte la mention « (corrigé) ».
+  await expect(saturday).toContainText('(corrigé)');
+
+  // (a) Pastille : pluie pendant l'arrêt à GCPAR01 (deuxième étape du
+  // samedi), beau temps à l'étape d'avant comme à celle d'après — et en
+  // toute fin du trajet qui y mène, la correction n'a pas fuité.
+  const { stopQ } = (await snapshot(page)).timeline;
+  await seekTo(page, stopQ[1] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ sky: 'rain', temp: 24 });
+  await seekTo(page, stopQ[0] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ sky: 'clear' });
+  await seekTo(page, stopQ[2] - 1);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ sky: 'clear' });
+  await seekTo(page, stopQ[2] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge, FAST).toMatchObject({ sky: 'clear' });
+  await page.locator('#btnQuickStop').click();
+
+  // (b) L'icône de l'étape dans la liste reflète la correction ; celle de
+  // sa voisine garde le relevé.
+  await showStopsView(page);
+  const iconOf = (key) => page.locator(`.parcours-stop[data-stop-key="${key}"] .parcours-stop-weather canvas`);
+  await expect(iconOf('GCPAR01')).toHaveAttribute('aria-label', 'Pluie · 24°');
+  await expect(iconOf('GCPAR02')).toHaveAttribute('aria-label', 'Ensoleillé · 24°');
+
+  // Persistance : la correction survit au rechargement (relue du serveur,
+  // où clean_settings pourrait l'effacer).
+  await page.reload();
+  await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });
+  await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text ?? '').toMatch(/^Ensoleillé/);
+  await openEnrichSection(page, 'weather');
+  await expect(page.locator('#parcoursWeatherDays > li[data-date="2025-07-12"]')).toContainText('(corrigé)');
+  const reread = page.locator('#parcoursWeatherDays > li[data-date="2025-07-12"] .parcours-weather-stop-fix[data-stop-key="GCPAR01"]');
+  await expect(reread.locator('.parcours-weather-sky')).toHaveValue('rain');
+  await showStopsView(page);
+  await expect(iconOf('GCPAR01')).toHaveAttribute('aria-label', 'Pluie · 24°');
+  expect(errors).toEqual([]);
+});
+
 test('pastilles des étapes et mention « heures estimées »', async ({ page, request }) => {
   const errors = collectErrors(page);
   await mockWeather(page);

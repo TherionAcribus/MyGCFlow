@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 20:11+0100\n"
+"POT-Creation-Date: 2027-01-01 09:35+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -751,7 +751,7 @@ msgid "Active"
 msgstr "Active"
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:604 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:690 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr "Disabled"
@@ -8337,7 +8337,7 @@ msgstr "Stop playback before adjusting the trip."
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:287
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:300
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8401,7 +8401,7 @@ msgid "Mon parcours"
 msgstr "My trip"
 
 #: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1558
-#: static/js/parcours_weather_ui.mjs:605
+#: static/js/parcours_weather_ui.mjs:691
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} days"
@@ -11794,29 +11794,39 @@ msgstr ""
 "${parcours} — weather and light are read at shifted times (and ${n} other"
 " days)."
 
-#: static/js/parcours_weather_ui.mjs:287
+#: static/js/parcours_weather_ui.mjs:300
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr "The weather settings could not be saved."
 
-#: static/js/parcours_weather_ui.mjs:479
+#: static/js/parcours_weather_ui.mjs:492
+msgid "Selon le relevé"
+msgstr "As recorded"
+
+#: static/js/parcours_weather_ui.mjs:524
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr "Weather: ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:480
-msgid "Selon le relevé"
-msgstr "As recorded"
-
-#: static/js/parcours_weather_ui.mjs:489
+#: static/js/parcours_weather_ui.mjs:525
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr "Temperature: ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:519
+#: static/js/parcours_weather_ui.mjs:567
+#, python-brace-format
+msgid "Temps : ${name}"
+msgstr "Weather: ${name}"
+
+#: static/js/parcours_weather_ui.mjs:568
+#, python-brace-format
+msgid "Température : ${name}"
+msgstr "Temperature: ${name}"
+
+#: static/js/parcours_weather_ui.mjs:592
 msgid "heures estimées"
 msgstr "estimated times"
 
-#: static/js/parcours_weather_ui.mjs:520
+#: static/js/parcours_weather_ui.mjs:593
 msgid ""
 "Sans trace, photo ni heure épinglée, les heures de cette journée sont "
 "supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour"
@@ -11826,29 +11836,33 @@ msgstr ""
 "assumed: the weather may be shifted. Pin the time of a step to anchor the"
 " day."
 
-#: static/js/parcours_weather_ui.mjs:529
+#: static/js/parcours_weather_ui.mjs:603
+msgid "Par étape"
+msgstr "Per stop"
+
+#: static/js/parcours_weather_ui.mjs:610
 msgid "Corriger"
 msgstr "Correct"
 
-#: static/js/parcours_weather_ui.mjs:559
+#: static/js/parcours_weather_ui.mjs:645
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr "${text} (corrected)"
 
-#: static/js/parcours_weather_ui.mjs:560
+#: static/js/parcours_weather_ui.mjs:646
 msgid "en attente…"
 msgstr "pending…"
 
-#: static/js/parcours_weather_ui.mjs:560
+#: static/js/parcours_weather_ui.mjs:646
 msgid "pas de relevé"
 msgstr "no data"
 
-#: static/js/parcours_weather_ui.mjs:596
+#: static/js/parcours_weather_ui.mjs:682
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr "Reading the weather: ${done} / ${total} stops…"
 
-#: static/js/parcours_weather_ui.mjs:597 static/js/stats_panels.js:2083
+#: static/js/parcours_weather_ui.mjs:683 static/js/stats_panels.js:2083
 msgid "Service météo injoignable."
 msgstr "Weather service unreachable."
 

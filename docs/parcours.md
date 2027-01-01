@@ -948,13 +948,33 @@ cellules de 0,1° et servis par le cache partagé, un échantillon proche d'une
 étape ne coûte rien — le surcoût reste modéré. La couleur du trait, elle,
 reste la moyenne des deux bouts (`legTemperatures`) : une couleur par trajet.
 
+**Corrections** : deux niveaux, qui se combinent **champ par champ** (le
+ciel et la température se décident indépendamment) — la correction d'étape,
+puis celle du moment, puis le relevé. Les corrections de moment (`fixes`,
+panneau « Corriger » d'une journée) valent pour un moment entier, partout.
+Celles d'étape (`stop_fixes`, lignes « Par étape » du même panneau) décrivent
+ce qu'il a vu À cette étape : elles ne s'appliquent que pendant la fenêtre de
+visite, de l'arrivée au départ (bornes incluses, en minutes réelles). Une
+averse de vingt minutes ne fausse donc plus le reste de la journée : la
+correction ne « fuit » pas — pendant le trajet qui suit, les minutes sont
+postérieures au départ, hors fenêtre ; avant l'arrivée à l'étape suivante,
+antérieures. Effets proportionnés : le résumé du jour gagne des minutes de
+pluie au prorata de la visite (« pluie le matin » peut paraître sans
+retourner le temps dominant), l'icône de l'étape dans la liste reflète la
+correction (lue à l'arrivée, dans la fenêtre), la température du trajet est
+lue au départ (borne incluse). Sont exclues des lignes « Par étape » les
+étapes dérivées (bases et retours parking) et celles sans heure d'arrivée.
+
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
-umbrella, fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;
+umbrella, fixes, stop_fixes}`) : `ambience` = `none`, `light`, `normal`
+(défaut), `strong` ;
 `light` = lumière de l'heure (défaut `true`) ; `umbrella` = parapluie du
 géocacheur (défaut `true`) ; `badge` =
 coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
-`none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`,
-prioritaire sur le relevé et valable sans lui. La pastille contourne
+`none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`
+et `stop_fixes` = `{clé d'étape: {sky?, temp?}}` (200 au plus,
+`MAX_STOP_FIXES`),
+prioritaires sur le relevé et valables sans lui. La pastille contourne
 le titre, la ligne d'infos, les images et les panneaux Stats de son coin : sous
 leur pile (au-dessus en bas), ou à côté quand la pile prend toute la hauteur
 (`clearFixedPosition`) ; le cartouche fixe de la fiche des caches s'écarte

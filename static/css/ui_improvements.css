@@ -5861,6 +5861,20 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     gap: 0.5rem;
     margin: 0.25rem 0;
 }
+/* Corrections par étape : l'heure et le nom demandent plus de largeur que
+   le libellé d'un moment — le nom est tronqué en points de suspension (le
+   title porte le nom complet et la clé). */
+.parcours-weather-stops-head {
+    margin-top: 0.5rem;
+}
+.parcours-weather-stop-fix {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4rem;
+}
+.parcours-weather-stop-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .parcours-day-dot {
     display: inline-block;
     width: 0.7rem;

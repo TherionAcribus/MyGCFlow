@@ -181,13 +181,15 @@ class WeatherTest(unittest.TestCase):
         got = self.request("patch", f"/api/parcours/{pid}", {
             "weather": {"enabled": True, "badge": "bottom_left", "fixes": fixes}}).get_json()["parcours"]["weather"]
         clean = {"2025-07-12": {"morning": {"sky": "rain", "temp": 12}}}
-        self.assertEqual(got, {"enabled": True, "badge": "bottom_left", "ambience": "normal", "light": True, "umbrella": True, "fixes": clean})
+        self.assertEqual(got, {"enabled": True, "badge": "bottom_left", "ambience": "normal", "light": True,
+                               "umbrella": True, "fixes": clean, "stop_fixes": {}})
         copy = self.request("post", f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
         self.assertEqual(copy["weather"], got)
         exported = self.client.get(f"/api/parcours/{pid}/export", base_url=HOST).get_json()
         imported = self.request("post", "/api/parcours/import", exported).get_json()["parcours"]
         # Un fichier importé ne fait partir aucune position tout seul.
-        self.assertEqual(imported["weather"], {"enabled": False, "badge": "bottom_left", "ambience": "normal", "light": True, "umbrella": True, "fixes": clean})
+        self.assertEqual(imported["weather"], {"enabled": False, "badge": "bottom_left", "ambience": "normal",
+                                               "light": True, "umbrella": True, "fixes": clean, "stop_fixes": {}})
         # Ambiance et lumière : choix gardés, valeur inconnue remise au défaut.
         for sent, kept in (({"ambience": "strong", "light": False, "umbrella": False}, ("strong", False, False)),
                            ({"ambience": "déluge", "light": "non"}, ("normal", True, True))):
@@ -197,7 +199,41 @@ class WeatherTest(unittest.TestCase):
         # Un export d'avant la météo reste lisible.
         del exported["parcours"]["weather"]
         old = self.request("post", "/api/parcours/import", exported).get_json()["parcours"]
-        self.assertEqual(old["weather"], {"enabled": False, "badge": "top_left", "ambience": "normal", "light": True, "umbrella": True, "fixes": {}})
+        self.assertEqual(old["weather"], {"enabled": False, "badge": "top_left", "ambience": "normal", "light": True,
+                                          "umbrella": True, "fixes": {}, "stop_fixes": {}})
+
+    def test_stop_fixes_are_validated_and_capped(self):
+        pid = self.parcours()
+        sent = {
+            "GCVALID": {"sky": "rain", "temp": 12.4},     # tout bon, arrondi
+            "GCSKY": {"sky": "grenouilles"},              # ciel inconnu écarté
+            "GCTEMP": {"temp": 99},                       # hors bornes écarté
+            "GCBOTH": {"sky": "snow", "temp": -3},
+            "GCEMPTY": {"sky": "grenouilles", "temp": "chaud"},  # rien de valide
+            "": {"sky": "rain"},                          # clé vide écartée
+            "x" * (pw.STOP_KEY_MAX_LEN + 1): {"sky": "rain"},    # trop longue
+        }
+        got = self.request("patch", f"/api/parcours/{pid}", {
+            "weather": {"enabled": True, "stop_fixes": sent}}).get_json()["parcours"]["weather"]
+        self.assertEqual(got["stop_fixes"], {"GCVALID": {"sky": "rain", "temp": 12}, "GCBOTH": {"sky": "snow", "temp": -3}})
+        # Relecture : les corrections d'étapes suivent le parcours (le piège
+        # était un clean_settings qui les effaçait à l'enregistrement).
+        reread = self.client.get(f"/api/parcours/{pid}", base_url=HOST).get_json()["parcours"]["weather"]
+        self.assertEqual(reread["stop_fixes"], got["stop_fixes"])
+        # Plafond : au-delà, les entrées en trop sont écartées.
+        full = {f"GC{i:04d}": {"sky": "rain"} for i in range(pw.MAX_STOP_FIXES + 20)}
+        capped = self.request("patch", f"/api/parcours/{pid}", {
+            "weather": {"enabled": True, "stop_fixes": full}}).get_json()["parcours"]["weather"]
+        self.assertEqual(len(capped["stop_fixes"]), pw.MAX_STOP_FIXES)
+        # Round-trip de settings_in/out sur la forme nettoyée.
+        out = pw.settings_out(pw.settings_in({"enabled": True, "stop_fixes": {"GC1": {"sky": "rain", "temp": 4.6}}}))
+        self.assertEqual(out["stop_fixes"], {"GC1": {"sky": "rain", "temp": 5}})
+        # Rien que les défauts : pas de JSON enregistré.
+        self.assertIsNone(pw.settings_in({"stop_fixes": {"GC1": {"sky": "pas-un-ciel"}}}))
+        self.assertIsNone(pw.settings_in(None))
+        # Clés non chaînes et valeurs non objets, directement sur clean_settings.
+        cleaned = pw.clean_settings({"stop_fixes": {42: {"sky": "rain"}, "GC1": "pluie", "GC2": {"sky": "rain"}}})
+        self.assertEqual(cleaned["stop_fixes"], {"GC2": {"sky": "rain"}})
 
 
 if __name__ == "__main__":

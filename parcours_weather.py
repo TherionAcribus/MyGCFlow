@@ -251,12 +251,31 @@ SKIES = ('clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 
 SLOTS = ('morning', 'afternoon', 'evening')
 TEMP_RANGE = (-60, 60)
 MAX_FIXES = 400
+MAX_STOP_FIXES = 200
+# Clés des corrections d'étape (clés d'étapes de la chronologie) : chaînes
+# non vides, raisonnablement bornées.
+STOP_KEY_MAX_LEN = 64
+
+
+def _clean_correction(raw) -> dict:
+    """Une correction {sky?, temp?} validée : ciel connu, température entière
+    dans TEMP_RANGE. Vide si rien n'y est valide."""
+    if not isinstance(raw, dict):
+        return {}
+    fix = {}
+    if raw.get('sky') in SKIES:
+        fix['sky'] = raw['sky']
+    temp = raw.get('temp')
+    if isinstance(temp, (int, float)) and not isinstance(temp, bool) \
+            and TEMP_RANGE[0] <= temp <= TEMP_RANGE[1]:
+        fix['temp'] = round(temp)
+    return fix
 
 
 def clean_settings(value) -> dict:
     """Réglages valides : {enabled, badge, ambience, light, umbrella, fixes:
-    {date → {moment → {sky?, temp?}}}}. Une valeur invalide est écartée ; une
-    correction vide aussi."""
+    {date → {moment → {sky?, temp?}}}, stop_fixes: {clé d'étape → {sky?,
+    temp?}}}. Une valeur invalide est écartée ; une correction vide aussi."""
     value = value if isinstance(value, dict) else {}
     fixes = {}
     raw_fixes = value.get('fixes')
@@ -267,20 +286,19 @@ def clean_settings(value) -> dict:
             continue
         clean = {}
         for slot in SLOTS:
-            raw = slots.get(slot) if isinstance(slots, dict) else None
-            if not isinstance(raw, dict):
-                continue
-            fix = {}
-            if raw.get('sky') in SKIES:
-                fix['sky'] = raw['sky']
-            temp = raw.get('temp')
-            if isinstance(temp, (int, float)) and not isinstance(temp, bool) \
-                    and TEMP_RANGE[0] <= temp <= TEMP_RANGE[1]:
-                fix['temp'] = round(temp)
+            fix = _clean_correction(slots.get(slot) if isinstance(slots, dict) else None)
             if fix:
                 clean[slot] = fix
         if clean and len(fixes) < MAX_FIXES:
             fixes[iso] = clean
+    stop_fixes = {}
+    raw_stop_fixes = value.get('stop_fixes')
+    for key, raw in (raw_stop_fixes.items() if isinstance(raw_stop_fixes, dict) else ()):
+        if not isinstance(key, str) or not key or len(key) > STOP_KEY_MAX_LEN:
+            continue
+        fix = _clean_correction(raw)
+        if fix and len(stop_fixes) < MAX_STOP_FIXES:
+            stop_fixes[key] = fix
     return {
         'enabled': value.get('enabled') is True,
         'badge': value.get('badge') if value.get('badge') in BADGES else BADGES[0],
@@ -290,6 +308,7 @@ def clean_settings(value) -> dict:
         # Parapluie du géocacheur quand il pleut.
         'umbrella': value.get('umbrella') is not False,
         'fixes': fixes,
+        'stop_fixes': stop_fixes,
     }
 
 

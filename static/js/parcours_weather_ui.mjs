@@ -9,11 +9,11 @@
 import { showToast, t } from './notifications.js';
 import { formatDay, pageLocale } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
-import { isDerivedStop } from './parcours_reconstruct.mjs';
+import { isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures,
     legWeatherSamples, normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
-    weatherAt, withFix, zoneOffsetMinutes,
+    weatherAt, withFix, withStopFix, zoneOffsetMinutes,
 } from './parcours_weather.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -147,12 +147,13 @@ export function createParcoursWeather(deps) {
 
     const pointKey = (stop, date) => `${stop.lat.toFixed(4)},${stop.lon.toFixed(4)}|${date}`;
 
-    // Temps retenu à une étape : relevé et correction.
+    // Temps retenu à une étape : relevé et corrections (de l'étape pendant
+    // sa visite, du moment sinon).
     function resolve(stop, date, minutes) {
         if (!settings.enabled) return null;
         const entry = known.get(pointKey(stop, date));
         const raw = entry ? weatherAt(entry.cell, date, minutes, entry.altitude) : null;
-        return fixedWeather(raw, settings.fixes, date, minutes);
+        return fixedWeather(raw, settings.fixes, date, minutes, { stop, stopFixes: settings.stop_fixes });
     }
 
     // Réglages du parcours ouvert (ligne de la liste), null sans parcours.
@@ -479,16 +480,15 @@ export function createParcoursWeather(deps) {
 
     // --- Section de l'onglet Données --------------------------------------------
 
-    function fixRow(date, slot) {
-        const row = document.createElement('div');
-        row.className = 'parcours-weather-fix';
-        const label = document.createElement('span');
-        label.className = 'small';
-        label.textContent = slotLabel(slot);
+    // Les deux contrôles d'une correction (select de ciel + champ de
+    // température), partagés entre les lignes de moments et les lignes
+    // d'étapes : même markup, mêmes règles de saisie. `commit` reçoit le
+    // patch ({ sky } ou { temp }, null pour effacer) ; `readTemp` relit la
+    // température enregistrée, rétablie après une saisie invalide.
+    function fixControls({ labels, fix, commit, readTemp }) {
         const sky = document.createElement('select');
         sky.className = 'form-select form-select-sm parcours-weather-sky';
-        sky.dataset.slot = slot;
-        sky.setAttribute('aria-label', t('Temps : ${slot}', { slot: slotLabel(slot) }));
+        sky.setAttribute('aria-label', labels.sky);
         sky.append(new Option(t('Selon le relevé'), ''));
         for (const value of SKIES) sky.append(new Option(skyLabel(value), value));
         const temp = document.createElement('input');
@@ -496,19 +496,80 @@ export function createParcoursWeather(deps) {
         temp.min = '-60';
         temp.max = '60';
         temp.className = 'form-control form-control-sm parcours-weather-temp';
-        temp.dataset.slot = slot;
         temp.placeholder = '°C';
-        temp.setAttribute('aria-label', t('Température : ${slot}', { slot: slotLabel(slot) }));
-        const fix = settings.fixes[date]?.[slot];
+        temp.setAttribute('aria-label', labels.temp);
         sky.value = fix?.sky || '';
         temp.value = Number.isFinite(fix?.temp) ? String(fix.temp) : '';
-        const commit = (patch) => save({ ...settings, fixes: withFix(settings.fixes, date, slot, patch) });
         sky.addEventListener('change', () => commit({ sky: sky.value || null }));
         temp.addEventListener('change', () => {
             const value = temp.value.trim() === '' ? null : Math.round(Number(temp.value));
             const valid = value === null || (Number.isFinite(value) && value >= -60 && value <= 60);
             if (valid) commit({ temp: value });
-            else temp.value = Number.isFinite(settings.fixes[date]?.[slot]?.temp) ? String(settings.fixes[date][slot].temp) : '';
+            else {
+                const kept = readTemp();
+                temp.value = Number.isFinite(kept) ? String(kept) : '';
+            }
+        });
+        return { sky, temp };
+    }
+
+    function fixRow(date, slot) {
+        const row = document.createElement('div');
+        row.className = 'parcours-weather-fix';
+        const label = document.createElement('span');
+        label.className = 'small';
+        label.textContent = slotLabel(slot);
+        const { sky, temp } = fixControls({
+            labels: {
+                sky: t('Temps : ${slot}', { slot: slotLabel(slot) }),
+                temp: t('Température : ${slot}', { slot: slotLabel(slot) }),
+            },
+            fix: settings.fixes[date]?.[slot],
+            commit: (patch) => save({ ...settings, fixes: withFix(settings.fixes, date, slot, patch) }),
+            readTemp: () => settings.fixes[date]?.[slot]?.temp,
+        });
+        sky.dataset.slot = slot;
+        temp.dataset.slot = slot;
+        row.append(label, sky, temp);
+        return row;
+    }
+
+    // Étapes corrigeables d'une journée : non dérivées (ni bases ni retours
+    // parking), à heure d'arrivée connue et clé présente, dans l'ordre de
+    // visite.
+    function correctableStops(timeline, dayIndex) {
+        const day = timeline?.days?.[dayIndex];
+        if (!day || !Number.isFinite(day.first) || !Number.isFinite(day.last)) return [];
+        const out = [];
+        for (let i = Math.max(0, day.first); i <= day.last && i < (timeline?.stops || []).length; i++) {
+            const stop = timeline.stops[i];
+            if (!stop || isDerivedStop(stop) || !Number.isFinite(stop.arrivalMin)) continue;
+            if (typeof stop.key !== 'string' || !stop.key) continue;
+            out.push(stop);
+        }
+        return out;
+    }
+
+    // Ligne de correction d'une étape : heure d'arrivée et nom (tronqué à
+    // l'affichage, complet en title avec la clé), puis les mêmes contrôles
+    // qu'une ligne de moment.
+    function stopFixRow(stop) {
+        const row = document.createElement('div');
+        row.className = 'parcours-weather-fix parcours-weather-stop-fix';
+        row.dataset.stopKey = stop.key;
+        const label = document.createElement('span');
+        label.className = 'small parcours-weather-stop-name';
+        const name = stop.name || stop.key;
+        label.textContent = `${minutesToTime(stop.arrivalMin)} ${name}`;
+        label.title = `${name} (${stop.key})`;
+        const { sky, temp } = fixControls({
+            labels: {
+                sky: t('Temps : ${name}', { name }),
+                temp: t('Température : ${name}', { name }),
+            },
+            fix: settings.stop_fixes[stop.key],
+            commit: (patch) => save({ ...settings, stop_fixes: withStopFix(settings.stop_fixes, stop.key, patch) }),
+            readTemp: () => settings.stop_fixes[stop.key]?.temp,
         });
         row.append(label, sky, temp);
         return row;
@@ -535,6 +596,14 @@ export function createParcoursWeather(deps) {
         panel.id = `parcoursWeatherDay-${day.date}`;
         panel.hidden = !openDays.has(day.date);
         for (const slot of daySlots(S().timeline, index)) panel.append(fixRow(day.date, slot));
+        const stops = correctableStops(S().timeline, index);
+        if (stops.length) {
+            const stopsHead = document.createElement('div');
+            stopsHead.className = 'parcours-weather-stops-head text-muted small';
+            stopsHead.textContent = t('Par étape');
+            panel.append(stopsHead);
+            for (const stop of stops) panel.append(stopFixRow(stop));
+        }
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'btn btn-link btn-sm p-0 parcours-weather-edit';
@@ -552,21 +621,26 @@ export function createParcoursWeather(deps) {
         return row;
     }
 
-    // La liste n'est rebâtie que si les journées changent : corriger un moment
-    // ne fait pas perdre le focus.
+    // La liste n'est rebâtie que si les journées ou leurs étapes corrigeables
+    // changent : corriger un moment ou une étape ne fait pas perdre le focus.
     function renderDays() {
         const list = el('parcoursWeatherDays');
         if (!list) return;
         const { timeline } = S();
         const days = settings.enabled ? timeline?.days || [] : [];
-        const signature = JSON.stringify([contextId, days.map((day, i) => [day.date, daySlots(timeline, i)])]);
+        const signature = JSON.stringify([contextId, days.map((day, i) => [
+            day.date,
+            daySlots(timeline, i),
+            correctableStops(timeline, i).map((stop) => [stop.key, stop.name, Math.round(stop.arrivalMin)]),
+        ])]);
         if (signature !== listSignature) {
             listSignature = signature;
             list.replaceChildren(...days.map(dayRow));
         }
         [...list.children].forEach((row, i) => {
             const text = dayText(i);
-            const corrected = !!settings.fixes[row.dataset.date];
+            const corrected = !!settings.fixes[row.dataset.date]
+                || correctableStops(timeline, i).some((stop) => settings.stop_fixes[stop.key]);
             row.querySelector('.parcours-weather-summary').textContent = text
                 ? (corrected ? t('${text} (corrigé)', { text }) : text)
                 : (request.state === 'loading' ? t('en attente…') : t('pas de relevé'));

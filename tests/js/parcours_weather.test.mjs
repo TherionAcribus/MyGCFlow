@@ -6,7 +6,7 @@ import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, LEG_SAMPLE_KM, LEG_SAMPLE_MAX,
     legTemperatures, legWeatherSamples, localMinutes,
     normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
-    weatherAt, wetSky, withFix, zoneOffsetMinutes,
+    weatherAt, wetSky, withFix, withStopFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
 import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
 import {
@@ -140,8 +140,68 @@ test('corrections : par moment, avec ou sans relevé', () => {
     assert.deepEqual(fixedWeather(null, fixes, DATE, 600), { sky: 'rain', temp: 8, night: false });
     // Tout effacer ne laisse ni moment ni journée vide.
     assert.deepEqual(withFix(fixes, DATE, 'morning', { sky: null, temp: null }), {});
-    assert.deepEqual(normalizeWeatherSettings({ enabled: 'oui', badge: 'milieu', fixes: [] }),
-        { enabled: false, badge: 'top_left', ambience: 'normal', light: true, umbrella: true, fixes: {} });
+    assert.deepEqual(normalizeWeatherSettings({ enabled: 'oui', badge: 'milieu', fixes: [], stop_fixes: [] }),
+        { enabled: false, badge: 'top_left', ambience: 'normal', light: true, umbrella: true, fixes: {}, stop_fixes: {} });
+    // Les corrections d'étapes sont conservées comme celles des moments.
+    const kept = normalizeWeatherSettings({ stop_fixes: { GC1: { sky: 'rain' } } });
+    assert.deepEqual(kept.stop_fixes, { GC1: { sky: 'rain' } });
+});
+
+test('withStopFix : miroir de withFix, sans entrée vide ni mutation', () => {
+    let fixes = withStopFix({}, 'GC1', { sky: 'rain' });
+    fixes = withStopFix(fixes, 'GC1', { temp: 8 });
+    assert.deepEqual(fixes, { GC1: { sky: 'rain', temp: 8 } });
+    const before = withStopFix(fixes, 'GC2', { sky: 'snow' });
+    // Effacer les deux valeurs retire l'entrée, pas les autres étapes.
+    assert.deepEqual(withStopFix(before, 'GC1', { sky: null, temp: null }), { GC2: { sky: 'snow' } });
+    assert.deepEqual(before, { GC1: { sky: 'rain', temp: 8 }, GC2: { sky: 'snow' } });
+    assert.deepEqual(withStopFix(undefined, 'GC1', { sky: null }), {});
+});
+
+test('corrections d’étape : fenêtre de visite inclusive, rien en dehors', () => {
+    const raw = { sky: 'clear', temp: 20, night: false };
+    const stop = { key: 'GC1', arrivalMin: 600, visitMin: 30 };
+    const stopFixes = { GC1: { sky: 'rain', temp: 5 } };
+    const at = (minutes, options = {}) => fixedWeather(raw, null, DATE, minutes, { stop, stopFixes, ...options });
+    // Bornes incluses : de l'arrivée au départ.
+    assert.equal(at(600).sky, 'rain');
+    assert.equal(at(615).sky, 'rain');
+    assert.equal(at(630).temp, 5);
+    // Hors fenêtre : avant l'arrivée, après le départ — le relevé nu, inchangé.
+    assert.equal(at(599), raw);
+    assert.equal(at(631), raw);
+    // Fenêtre dégénérée (visitMin absent) : la minute d'arrivée exacte seulement.
+    const bare = { key: 'GC1', arrivalMin: 600 };
+    assert.equal(fixedWeather(raw, null, DATE, 600, { stop: bare, stopFixes }).sky, 'rain');
+    assert.equal(fixedWeather(raw, null, DATE, 601, { stop: bare, stopFixes }), raw);
+    // Sans clé, sans stopFixes ou sans heure d'arrivée : jamais de correction.
+    assert.equal(fixedWeather(raw, null, DATE, 615, { stop: { ...stop, key: undefined }, stopFixes }), raw);
+    assert.equal(fixedWeather(raw, null, DATE, 615, { stop, stopFixes: null }), raw);
+    assert.equal(fixedWeather(raw, null, DATE, 615, { stop: { ...stop, arrivalMin: NaN }, stopFixes }), raw);
+    // L'appel à quatre arguments est strictement celui d'avant les étapes.
+    assert.equal(fixedWeather(raw, null, DATE, 615), raw);
+});
+
+test('corrections d’étape : priorité champ par champ sur le moment et le relevé', () => {
+    const raw = { sky: 'clear', temp: 20, night: false };
+    const stop = { key: 'GC1', arrivalMin: 600, visitMin: 30 };
+    const fixes = { [DATE]: { morning: { sky: 'snow', temp: 12 } } };
+    // L'étape corrige le ciel seul : le ciel de l'étape et la température du
+    // moment s'appliquent ensemble.
+    const skyOnly = fixedWeather(raw, fixes, DATE, 615, { stop, stopFixes: { GC1: { sky: 'rain' } } });
+    assert.equal(skyOnly.sky, 'rain');
+    assert.equal(skyOnly.temp, 12);
+    // L'étape corrige la température seule : inversement.
+    const tempOnly = fixedWeather(raw, fixes, DATE, 615, { stop, stopFixes: { GC1: { temp: 3 } } });
+    assert.equal(tempOnly.sky, 'snow');
+    assert.equal(tempOnly.temp, 3);
+    // Hors fenêtre, le moment reprend seul la main.
+    const out = fixedWeather(raw, fixes, DATE, 700, { stop, stopFixes: { GC1: { sky: 'rain', temp: 3 } } });
+    assert.deepEqual(out, { sky: 'snow', temp: 12, night: false });
+    // Sans relevé ni moment, la correction d'étape porte tout — la nuit est
+    // estimée comme pour une correction de moment.
+    assert.deepEqual(fixedWeather(null, null, DATE, 615, { stop, stopFixes: { GC1: { sky: 'rain' } } }),
+        { sky: 'rain', temp: null, night: false });
 });
 
 // Deux journées de trois étapes, de 9:00 à 17:00.
@@ -552,4 +612,58 @@ test('piste échantillonnée : le soleil suit la position exacte de la tête', (
     const atA = sunPosition(utc, 45, 6.0).altitude;
     const atB = sunPosition(utc, 45, 4.6).altitude;
     assert.ok(Math.abs(expected - atA) > 0.05 && Math.abs(expected - atB) > 0.05);
+});
+
+// Resolve branché comme dans parcours_weather_ui.mjs : relevé fixe, plus les
+// corrections d'étapes et de moments données.
+function resolveWithFixes(raw, { fixes = null, stopFixes = null } = {}) {
+    return (stop, date, minutes) => fixedWeather(
+        typeof raw === 'function' ? raw(stop, date, minutes) : raw,
+        fixes, date, minutes, { stop, stopFixes },
+    );
+}
+
+test('correction d’étape sur la piste : pluie pendant l’arrêt, pas pendant le trajet', () => {
+    const timeline = timelineOf();
+    const resolve = resolveWithFixes({ sky: 'clear', temp: 20, night: false }, { stopFixes: { A0: { sky: 'rain' } } });
+    const track = buildWeatherTrack(timeline, resolve, 1);
+    const a0 = timeline.stops.find((s) => s.key === 'A0');
+    const b0 = timeline.stops.find((s) => s.key === 'B0');
+    // Pendant la visite de l'étape corrigée, il pleut…
+    const midVisit = Math.floor((a0.q + a0.departQ) / 2);
+    assert.equal(skyAt(track, midVisit), 'rain');
+    // …mais pas pendant le trajet qui suit (minutes postérieures au départ,
+    // hors fenêtre — la correction ne « fuit » pas)…
+    const [leg] = timeline.legs;
+    assert.equal(leg.from, timeline.stops.indexOf(a0));
+    const midLeg = Math.floor((leg.startQ + leg.endQ) / 2);
+    assert.equal(skyAt(track, midLeg), 'clear');
+    // …ni à l'étape suivante.
+    assert.equal(skyAt(track, Math.floor((b0.q + b0.departQ) / 2)), 'clear');
+    // Et la veille de l'arrivée, en toute fin du trajet : toujours sec.
+    assert.equal(skyAt(track, leg.endQ), 'clear');
+});
+
+test('correction d’étape : effets proportionnés sur résumé, liste et trajets', () => {
+    const timeline = timelineOf();
+    // Relevé : ciel clair partout, 1° par heure — la visite corrigée de A0
+    // (9:00→9:10) ajoute deux échantillons de pluie matinale sur la journée.
+    const resolve = resolveWithFixes(
+        (_stop, date, minutes) => (date === DATE ? { sky: 'clear', temp: minutes / 60, night: false } : null),
+        { stopFixes: { A0: { sky: 'rain', temp: 7 } } },
+    );
+    // Résumé : la pluie de l'étape paraît, sans retourner le temps dominant.
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.sky, 'clear');
+    assert.deepEqual(summary.wet, { sky: 'rain', slot: 'morning' });
+    // La température corrigée creuse le minimum de la journée (7° à 9:00 au
+    // lieu de 9°).
+    assert.equal(summary.min, 7);
+    // Icône de la liste : lue à l'arrivée, dans la fenêtre — pluie et 7°.
+    assert.deepEqual(stopWeathers(timeline, resolve).get('A0'), { sky: 'rain', temp: 7, night: false });
+    // L'étape voisine garde le relevé.
+    assert.deepEqual(stopWeathers(timeline, resolve).get('B0'), { sky: 'clear', temp: 13, night: false });
+    // Température du premier trajet : départ lu à la borne incluse de la
+    // fenêtre (7° corrigé), arrivée à 13° — moyenne 10° au lieu de 11°.
+    assert.equal(legTemperatures(timeline, resolve)[0], 10);
 });

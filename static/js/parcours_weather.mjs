@@ -4,7 +4,8 @@
 //
 // Le résumé d'une journée ne porte que sur les heures du parcours : une
 // averse à 4 h du matin n'en fait pas une journée de pluie. Les corrections
-// de l'utilisateur (par journée et moment) priment sur le relevé.
+// de l'utilisateur (par journée et moment, ou par étape pendant sa visite)
+// priment sur le relevé.
 //
 // Module pur (aucun DOM) : testé par node --test.
 import { AMBIENCES, ambienceAt, sunPosition } from './parcours_ambience.mjs';
@@ -34,6 +35,7 @@ export function normalizeWeatherSettings(raw) {
         light: o.light !== false,
         umbrella: o.umbrella !== false,
         fixes: o.fixes && typeof o.fixes === 'object' && !Array.isArray(o.fixes) ? o.fixes : {},
+        stop_fixes: o.stop_fixes && typeof o.stop_fixes === 'object' && !Array.isArray(o.stop_fixes) ? o.stop_fixes : {},
     };
 }
 
@@ -56,6 +58,21 @@ export function withFix(fixes, date, slot, patch) {
     const out = { ...(fixes || {}) };
     if (Object.keys(day).length) out[date] = day;
     else delete out[date];
+    return out;
+}
+
+// Corrections d'étapes avec celle d'une étape remplacée : `patch`
+// { sky?, temp? } — null efface la valeur. Renvoie un nouvel objet, sans
+// entrée vide (miroir de withFix, la clé étant celle de l'étape).
+export function withStopFix(stopFixes, stopKey, patch) {
+    const fix = { ...(stopFixes?.[stopKey] || {}) };
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === null || value === undefined) delete fix[key];
+        else fix[key] = value;
+    }
+    const out = { ...(stopFixes || {}) };
+    if (Object.keys(fix).length) out[stopKey] = fix;
+    else delete out[stopKey];
     return out;
 }
 
@@ -189,14 +206,33 @@ export function weatherAt(cell, date, minutes, altitude = null) {
 // aussi sans relevé (service injoignable, date trop ancienne). Elle corrige
 // le ciel et la température seulement : vent et cumul de pluie restent ceux
 // du relevé — l'utilisateur décrit ce qu'il a vu, pas les mesures du modèle.
-export function fixedWeather(raw, fixes, date, minutes) {
-    const fix = fixes?.[date]?.[slotOf(minutes)];
-    if (!fix) return raw;
+//
+// Deux niveaux de correction, prioritaires CHAMP PAR CHAMP (le ciel et la
+// température se décident indépendamment) : la correction d'étape
+// (`stopFixes[stop.key]`), puis celle du moment (`fixes[date][slot]`), puis
+// le relevé. La correction d'étape décrit ce qu'il a vu À cette étape
+// pendant la visite : elle ne s'applique que si `minutes` est dans la
+// fenêtre [arrivalMin, arrivalMin + visitMin] (bornes incluses). La fenêtre
+// en minutes réelles fait qu'elle ne « fuit » pas : pendant le trajet qui
+// suit, resolve est appelé avec une copie de l'étape mais des minutes
+// postérieures au départ — hors fenêtre — et avant l'arrivée à l'étape
+// suivante, des minutes antérieures. Sans options (appel à 4 arguments),
+// le comportement est strictement celui des corrections de moment.
+export function fixedWeather(raw, fixes, date, minutes, { stop = null, stopFixes = null } = {}) {
+    const slotFix = fixes?.[date]?.[slotOf(minutes)];
+    let stopFix = null;
+    if (stop && stopFixes && typeof stop.key === 'string' && Number.isFinite(stop.arrivalMin)
+        && minutes >= stop.arrivalMin && minutes <= stop.arrivalMin + (stop.visitMin ?? 0)) {
+        const fix = stopFixes[stop.key];
+        if (fix && typeof fix === 'object') stopFix = fix;
+    }
+    if (!slotFix && !stopFix) return raw;
     const night = raw ? raw.night : minutes < 6 * 60 || minutes >= 21 * 60;
     return {
         ...raw,
-        sky: fix.sky ?? raw?.sky ?? null,
-        temp: Number.isFinite(fix.temp) ? fix.temp : (raw?.temp ?? null),
+        sky: stopFix?.sky ?? slotFix?.sky ?? raw?.sky ?? null,
+        temp: Number.isFinite(stopFix?.temp) ? stopFix.temp
+            : (Number.isFinite(slotFix?.temp) ? slotFix.temp : (raw?.temp ?? null)),
         night,
     };
 }
