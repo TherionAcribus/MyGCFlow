@@ -264,6 +264,66 @@ export function weatherAt(cell, date, minutes, altitude = null) {
     };
 }
 
+// Rampe du glissement en douceur aux bornes des créneaux (minutes) : une
+// correction de température ne saute plus à midi ou à 18 h mais glisse du
+// mesuré vers la valeur corrigée. Une heure : assez longue pour ne plus se
+// voir comme un saut, assez courte pour laisser un plateau au cœur du
+// créneau le plus court (six heures).
+export const SLOT_RAMP_MIN = 60;
+const NOON_MIN = 12 * 60;
+const EVENING_MIN = 18 * 60;
+const DAY_MIN = 24 * 60;
+
+// Bornes de chaque créneau : [minutes de la borne, créneau voisin de la même
+// date]. Minuit n'a pas de voisin : de l'autre côté c'est une AUTRE date,
+// dont la correction n'est jamais regardée — la borne y est toujours simple.
+const SLOT_BOUNDS = Object.freeze({
+    morning: Object.freeze([[0, null], [NOON_MIN, 'afternoon']]),
+    afternoon: Object.freeze([[NOON_MIN, 'morning'], [EVENING_MIN, 'evening']]),
+    evening: Object.freeze([[EVENING_MIN, 'afternoon'], [DAY_MIN, null]]),
+});
+
+// Température corrigée du moment, glissée aux bornes de son créneau.
+// `corrected` : la correction du créneau de `minutes` ; `measured` : le
+// mesuré à l'instant (déjà ramené à l'altitude par weatherAt — l'interaction
+// est celle d'avant le lissage : la correction s'y substitue, le mesuré y
+// reste ce qu'il était). Trois configurations à chaque borne :
+// — les deux côtés corrigés : zone centrée sur la borne [borne − rampe,
+//   borne + rampe], interpolation linéaire d'une correction à l'autre, SANS
+//   jamais passer par le mesuré (y revenir à la borne exacte serait un pic
+//   parasite — c'est lui qu'on corrige) ; aux extrémités, raccord exact
+//   avec les plateaux des deux corrections ;
+// — un seul côté corrigé (et minuit, toujours) : rampe à l'intérieur du
+//   créneau corrigé seulement — poids 0 à la borne (le mesuré, ce que vaut
+//   l'autre côté : continuité exacte), 1 à une rampe à l'intérieur ;
+// — cœur des créneaux : correction à plein, comme avant.
+// Sans mesuré, la rampe d'un côté seul n'a rien à quoi se raccorder : la
+// correction vaut à plat (l'autre côté n'a pas de température non plus) ;
+// la zone centrée, elle, n'a pas besoin du mesuré et glisse quand même.
+function smoothedSlotTemp(dayFixes, minutes, slot, corrected, measured) {
+    for (const [boundary, neighbor] of SLOT_BOUNDS[slot]) {
+        const neighborTemp = neighbor ? dayFixes?.[neighbor]?.temp : null;
+        if (Number.isFinite(neighborTemp)) {
+            if (minutes >= boundary - SLOT_RAMP_MIN && minutes <= boundary + SLOT_RAMP_MIN) {
+                const t = (minutes - (boundary - SLOT_RAMP_MIN)) / (2 * SLOT_RAMP_MIN);
+                // `corrected` est du côté de `minutes` : avant la borne si le
+                // créneau courant la précède, après sinon.
+                const before = minutes < boundary;
+                const left = before ? corrected : neighborTemp;
+                const right = before ? neighborTemp : corrected;
+                return left + (right - left) * t;
+            }
+            continue;
+        }
+        const dist = Math.abs(minutes - boundary);
+        if (dist < SLOT_RAMP_MIN && Number.isFinite(measured)) {
+            const w = dist / SLOT_RAMP_MIN;
+            return w * corrected + (1 - w) * measured;
+        }
+    }
+    return corrected;
+}
+
 // Temps retenu : le relevé, corrigé par l'utilisateur. Une correction vaut
 // aussi sans relevé (service injoignable, date trop ancienne). Elle corrige
 // le ciel et la température seulement : vent et cumul de pluie restent ceux
@@ -280,8 +340,15 @@ export function weatherAt(cell, date, minutes, altitude = null) {
 // postérieures au départ — hors fenêtre — et avant l'arrivée à l'étape
 // suivante, des minutes antérieures. Sans options (appel à 4 arguments),
 // le comportement est strictement celui des corrections de moment.
+//
+// Seule la température des corrections de MOMENT glisse en douceur aux
+// bornes des créneaux (smoothedSlotTemp) : celle d'étape est courte et
+// précise par nature — elle vaut à plat pendant la visite — et le ciel est
+// catégoriel : ses sauts restent des sauts.
 export function fixedWeather(raw, fixes, date, minutes, { stop = null, stopFixes = null } = {}) {
-    const slotFix = fixes?.[date]?.[slotOf(minutes)];
+    const dayFixes = fixes?.[date];
+    const slot = slotOf(minutes);
+    const slotFix = dayFixes?.[slot];
     let stopFix = null;
     if (stop && stopFixes && typeof stop.key === 'string' && Number.isFinite(stop.arrivalMin)
         && minutes >= stop.arrivalMin && minutes <= stop.arrivalMin + (stop.visitMin ?? 0)) {
@@ -294,7 +361,9 @@ export function fixedWeather(raw, fixes, date, minutes, { stop = null, stopFixes
         ...raw,
         sky: stopFix?.sky ?? slotFix?.sky ?? raw?.sky ?? null,
         temp: Number.isFinite(stopFix?.temp) ? stopFix.temp
-            : (Number.isFinite(slotFix?.temp) ? slotFix.temp : (raw?.temp ?? null)),
+            : (Number.isFinite(slotFix?.temp)
+                ? smoothedSlotTemp(dayFixes, minutes, slot, slotFix.temp, raw?.temp)
+                : (raw?.temp ?? null)),
         night,
     };
 }

@@ -1054,6 +1054,31 @@ suit sont lus après le départ, au moment de passage — la correction d'étape
 ne s'y applique donc pas. Sont exclues des lignes « Par étape » les
 étapes dérivées (bases et retours parking) et celles sans heure d'arrivée.
 
+**Glissement en douceur aux bornes** (`smoothedSlotTemp`) : une correction
+de température de moment ne saute plus à midi ou à 18 h — elle glisse sur
+une heure de rampe (`SLOT_RAMP_MIN`). Quand un seul côté de la borne est
+corrigé, la rampe reste à l'intérieur du créneau corrigé : poids nul à la
+borne exacte — la température y vaut le mesuré, ce que vaut l'autre côté,
+donc la continuité est exacte — et plein une heure à l'intérieur ; la
+température y est `w·correction + (1−w)·mesuré à l'instant`. Quand les deux
+côtés sont corrigés, la zone de transition est centrée sur la borne (d'une
+heure avant à une heure après) et interpole linéairement d'une correction à
+l'autre, sans jamais passer par le mesuré : y revenir à la borne exacte
+serait un pic parasite, puisque c'est lui qu'on corrige ; aux extrémités de
+la zone, le raccord avec les plateaux des deux corrections est exact.
+Minuit est toujours une borne simple : de l'autre côté c'est une autre
+date, dont la correction n'est jamais regardée. Au cœur des créneaux, la
+correction vaut à plein comme avant. Sans mesuré (service injoignable,
+date trop ancienne), la rampe d'un côté seul n'a rien à quoi se raccorder
+et la correction vaut à plat ; la zone centrée, elle, glisse quand même —
+elle n'a pas besoin du mesuré. Ni les corrections d'étape — courtes et
+précises par nature, elles valent à plat pendant la visite — ni le ciel,
+catégoriel, ne sont lissés : seule la température glisse. Tous les
+consommateurs en profitent sans adaptation puisque le glissement vit dans
+`fixedWeather` : pastille, résumés (qui échantillonnent toutes les dix
+minutes — les valeurs de rampe y paraissent, c'est voulu), courbe des
+Stats, tonalités du trait.
+
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
 umbrella, fixes, stop_fixes}`) : `ambience` = `none`, `light`, `normal`
 (défaut), `strong` ;

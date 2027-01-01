@@ -245,13 +245,142 @@ test('corrections d’étape : priorité champ par champ sur le moment et le rel
     const tempOnly = fixedWeather(raw, fixes, DATE, 615, { stop, stopFixes: { GC1: { temp: 3 } } });
     assert.equal(tempOnly.sky, 'snow');
     assert.equal(tempOnly.temp, 3);
-    // Hors fenêtre, le moment reprend seul la main.
-    const out = fixedWeather(raw, fixes, DATE, 700, { stop, stopFixes: { GC1: { sky: 'rain', temp: 3 } } });
+    // Hors fenêtre, le moment reprend seul la main. 10:40 : plateau du
+    // matin — à 11:40, la correction glisserait déjà vers le relevé (rampe
+    // d'une heure avant midi).
+    const out = fixedWeather(raw, fixes, DATE, 640, { stop, stopFixes: { GC1: { sky: 'rain', temp: 3 } } });
     assert.deepEqual(out, { sky: 'snow', temp: 12, night: false });
     // Sans relevé ni moment, la correction d'étape porte tout — la nuit est
     // estimée comme pour une correction de moment.
     assert.deepEqual(fixedWeather(null, null, DATE, 615, { stop, stopFixes: { GC1: { sky: 'rain' } } }),
         { sky: 'rain', temp: null, night: false });
+});
+
+// Mesuré constant, passé minute par minute : la rampe lit le mesuré à
+// l'instant, pas une moyenne — ici il est plat, les comptes sont exacts.
+const measuredAt = (temp) => ({ sky: 'clear', temp, night: false });
+
+test('glissement aux bornes : un seul côté corrigé, rampe dans le créneau corrigé', () => {
+    // Après-midi corrigé à 25°, mesuré 15° : l'exemple de la conception.
+    const fixes = { [DATE]: { afternoon: { temp: 25 } } };
+    const at = (minutes) => fixedWeather(measuredAt(15), fixes, DATE, minutes).temp;
+    // Avant midi, le matin n'est pas corrigé : le mesuré nu, objet inchangé.
+    const before = measuredAt(15);
+    assert.equal(fixedWeather(before, fixes, DATE, 719), before);
+    // À la borne exacte, le mesuré — continuité avec le côté non corrigé.
+    assert.equal(at(720), 15);
+    // La rampe monte dans l'après-midi : moitié à 12:30, pleine à 13:00.
+    assert.equal(at(750), 20);
+    assert.equal(at(780), 25);
+    // Plateau jusqu'à une heure avant 18 h, puis rampe symétrique vers la
+    // borne : moitié à 17:30, mesuré à 18:00 — et le soir n'est pas corrigé.
+    assert.equal(at(1020), 25);
+    assert.equal(at(1050), 20);
+    assert.equal(at(1080), 15);
+    assert.equal(fixedWeather(before, fixes, DATE, 1081), before);
+    // Continuité exacte de part et d'autre des deux bornes.
+    for (const boundary of [720, 1080]) {
+        const justBefore = fixedWeather(measuredAt(15), fixes, DATE, boundary - 0.001);
+        const justAfter = fixedWeather(measuredAt(15), fixes, DATE, boundary + 0.001);
+        assert.ok(Math.abs(justAfter.temp - justBefore.temp) < 0.01, `borne ${boundary}`);
+    }
+});
+
+test('glissement aux bornes : deux côtés corrigés, zone centrée sans le mesuré', () => {
+    // Matin 15°, après-midi 25° : interpolation de 11:00 à 13:00, 20° à
+    // midi pile — le mesuré (ici 3°, volontairement très différent) n'y
+    // entre jamais : y revenir à la borne serait un pic parasite.
+    const fixes = { [DATE]: { morning: { temp: 15 }, afternoon: { temp: 25 } } };
+    const at = (minutes) => fixedWeather(measuredAt(3), fixes, DATE, minutes).temp;
+    assert.equal(at(660), 15);           // début de zone : plateau du matin
+    assert.equal(at(690), 17.5);
+    assert.equal(at(720), 20);           // midi pile : la moitié
+    assert.equal(at(750), 22.5);
+    assert.equal(at(780), 25);           // fin de zone : plateau de l'après-midi
+    // Continuité exacte à la borne, lue des deux côtés.
+    const leftSide = fixedWeather(measuredAt(3), fixes, DATE, 719.999).temp;
+    const rightSide = fixedWeather(measuredAt(3), fixes, DATE, 720.001).temp;
+    assert.ok(Math.abs(leftSide - 20) < 0.01 && Math.abs(rightSide - 20) < 0.01, `${leftSide} / ${rightSide}`);
+    // Sans aucun mesuré, la zone centrée glisse quand même — elle n'en a
+    // pas besoin.
+    assert.equal(fixedWeather(null, fixes, DATE, 720).temp, 20);
+});
+
+test('glissement aux bornes : minuit est une borne simple, jamais deux côtés', () => {
+    // Matin corrigé à 15°, mesuré 10° : la rampe descend vers minuit, même
+    // si la veille ou le lendemain seraient corrigés — l'autre côté de
+    // minuit est une autre date, jamais regardée.
+    const fixes = { [DATE]: { morning: { temp: 15 }, evening: { temp: 20 } } };
+    const at = (minutes) => fixedWeather(measuredAt(10), fixes, DATE, minutes).temp;
+    assert.equal(at(0), 10);             // minuit exact : le mesuré
+    assert.equal(at(30), 12.5);          // moitié de la rampe
+    assert.equal(at(60), 15);            // plateau du matin
+    assert.equal(at(600), 15);
+    // En fin de journée, la rampe du soir descend vers minuit de même.
+    assert.equal(at(1380), 20);          // plateau du soir
+    assert.equal(at(1410), 15);          // 23:30 : moitié entre 20 et le mesuré
+    assert.ok(Math.abs(at(1439) - 10 - (20 - 10) / 60) < 1e-9, String(at(1439)));
+});
+
+test('glissement aux bornes : soir corrigé seul, rampe après 18 h', () => {
+    const fixes = { [DATE]: { evening: { temp: 20 } } };
+    const at = (minutes) => fixedWeather(measuredAt(10), fixes, DATE, minutes).temp;
+    // La rampe monte dans le soir seul : l'après-midi garde le mesuré nu.
+    const before = measuredAt(10);
+    assert.equal(fixedWeather(before, fixes, DATE, 1079), before);
+    assert.equal(at(1080), 10);
+    assert.equal(at(1110), 15);
+    assert.equal(at(1140), 20);
+    assert.equal(at(1300), 20);          // plateau
+});
+
+test('glissement aux bornes : trois créneaux corrigés, plateaux et zones centrées', () => {
+    const fixes = { [DATE]: { morning: { temp: 10 }, afternoon: { temp: 20 }, evening: { temp: 14 } } };
+    const at = (minutes) => fixedWeather(measuredAt(3), fixes, DATE, minutes).temp;
+    // Plateau de l'après-midi entre les deux zones centrées : 13:00 à 17:00.
+    assert.equal(at(780), 20);
+    assert.equal(at(900), 20);
+    assert.equal(at(1020), 20);
+    // Zone centrée de 18 h : de 17:00 (plateau 20°) à 19:00 (plateau 14°),
+    // 17° à 18 h pile.
+    assert.equal(at(1080), 17);
+    assert.equal(at(1050), 18.5);
+    assert.equal(at(1110), 15.5);
+    assert.equal(at(1140), 14);
+});
+
+test('glissement aux bornes : la correction d’étape prime et ne glisse pas', () => {
+    // Même à la borne exacte et dans la zone de rampe, la température de
+    // l'étape vaut à plat — courte et précise par nature.
+    const fixes = { [DATE]: { afternoon: { temp: 25 } } };
+    const stop = { key: 'GC1', arrivalMin: 700, visitMin: 120 };   // 11:40 → 13:40
+    const stopFixes = { GC1: { temp: 3 } };
+    const at = (minutes) => fixedWeather(measuredAt(15), fixes, DATE, minutes, { stop, stopFixes }).temp;
+    assert.equal(at(720), 3);            // borne exacte : pas de mesuré
+    assert.equal(at(750), 3);            // cœur de rampe : pas de moitié
+    assert.equal(at(700), 3);
+    // La fenêtre passée, la rampe du moment reprend la main.
+    assert.equal(at(830), 25);           // 13:50, hors fenêtre, plateau
+});
+
+test('glissement aux bornes : ciel seul sans effet, mesuré absent, Celsius partout', () => {
+    // Correction de ciel sans température : la température reste le mesuré,
+    // même dans ce qui serait une zone de rampe — le ciel, lui, saute.
+    const skyOnly = { [DATE]: { afternoon: { sky: 'snow' } } };
+    const at750 = fixedWeather(measuredAt(15), skyOnly, DATE, 750);
+    assert.equal(at750.sky, 'snow');
+    assert.equal(at750.temp, 15);
+    assert.equal(fixedWeather(measuredAt(15), skyOnly, DATE, 719).sky, 'clear');
+    // Sans mesuré, la rampe d'un côté seul n'a rien à quoi se raccorder :
+    // la correction vaut à plat, y compris à la borne exacte.
+    const fixes = { [DATE]: { afternoon: { temp: 25 } } };
+    assert.equal(fixedWeather(null, fixes, DATE, 720).temp, 25);
+    assert.equal(fixedWeather(null, fixes, DATE, 750).temp, 25);
+    // Le glissement se calcule en Celsius, comme le stockage : 20 °C au
+    // milieu de la rampe valent 68 °F une fois convertis — l'unité
+    // d'affichage ne change rien au calcul.
+    assert.equal(fixedWeather(measuredAt(15), fixes, DATE, 750).temp, 20);
+    assert.equal(toDisplayUnit(20, 'f'), 68);
 });
 
 // Deux journées de trois étapes, de 9:00 à 17:00.
