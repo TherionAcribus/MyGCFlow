@@ -364,6 +364,13 @@
                         <button type="button" data-view3d="true" aria-pressed="false"
                                 title="{{ _('Vue 3D : le parcours sur le relief') }}"><i class="ti ti-mountain" aria-hidden="true"></i>3D</button>
                     </div>
+                    {% elif mode == 'main' %}
+                    <!-- Même sélecteur sur « Mes Géocaches » : 3D ouvre le globe
+                         de toutes les trouvailles (prototype, globe3d_entry.js). -->
+                    <div id="mainViewSwitch" class="parcours-view-switch-toolbar" role="group" aria-label="{{ _('Vue de la carte') }}">
+                        <button type="button" aria-pressed="true"><i class="ti ti-map" aria-hidden="true"></i>2D</button>
+                        <button type="button" data-open-globe aria-pressed="false" title="{{ _('Vue 3D') }}"><i class="ti ti-world" aria-hidden="true"></i>3D</button>
+                    </div>
                     {% endif %}
                     <button type="button" class="btn btn-sm" id="btnQuickPreview" disabled
                             aria-label="{{ _('Prévisualiser') }}">
@@ -527,6 +534,7 @@
 
         <!-- Barrel de mes scripts -->
         <script type="module" src="../static/js/index.js"></script>
+        {% if mode == 'main' %}<script type="module" src="../static/js/globe3d_entry.js"></script>{% endif %}
 
     </body>
 </html>

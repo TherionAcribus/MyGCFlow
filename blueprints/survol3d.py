@@ -24,7 +24,7 @@ import threading
 import time
 
 import requests
-from flask import Blueprint, Response, abort, redirect
+from flask import Blueprint, Response, abort, redirect, render_template
 
 import elevation
 import paths
@@ -63,6 +63,13 @@ def tiles_dir():
 @survol3d_bp.route('/parcours/survol')
 def survol3d_page():
     return redirect('/parcours')
+
+
+# Prototype : globe de toutes les trouvailles (docs/notes/globe-3d.md). Page
+# autonome, ouverte par le sélecteur 2D / 3D de « Mes Géocaches ».
+@survol3d_bp.route('/proto/globe')
+def proto_globe_page():
+    return render_template('proto_globe.html')
 
 
 @survol3d_bp.route('/survol3d/terrain/<int:z>/<int:x>/<int:y>.png')

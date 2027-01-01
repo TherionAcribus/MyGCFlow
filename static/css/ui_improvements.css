@@ -5349,16 +5349,16 @@ body[data-mode="parcours"] .rhythm-rate-field {
 }
 /* Panneau étroit ou petit écran : les icônes disparaissent avant les
    libellés — ce sont les libellés 2D/3D qui portent la découvrabilité. */
-#tabsPanel.panel-lt-md #parcoursViewSwitchToolbar button .ti {
+#tabsPanel.panel-lt-md .parcours-view-switch-toolbar button .ti {
     display: none;
 }
-#tabsPanel.panel-lt-md #parcoursViewSwitchToolbar button {
+#tabsPanel.panel-lt-md .parcours-view-switch-toolbar button {
     min-width: 2.6rem;
     padding-inline: 0.6rem;
 }
 @media (max-width: 575.98px) {
-    #parcoursViewSwitchToolbar button .ti { display: none; }
-    #parcoursViewSwitchToolbar button {
+    .parcours-view-switch-toolbar button .ti { display: none; }
+    .parcours-view-switch-toolbar button {
         min-width: 2.6rem;
         padding-inline: 0.6rem;
     }
