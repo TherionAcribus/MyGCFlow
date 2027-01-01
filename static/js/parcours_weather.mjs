@@ -15,6 +15,14 @@ import { headAt, isFlight, legIndexAt, legQuantumAtProgress, legTravelMode, poin
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
 export const WET_SKIES = Object.freeze(['drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
+// Familles du bilan du voyage : les intensités de pluie ne s'y dispersent
+// plus, chaque ciel exact compte dans exactement une famille.
+const SKY_FAMILIES = Object.freeze({
+    clear: 'fair', partly: 'fair',
+    overcast: 'gray', fog: 'gray',
+    drizzle: 'rain', rain: 'rain', heavy_rain: 'rain', thunder: 'rain',
+    snow: 'snow',
+});
 export const WEATHER_SLOTS = Object.freeze(['morning', 'afternoon', 'evening']);
 export const WEATHER_BADGES = Object.freeze(['top_left', 'top_right', 'bottom_left', 'bottom_right', 'none']);
 
@@ -487,11 +495,14 @@ export function daySummary(timeline, dayIndex, resolve) {
 }
 
 // Bilan météo du voyage (carton de fin) : agrégation des résumés de toutes
-// les journées. → { groups: [{ sky, count }] (au plus deux, triés par count
-// décroissant — casse-égalité stable : premier ciel rencontré d'abord),
-// min, max } ou null sans aucune donnée. Les journées sans résumé (pas de
-// relevé) sont exclues des comptes ; `min`/`max` : min des mins et max des
-// maxs des journées qui en ont (null quand aucune n'en a).
+// les journées par familles de ciel (beau temps, grisaille, pluie, neige) —
+// chaque journée avec ciel compte exactement une fois, sans dispersion entre
+// bruine, pluie, forte pluie et orage. → { groups: [{ sky, count }] (tous
+// les groupes non vides, triés par count décroissant — casse-égalité stable :
+// première famille rencontrée d'abord), min, max } ou null sans aucune
+// donnée. Les journées sans résumé (pas de relevé) ou sans ciel sont exclues
+// des comptes ; `min`/`max` : min des mins et max des maxs des journées qui
+// en ont (null quand aucune n'en a).
 export function tripSummary(timeline, resolve) {
     const counts = new Map();
     let min = Infinity;
@@ -501,16 +512,16 @@ export function tripSummary(timeline, resolve) {
         const summary = daySummary(timeline, index, resolve);
         if (!summary) continue;
         days++;
-        if (summary.sky) counts.set(summary.sky, (counts.get(summary.sky) || 0) + 1);
+        const family = SKY_FAMILIES[summary.sky];
+        if (family) counts.set(family, (counts.get(family) || 0) + 1);
         if (Number.isFinite(summary.min)) min = Math.min(min, summary.min);
         if (Number.isFinite(summary.max)) max = Math.max(max, summary.max);
     }
     if (!days) return null;
-    // sort est stable : à compte égal, le ciel de la première journée qui le
-    // porte passe devant — déterministe.
+    // sort est stable : à compte égal, la famille de la première journée qui
+    // la porte passe devant — déterministe.
     const groups = [...counts.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 2)
         .map(([sky, count]) => ({ sky, count }));
     return {
         groups,

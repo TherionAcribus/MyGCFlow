@@ -985,8 +985,10 @@ parcours**, lu à la position du voyageur comme la pastille (`daySummary` :
 temps dominant, « pluie l'après-midi » quand il a plu sans dominer, cumul des
 précipitations dès 0,5 mm — chaque relevé horaire
 ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; bilan météo du
-voyage (`tripSummary` : jours regroupés par ciel dominant, deux groupes au
-plus, min des mins et max des maxs — carton de fin) ; heure murale d'un
+voyage (`tripSummary` : journées regroupées par familles de ciel (beau
+temps, grisaille, pluie, neige) ; tous les groupes non vides affichés, chaque
+journée compte exactement une fois et le total est toujours exact ; min des
+mins et max des maxs — carton de fin) ; heure murale d'un
 instant dans le fuseau du relevé (`wallMinutes` — lever et coucher du soleil
 du carton de journée) ; piste de la
 pastille (`buildWeatherTrack` : un temps de moins d'une seconde à l'écran est
@@ -1118,9 +1120,11 @@ et de fin. Les lignes météo des cartons se décochent dans Style › Cartons
 (`day_weather`, `day_sun` et `end_weather` de `points.parcours_cards`) ; sur
 un parcours d'une journée, la météo du jour est portée par le carton
 d'ouverture. Le carton de fin porte le **bilan météo du voyage** — « 4 jours
-de soleil · 1 jour de pluie · −2 → 18° » : jours regroupés par ciel dominant
-(deux groupes au plus, les jours sans relevé exclus des comptes) puis
-min-max des journées dans l'unité de température choisie ; rien n'est
+de beau temps · 1 jour de pluie · −2 → 18° » : journées regroupées par
+familles de ciel (beau temps, grisaille, pluie, neige), tous les groupes non
+vides affichés ; chaque journée compte exactement une fois et le total est
+toujours exact, les jours sans relevé étant exclus des comptes ; puis min-max
+des journées dans l'unité de température choisie ; rien n'est
 redemandé au service, tout vient des résumés déjà calculés. Celui d'un
 parcours d'une journée n'a pas lieu d'être : l'ouverture dit déjà le temps.
 Le carton de journée porte le **lever et le coucher du soleil** (« ↑ 06:12 ·

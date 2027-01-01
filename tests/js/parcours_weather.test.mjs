@@ -1035,10 +1035,10 @@ function tripTimelineOf(n) {
     return buildParcoursTimeline({ days }, {});
 }
 
-test('bilan du voyage : groupes triés et bornés à deux, jours sans relevé exclus', () => {
+test('bilan du voyage : groupes de familles tous affichés, jours sans relevé exclus', () => {
     const timeline = tripTimelineOf(5);
-    // Ciel et température par date : clair × 2 (8→16°), pluie × 2 (5→12°),
-    // neige × 1 — la cinquième journée n'a aucun relevé.
+    // Ciel et température par date : clair × 2 (famille « beau temps »),
+    // pluie × 2, neige × 1 — la cinquième journée n'a aucun relevé.
     const skies = {
         '2024-08-14': 'clear', '2024-08-15': 'rain', '2024-08-16': 'clear',
         '2024-08-17': 'rain', '2024-08-18': 'snow',
@@ -1052,15 +1052,52 @@ test('bilan du voyage : groupes triés et bornés à deux, jours sans relevé ex
         return { sky, temp: minutes / 60 + offsets[date], night: false };
     };
     const summary = tripSummary(timeline, resolve);
-    // clear et rain à égalité (2 partout) : casse-égalité stable, le ciel de
-    // la première journée d'abord ; snow (1) éliminé par la borne de deux.
-    assert.deepEqual(summary.groups, [{ sky: 'clear', count: 2 }, { sky: 'rain', count: 2 }]);
+    // fair et rain à égalité (2 partout) : casse-égalité stable, la famille
+    // de la première journée d'abord ; snow (1) reste affichée, sans borne.
+    assert.deepEqual(summary.groups, [{ sky: 'fair', count: 2 }, { sky: 'rain', count: 2 }, { sky: 'snow', count: 1 }]);
     // Neige à −10 : 9 − 10 = −1 ; pluie à +3 : 17 + 3 = 20.
     assert.equal(summary.min, -1);
     assert.equal(summary.max, 20);
     // Sans aucune donnée : null.
     assert.equal(tripSummary(timeline, () => null), null);
     assert.equal(tripSummary(null, resolve), null);
+});
+
+test('bilan du voyage : total exact sur un voyage composite, sans dispersion des pluies', () => {
+    const timeline = tripTimelineOf(7);
+    // 2 journées claires, 2 à éclaircies, 1 couverte, 1 de pluie, 1 d'orage :
+    // beau temps 4, pluie 2, grisaille 1 — les sept journées sont comptées.
+    const skies = {
+        '2024-08-14': 'clear', '2024-08-15': 'partly', '2024-08-16': 'overcast',
+        '2024-08-17': 'rain', '2024-08-18': 'thunder', '2024-08-19': 'clear',
+        '2024-08-20': 'partly',
+    };
+    const resolve = (_stop, date) => ({ sky: skies[date], temp: 20, night: false });
+    const summary = tripSummary(timeline, resolve);
+    assert.deepEqual(summary.groups, [
+        { sky: 'fair', count: 4 },
+        { sky: 'rain', count: 2 },
+        { sky: 'gray', count: 1 },
+    ]);
+    assert.equal(summary.groups.reduce((total, { count }) => total + count, 0), 7);
+    assert.equal(summary.groups.some(({ sky }) => ['drizzle', 'heavy_rain', 'thunder'].includes(sky)), false);
+});
+
+test('bilan du voyage : casse-égalité stable par première famille rencontrée', () => {
+    const timeline = tripTimelineOf(4);
+    const makeResolve = (first, second) => {
+        const skies = {
+            '2024-08-14': first, '2024-08-15': second,
+            '2024-08-16': first, '2024-08-17': second,
+        };
+        return (_stop, date) => ({ sky: skies[date], temp: 20, night: false });
+    };
+    // Grisaille puis pluie : gray a été rencontrée d'abord ; en inversant la
+    // première journée, rain passe devant — aucun ordre fixe de famille.
+    assert.deepEqual(tripSummary(timeline, makeResolve('overcast', 'rain')).groups,
+        [{ sky: 'gray', count: 2 }, { sky: 'rain', count: 2 }]);
+    assert.deepEqual(tripSummary(timeline, makeResolve('rain', 'fog')).groups,
+        [{ sky: 'rain', count: 2 }, { sky: 'gray', count: 2 }]);
 });
 
 test('bilan du voyage : dominant devant, températures des journées qui en ont', () => {
@@ -1071,7 +1108,7 @@ test('bilan du voyage : dominant devant, températures des journées qui en ont'
         return { sky: 'fog', temp: minutes / 60, night: false };
     };
     const summary = tripSummary(timeline, resolve);
-    assert.deepEqual(summary.groups, [{ sky: 'fog', count: 1 }]);
+    assert.deepEqual(summary.groups, [{ sky: 'gray', count: 1 }]);
     // La journée 15 n'entre ni dans les comptes ni dans les bornes ; la 16
     // n'a ni ciel ni température — seule la 14 fait les deux.
     const one = daySummary(timeline, 0, resolve);
@@ -1084,20 +1121,25 @@ test('bilan du voyage : dominant devant, températures des journées qui en ont'
     assert.ok(Number.isFinite(tempsOnly.min) && Number.isFinite(tempsOnly.max));
 });
 
-test('bilan du voyage formaté : jointure, singulier et pluriel, élision, Fahrenheit', () => {
-    // Singulier : « 1 jour de … », pluriel : « n jours de … » — et élision.
-    assert.equal(skyDaysText('clear', 1), '1 jour de soleil');
-    assert.equal(skyDaysText('clear', 4), '4 jours de soleil');
-    assert.equal(skyDaysText('partly', 1), '1 jour d’éclaircies');
-    assert.equal(skyDaysText('thunder', 2), '2 jours d’orage');
-    assert.equal(skyDaysText('overcast', 3), '3 jours de nuages');
+test('bilan du voyage formaté : jointure, singulier et pluriel des familles, Fahrenheit', () => {
+    // Singulier : « 1 jour de … », pluriel : « n jours de … ».
+    assert.equal(skyDaysText('fair', 1), '1 jour de beau temps');
+    assert.equal(skyDaysText('fair', 4), '4 jours de beau temps');
+    assert.equal(skyDaysText('gray', 1), '1 jour de grisaille');
+    assert.equal(skyDaysText('gray', 3), '3 jours de grisaille');
+    assert.equal(skyDaysText('rain', 1), '1 jour de pluie');
+    assert.equal(skyDaysText('rain', 2), '2 jours de pluie');
+    assert.equal(skyDaysText('snow', 2), '2 jours de neige');
     assert.equal(skyDaysText('inconnu', 2), '');
+    // Les ciels exacts ne sont plus des clés de bilan.
+    assert.equal(skyDaysText('clear', 2), '');
+    assert.equal(skyDaysText('thunder', 2), '');
     // La forme du carton de fin : groupes joints par « · », puis les températures.
-    const text = tripTextOf({ groups: [{ sky: 'clear', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'c');
-    assert.equal(text, '4 jours de soleil · 1 jour de pluie · −2 → 18°');
+    const text = tripTextOf({ groups: [{ sky: 'fair', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'c');
+    assert.equal(text, '4 jours de beau temps · 1 jour de pluie · −2 → 18°');
     // Fahrenheit : les températures seules sont converties.
-    const textF = tripTextOf({ groups: [{ sky: 'clear', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'f');
-    assert.equal(textF, '4 jours de soleil · 1 jour de pluie · 28 → 64°');
+    const textF = tripTextOf({ groups: [{ sky: 'fair', count: 4 }, { sky: 'rain', count: 1 }], min: -2, max: 18 }, 'f');
+    assert.equal(textF, '4 jours de beau temps · 1 jour de pluie · 28 → 64°');
     // Températures sans ciel, ciel sans températures, rien du tout.
     assert.equal(tripTextOf({ groups: [], min: 3, max: 3 }, 'c'), '3°');
     assert.equal(tripTextOf({ groups: [{ sky: 'snow', count: 2 }], min: null, max: null }, 'c'), '2 jours de neige');

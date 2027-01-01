@@ -109,29 +109,24 @@ export function summaryText(summary, unit = 'c') {
     return parts.join(' · ');
 }
 
-// Compte de journées d'un ciel, pour le bilan du voyage : phrases entières
-// par ciel — l'élision (« d'éclaircies », « d'orage ») interdit la simple
+// Compte de journées d'une famille de ciel, pour le bilan du voyage :
+// phrases entières par famille — l'élision et l'accord interdisent la simple
 // interpolation du nom — déclinées au singulier et au pluriel (deux msgids
 // choisis en code, comme stopsCountText ; pas de machinerie de pluriel).
 export function skyDaysText(sky, count) {
     const plural = count > 1;
     const n = count;
     switch (sky) {
-        case 'clear': return plural ? t('${n} jours de soleil', { n }) : t('1 jour de soleil');
-        case 'partly': return plural ? t('${n} jours d’éclaircies', { n }) : t('1 jour d’éclaircies');
-        case 'overcast': return plural ? t('${n} jours de nuages', { n }) : t('1 jour de nuages');
-        case 'fog': return plural ? t('${n} jours de brouillard', { n }) : t('1 jour de brouillard');
-        case 'drizzle': return plural ? t('${n} jours de bruine', { n }) : t('1 jour de bruine');
+        case 'fair': return plural ? t('${n} jours de beau temps', { n }) : t('1 jour de beau temps');
+        case 'gray': return plural ? t('${n} jours de grisaille', { n }) : t('1 jour de grisaille');
         case 'rain': return plural ? t('${n} jours de pluie', { n }) : t('1 jour de pluie');
-        case 'heavy_rain': return plural ? t('${n} jours de fortes pluies', { n }) : t('1 jour de fortes pluies');
         case 'snow': return plural ? t('${n} jours de neige', { n }) : t('1 jour de neige');
-        case 'thunder': return plural ? t('${n} jours d’orage', { n }) : t('1 jour d’orage');
         default: return '';
     }
 }
 
-// « 4 jours de soleil · 1 jour de pluie · −2 → 18° » : groupes joints par
-// « · », températures dans l'unité demandée. '' sans aucune donnée.
+// « 4 jours de beau temps · 1 jour de pluie · −2 → 18° » : groupes joints
+// par « · », températures dans l'unité demandée. '' sans aucune donnée.
 export function tripTextOf(summary, unit = 'c') {
     if (!summary) return '';
     const parts = summary.groups.map(({ sky, count }) => skyDaysText(sky, count)).filter((text) => text !== '');
@@ -554,8 +549,8 @@ export function createParcoursWeather(deps) {
         return memo.days.get(dayIndex);
     }
 
-    // Bilan météo du voyage (carton de fin) : « 4 jours de soleil · 1 jour
-    // de pluie · −2 → 18° », '' sans météo ou sans aucune donnée.
+    // Bilan météo du voyage (carton de fin) : « 4 jours de beau temps ·
+    // 1 jour de pluie · −2 → 18° », '' sans météo ou sans aucune donnée.
     function tripText() {
         const { timeline } = S();
         if (!settings.enabled || !timeline?.days?.length) return '';

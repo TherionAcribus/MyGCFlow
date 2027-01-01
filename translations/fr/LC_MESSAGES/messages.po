@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 11:47+0100\n"
+"POT-Creation-Date: 2027-01-01 19:12+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -324,7 +324,7 @@ msgstr "Trouvaille"
 #: static/js/chart_labels.mjs:732 static/js/gc_logs.js:59
 #: static/js/gc_logs.js:81 static/js/mapgl.js:975
 #: static/js/parcours_info_ui.mjs:133 static/js/parcours_labels.mjs:236
-#: static/js/parcours_play.mjs:1093 static/js/stats_panels.js:1548
+#: static/js/parcours_play.mjs:1221 static/js/stats_panels.js:1548
 #: static/js/stats_panels.js:1561 static/js/stats_panels.js:2447
 #: templates/menu_informations.html:89 templates/menu_informations.html:140
 #: templates/menu_names.html:64 templates/menu_names.html:327
@@ -751,7 +751,7 @@ msgid "Active"
 msgstr "Active"
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:843 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:874 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr "Désactivée"
@@ -762,11 +762,11 @@ msgstr "Désactivée"
 msgid "Archivée"
 msgstr "Archivée"
 
-#: settings_manager.py:164 settings_manager.py:1363 static/js/profiles.js:2292
+#: settings_manager.py:166 settings_manager.py:1403 static/js/profiles.js:2292
 msgid "Ma carte de géocaching"
 msgstr "Ma carte de géocaching"
 
-#: settings_manager.py:415
+#: settings_manager.py:417
 #, python-format
 msgid ""
 "Le fichier du thème '%(name)s' est illisible et aucune copie de "
@@ -775,7 +775,7 @@ msgstr ""
 "Le fichier du thème '%(name)s' est illisible et aucune copie de "
 "sauvegarde valide n'a pu être restaurée"
 
-#: settings_manager.py:2762
+#: settings_manager.py:2803
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -784,45 +784,45 @@ msgstr ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 
-#: blueprints/profiles.py:377 settings_manager.py:2809 settings_manager.py:2878
-#: settings_manager.py:2939
+#: blueprints/profiles.py:377 settings_manager.py:2850 settings_manager.py:2919
+#: settings_manager.py:2980
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Thème '%(name)s' introuvable"
 
-#: settings_manager.py:2819
+#: settings_manager.py:2860
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "Aucun thème trouvé avec l'UUID: %(uid)s"
 
-#: settings_manager.py:2858 settings_manager.py:2883
+#: settings_manager.py:2899 settings_manager.py:2924
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "Un thème nommé '%(name)s' existe déjà"
 
-#: settings_manager.py:2895
+#: settings_manager.py:2936
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Thème source '%(name)s' introuvable"
 
-#: settings_manager.py:2911
+#: settings_manager.py:2952
 msgid "Mode de thème inconnu"
 msgstr "Mode de thème inconnu"
 
-#: settings_manager.py:2914
+#: settings_manager.py:2955
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Le thème '%(name)s' appartient déjà à ce mode"
 
-#: settings_manager.py:3032
+#: settings_manager.py:3073
 msgid "Payload invalide"
 msgstr "Payload invalide"
 
-#: settings_manager.py:3035
+#: settings_manager.py:3076
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Fichier de thème invalide (détrompeur manquant)"
 
-#: settings_manager.py:3039
+#: settings_manager.py:3080
 msgid "Section 'profile' manquante"
 msgstr "Section 'profile' manquante"
 
@@ -936,7 +936,7 @@ msgid "Confirmer"
 msgstr "Confirmer"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1356 static/js/parcours_photos_panel.mjs:1562
+#: static/js/parcours_3d.js:1400 static/js/parcours_photos_panel.mjs:1562
 #: static/js/parcours_plan.mjs:962 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -5621,7 +5621,7 @@ msgid "${period} (au ${date})"
 msgstr "${period} (au ${date})"
 
 #: static/js/chart_labels.mjs:950 static/js/parcours_cards_ui.mjs:87
-#: static/js/parcours_play.mjs:1553 static/js/parcours_tbar.mjs:72
+#: static/js/parcours_play.mjs:1681 static/js/parcours_tbar.mjs:72
 #: static/js/parcours_tbar.mjs:159
 #, python-brace-format
 msgid "Jour ${n}"
@@ -8260,7 +8260,7 @@ msgstr "caches sans date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Actif quand les caches posées sont affichées"
 
-#: static/js/parcours_3d.js:1162
+#: static/js/parcours_3d.js:1206
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8270,7 +8270,7 @@ msgstr ""
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
 "fond de carte, puis relancez l’export."
 
-#: static/js/parcours_3d.js:1165
+#: static/js/parcours_3d.js:1209
 msgid ""
 "Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu "
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
@@ -8280,7 +8280,7 @@ msgstr ""
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
 " relancez l’export."
 
-#: static/js/parcours_3d.js:1176
+#: static/js/parcours_3d.js:1220
 msgid ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
@@ -8288,112 +8288,112 @@ msgstr ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
 
-#: static/js/parcours_3d.js:1176 static/js/parcours_3d.js:1612
-#: static/js/parcours_3d.js:2518 static/js/parcours_3d.js:2622
+#: static/js/parcours_3d.js:1220 static/js/parcours_3d.js:1656
+#: static/js/parcours_3d.js:2562 static/js/parcours_3d.js:2666
 #: static/js/ui.js:7837
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:1229
+#: static/js/parcours_3d.js:1273
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1302 static/js/parcours_3d.js:1331
+#: static/js/parcours_3d.js:1346 static/js/parcours_3d.js:1375
 msgid "Préparation du survol 3D"
 msgstr "Préparation du survol 3D"
 
-#: static/js/parcours_3d.js:1310
+#: static/js/parcours_3d.js:1354
 msgid "Analyse du parcours"
 msgstr "Analyse du parcours"
 
-#: static/js/parcours_3d.js:1311
+#: static/js/parcours_3d.js:1355
 msgid "Calcul de la trajectoire"
 msgstr "Calcul de la trajectoire"
 
-#: static/js/parcours_3d.js:1312
+#: static/js/parcours_3d.js:1356
 msgid "Chargement des cartes"
 msgstr "Chargement des cartes"
 
-#: static/js/parcours_3d.js:1344
+#: static/js/parcours_3d.js:1388
 msgid "Le réseau semble lent, le chargement continue."
 msgstr "Le réseau semble lent, le chargement continue."
 
-#: static/js/parcours_3d.js:1351
+#: static/js/parcours_3d.js:1395
 msgid "Démarrer maintenant"
 msgstr "Démarrer maintenant"
 
-#: static/js/parcours_3d.js:1371
+#: static/js/parcours_3d.js:1415
 msgid "Mesure du relief du parcours…"
 msgstr "Mesure du relief du parcours…"
 
-#: static/js/parcours_3d.js:1372
+#: static/js/parcours_3d.js:1416
 msgid "Calcul de la trajectoire de la caméra…"
 msgstr "Calcul de la trajectoire de la caméra…"
 
-#: static/js/parcours_3d.js:1428
+#: static/js/parcours_3d.js:1472
 #, python-brace-format
 msgid "${percent} %"
 msgstr "${percent} %"
 
-#: static/js/parcours_3d.js:1441
+#: static/js/parcours_3d.js:1485
 msgid "Encore environ une seconde"
 msgstr "Encore environ une seconde"
 
-#: static/js/parcours_3d.js:1442
+#: static/js/parcours_3d.js:1486
 #, python-brace-format
 msgid "Encore environ ${left} secondes"
 msgstr "Encore environ ${left} secondes"
 
-#: static/js/parcours_3d.js:1652
+#: static/js/parcours_3d.js:1696
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:1655
+#: static/js/parcours_3d.js:1699
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:1720
+#: static/js/parcours_3d.js:1764
 msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 msgstr "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 
-#: static/js/parcours_3d.js:1721
+#: static/js/parcours_3d.js:1765
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:2230 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2274 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "Photos aériennes IGN (France)"
 
-#: static/js/parcours_3d.js:2231 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2275 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Randonnée (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:2233
+#: static/js/parcours_3d.js:2277
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Fond utilisé pour ce parcours : ${name}"
 
-#: static/js/parcours_3d.js:2371
+#: static/js/parcours_3d.js:2415
 msgid "non repris en 3D"
 msgstr "non repris en 3D"
 
-#: static/js/parcours_3d.js:2461
+#: static/js/parcours_3d.js:2505
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Reprendre l'animation des vignettes de styles"
 
-#: static/js/parcours_3d.js:2462 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:2506 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Suspendre l'animation des vignettes de styles"
 
-#: static/js/parcours_3d.js:2518
+#: static/js/parcours_3d.js:2562
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
 
-#: static/js/parcours_3d.js:2622
+#: static/js/parcours_3d.js:2666
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Ce parcours suit à nouveau les réglages globaux."
 
@@ -8411,7 +8411,7 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:388
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:419
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8469,7 +8469,7 @@ msgstr ""
 "Retouches de ${n} trajets retirées : il n’existe plus de suite de trajets"
 " entre leurs étapes."
 
-#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1555
+#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1683
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr "${n} jours plus tard"
@@ -8478,8 +8478,8 @@ msgstr "${n} jours plus tard"
 msgid "Mon parcours"
 msgstr "Mon parcours"
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1575
-#: static/js/parcours_weather_ui.mjs:844
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1703
+#: static/js/parcours_weather_ui.mjs:875
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} journées"
@@ -9061,12 +9061,12 @@ msgstr "Traces du GPS"
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "Le trésor caché du vieux moulin de la vallée"
 
-#: static/js/parcours_info_ui.mjs:133 static/js/parcours_play.mjs:1184
+#: static/js/parcours_info_ui.mjs:133 static/js/parcours_play.mjs:1312
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "par ${owner}"
 
-#: static/js/parcours_info_ui.mjs:133 static/js/parcours_play.mjs:1093
+#: static/js/parcours_info_ui.mjs:133 static/js/parcours_play.mjs:1221
 msgid "coords corrigées"
 msgstr "coords corrigées"
 
@@ -10654,16 +10654,16 @@ msgstr "Poser une base ici"
 msgid "Ajouter une géocache ici"
 msgstr "Ajouter une géocache ici"
 
-#: static/js/parcours_play.mjs:1412 static/js/stats_panels.js:1295
+#: static/js/parcours_play.mjs:1540 static/js/stats_panels.js:1295
 #: templates/menu_stats.html:492
 msgid "Température"
 msgstr "Température"
 
-#: static/js/parcours_play.mjs:1584
+#: static/js/parcours_play.mjs:1712
 msgid "Le parcours"
 msgstr "Le parcours"
 
-#: static/js/parcours_play.mjs:1594 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1722 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr "Fin du parcours"
 
@@ -10747,7 +10747,7 @@ msgstr "Vider le cache des itinéraires"
 msgid "${n} itinéraires oubliés."
 msgstr "${n} itinéraires oubliés."
 
-#: static/js/parcours_routing_ui.mjs:437 static/js/parcours_weather_ui.mjs:947
+#: static/js/parcours_routing_ui.mjs:437 static/js/parcours_weather_ui.mjs:991
 msgid "Vider"
 msgstr "Vider"
 
@@ -11860,121 +11860,76 @@ msgstr "${n} Go"
 
 #: static/js/parcours_weather_ui.mjs:120
 #, python-brace-format
-msgid "${n} jours de soleil"
-msgstr "${n} jours de soleil"
+msgid "${n} jours de beau temps"
+msgstr "${n} jours de beau temps"
 
 #: static/js/parcours_weather_ui.mjs:120
-msgid "1 jour de soleil"
-msgstr "1 jour de soleil"
+msgid "1 jour de beau temps"
+msgstr "1 jour de beau temps"
 
 #: static/js/parcours_weather_ui.mjs:121
 #, python-brace-format
-msgid "${n} jours d’éclaircies"
-msgstr "${n} jours d’éclaircies"
+msgid "${n} jours de grisaille"
+msgstr "${n} jours de grisaille"
 
 #: static/js/parcours_weather_ui.mjs:121
-msgid "1 jour d’éclaircies"
-msgstr "1 jour d’éclaircies"
+msgid "1 jour de grisaille"
+msgstr "1 jour de grisaille"
 
 #: static/js/parcours_weather_ui.mjs:122
-#, python-brace-format
-msgid "${n} jours de nuages"
-msgstr "${n} jours de nuages"
-
-#: static/js/parcours_weather_ui.mjs:122
-msgid "1 jour de nuages"
-msgstr "1 jour de nuages"
-
-#: static/js/parcours_weather_ui.mjs:123
-#, python-brace-format
-msgid "${n} jours de brouillard"
-msgstr "${n} jours de brouillard"
-
-#: static/js/parcours_weather_ui.mjs:123
-msgid "1 jour de brouillard"
-msgstr "1 jour de brouillard"
-
-#: static/js/parcours_weather_ui.mjs:124
-#, python-brace-format
-msgid "${n} jours de bruine"
-msgstr "${n} jours de bruine"
-
-#: static/js/parcours_weather_ui.mjs:124
-msgid "1 jour de bruine"
-msgstr "1 jour de bruine"
-
-#: static/js/parcours_weather_ui.mjs:125
 #, python-brace-format
 msgid "${n} jours de pluie"
 msgstr "${n} jours de pluie"
 
-#: static/js/parcours_weather_ui.mjs:125
+#: static/js/parcours_weather_ui.mjs:122
 msgid "1 jour de pluie"
 msgstr "1 jour de pluie"
 
-#: static/js/parcours_weather_ui.mjs:126
-#, python-brace-format
-msgid "${n} jours de fortes pluies"
-msgstr "${n} jours de fortes pluies"
-
-#: static/js/parcours_weather_ui.mjs:126
-msgid "1 jour de fortes pluies"
-msgstr "1 jour de fortes pluies"
-
-#: static/js/parcours_weather_ui.mjs:127
+#: static/js/parcours_weather_ui.mjs:123
 #, python-brace-format
 msgid "${n} jours de neige"
 msgstr "${n} jours de neige"
 
-#: static/js/parcours_weather_ui.mjs:127
+#: static/js/parcours_weather_ui.mjs:123
 msgid "1 jour de neige"
 msgstr "1 jour de neige"
 
-#: static/js/parcours_weather_ui.mjs:128
-#, python-brace-format
-msgid "${n} jours d’orage"
-msgstr "${n} jours d’orage"
-
-#: static/js/parcours_weather_ui.mjs:128
-msgid "1 jour d’orage"
-msgstr "1 jour d’orage"
-
-#: static/js/parcours_weather_ui.mjs:144
+#: static/js/parcours_weather_ui.mjs:139
 msgid "Matin"
 msgstr "Matin"
 
-#: static/js/parcours_weather_ui.mjs:145
+#: static/js/parcours_weather_ui.mjs:140
 msgid "Après-midi"
 msgstr "Après-midi"
 
-#: static/js/parcours_weather_ui.mjs:145
+#: static/js/parcours_weather_ui.mjs:140
 msgid "Soir"
 msgstr "Soir"
+
+#: static/js/parcours_weather_ui.mjs:164
+#, python-brace-format
+msgid ""
+"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
+"${parcours} — la météo et la lumière sont lues à des heures décalées."
+msgstr ""
+"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
+"${parcours} — la météo et la lumière sont lues à des heures décalées."
+
+#: static/js/parcours_weather_ui.mjs:167
+#, python-brace-format
+msgid ""
+"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
+"${parcours} — la météo et la lumière sont lues à des heures décalées (et "
+"1 autre journée)."
+msgstr ""
+"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
+"${parcours} — la météo et la lumière sont lues à des heures décalées (et "
+"1 autre journée)."
 
 #: static/js/parcours_weather_ui.mjs:169
 #, python-brace-format
 msgid ""
 "Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
-"${parcours} — la météo et la lumière sont lues à des heures décalées."
-msgstr ""
-"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
-"${parcours} — la météo et la lumière sont lues à des heures décalées."
-
-#: static/js/parcours_weather_ui.mjs:172
-#, python-brace-format
-msgid ""
-"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
-"${parcours} — la météo et la lumière sont lues à des heures décalées (et "
-"1 autre journée)."
-msgstr ""
-"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
-"${parcours} — la météo et la lumière sont lues à des heures décalées (et "
-"1 autre journée)."
-
-#: static/js/parcours_weather_ui.mjs:174
-#, python-brace-format
-msgid ""
-"Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à "
 "${parcours} — la météo et la lumière sont lues à des heures décalées (et "
 "${n} autres journées)."
 msgstr ""
@@ -11982,44 +11937,44 @@ msgstr ""
 "${parcours} — la météo et la lumière sont lues à des heures décalées (et "
 "${n} autres journées)."
 
-#: static/js/parcours_weather_ui.mjs:388
+#: static/js/parcours_weather_ui.mjs:419
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr "Les réglages de météo n’ont pas pu être enregistrés."
 
-#: static/js/parcours_weather_ui.mjs:566
+#: static/js/parcours_weather_ui.mjs:597
 #, python-brace-format
 msgid "↑ ${rise} · ↓ ${set}"
 msgstr "↑ ${rise} · ↓ ${set}"
 
-#: static/js/parcours_weather_ui.mjs:639
+#: static/js/parcours_weather_ui.mjs:670
 msgid "Selon le relevé"
 msgstr "Selon le relevé"
 
-#: static/js/parcours_weather_ui.mjs:675
+#: static/js/parcours_weather_ui.mjs:706
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr "Temps : ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:676
+#: static/js/parcours_weather_ui.mjs:707
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr "Température : ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:718
+#: static/js/parcours_weather_ui.mjs:749
 #, python-brace-format
 msgid "Temps : ${name}"
 msgstr "Temps : ${name}"
 
-#: static/js/parcours_weather_ui.mjs:719
+#: static/js/parcours_weather_ui.mjs:750
 #, python-brace-format
 msgid "Température : ${name}"
 msgstr "Température : ${name}"
 
-#: static/js/parcours_weather_ui.mjs:743
+#: static/js/parcours_weather_ui.mjs:774
 msgid "heures estimées"
 msgstr "heures estimées"
 
-#: static/js/parcours_weather_ui.mjs:744
+#: static/js/parcours_weather_ui.mjs:775
 msgid ""
 "Sans trace, photo ni heure épinglée, les heures de cette journée sont "
 "supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour"
@@ -12029,51 +11984,51 @@ msgstr ""
 "supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour"
 " la caler."
 
-#: static/js/parcours_weather_ui.mjs:754
+#: static/js/parcours_weather_ui.mjs:785
 msgid "Par étape"
 msgstr "Par étape"
 
-#: static/js/parcours_weather_ui.mjs:761
+#: static/js/parcours_weather_ui.mjs:792
 msgid "Corriger"
 msgstr "Corriger"
 
-#: static/js/parcours_weather_ui.mjs:796
+#: static/js/parcours_weather_ui.mjs:827
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr "${text} (corrigé)"
 
-#: static/js/parcours_weather_ui.mjs:797
+#: static/js/parcours_weather_ui.mjs:828
 msgid "en attente…"
 msgstr "en attente…"
 
-#: static/js/parcours_weather_ui.mjs:797
+#: static/js/parcours_weather_ui.mjs:828
 msgid "pas de relevé"
 msgstr "pas de relevé"
 
-#: static/js/parcours_weather_ui.mjs:833
+#: static/js/parcours_weather_ui.mjs:864
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr "Lecture de la météo : ${done} / ${total} étapes…"
 
-#: static/js/parcours_weather_ui.mjs:834 static/js/stats_panels.js:2095
+#: static/js/parcours_weather_ui.mjs:865 static/js/stats_panels.js:2095
 msgid "Service météo injoignable."
 msgstr "Service météo injoignable."
 
-#: static/js/parcours_weather_ui.mjs:862
+#: static/js/parcours_weather_ui.mjs:893
 msgid "Cache météo vide."
 msgstr "Cache météo vide."
 
-#: static/js/parcours_weather_ui.mjs:863
+#: static/js/parcours_weather_ui.mjs:894
 #, python-brace-format
 msgid "Cache : 1 journée (${size})"
 msgstr "Cache : 1 journée (${size})"
 
-#: static/js/parcours_weather_ui.mjs:864
+#: static/js/parcours_weather_ui.mjs:895
 #, python-brace-format
 msgid "Cache : ${n} journées (${size})"
 msgstr "Cache : ${n} journées (${size})"
 
-#: static/js/parcours_weather_ui.mjs:920
+#: static/js/parcours_weather_ui.mjs:964
 msgid ""
 "Vider le cache de la météo (1 journée) ? Chaque relevé sera redemandé au "
 "service en ligne au prochain besoin."
@@ -12081,7 +12036,7 @@ msgstr ""
 "Vider le cache de la météo (1 journée) ? Chaque relevé sera redemandé au "
 "service en ligne au prochain besoin."
 
-#: static/js/parcours_weather_ui.mjs:921
+#: static/js/parcours_weather_ui.mjs:965
 #, python-brace-format
 msgid ""
 "Vider le cache de la météo (${n} journées) ? Chaque relevé sera redemandé"
@@ -12090,15 +12045,15 @@ msgstr ""
 "Vider le cache de la météo (${n} journées) ? Chaque relevé sera redemandé"
 " au service en ligne au prochain besoin."
 
-#: static/js/parcours_weather_ui.mjs:924
+#: static/js/parcours_weather_ui.mjs:968
 msgid "Vider le cache de la météo"
 msgstr "Vider le cache de la météo"
 
-#: static/js/parcours_weather_ui.mjs:943
+#: static/js/parcours_weather_ui.mjs:987
 msgid "1 journée de météo oubliée."
 msgstr "1 journée de météo oubliée."
 
-#: static/js/parcours_weather_ui.mjs:944
+#: static/js/parcours_weather_ui.mjs:988
 #, python-brace-format
 msgid "${n} journées de météo oubliées."
 msgstr "${n} journées de météo oubliées."
@@ -38153,4 +38108,34 @@ msgstr "Créer la vidéo"
 #~ " et éclairs, inclinés par le vent "
 #~ "du moment."
 #~ msgstr ""
+
+#~ msgid "${n} jours d’éclaircies"
+#~ msgstr "${n} jours d’éclaircies"
+
+#~ msgid "1 jour d’éclaircies"
+#~ msgstr "1 jour d’éclaircies"
+
+#~ msgid "${n} jours de brouillard"
+#~ msgstr "${n} jours de brouillard"
+
+#~ msgid "1 jour de brouillard"
+#~ msgstr "1 jour de brouillard"
+
+#~ msgid "${n} jours de bruine"
+#~ msgstr "${n} jours de bruine"
+
+#~ msgid "1 jour de bruine"
+#~ msgstr "1 jour de bruine"
+
+#~ msgid "${n} jours de fortes pluies"
+#~ msgstr "${n} jours de fortes pluies"
+
+#~ msgid "1 jour de fortes pluies"
+#~ msgstr "1 jour de fortes pluies"
+
+#~ msgid "${n} jours d’orage"
+#~ msgstr "${n} jours d’orage"
+
+#~ msgid "1 jour d’orage"
+#~ msgstr "1 jour d’orage"
 
