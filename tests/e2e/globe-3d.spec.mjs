@@ -422,7 +422,10 @@ test('préparation avant l’aperçu : annuler, démarrer maintenant, puis rien 
   expect(errors).toEqual([]);
 });
 
-test('sans suivi de caméra, l’aperçu part aussitôt', async ({ page }) => {
+test('sans suivi de caméra, l’aperçu part aussitôt', async ({ page, request }) => {
+  // Au rythme par défaut, six jours défilent en 0,1 s : fini avant le relevé.
+  await page.goto('about:blank');
+  await request.put('/api/settings', { data: { animation: { camera_follow: false, rhythm_mode: 'duration', total_duration_seconds: 15 } } });
   await open(page);
   await open3d(page);
   await page.locator('#btnQuickPreview').click();
