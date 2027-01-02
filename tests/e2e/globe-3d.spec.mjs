@@ -190,6 +190,71 @@ test('rechargée, la page rouvre le globe ; fond de carte et zones suivent', asy
   expect(errors).toEqual([]);
 });
 
+test('valeurs des zones : écrites sur le globe comme à plat, jamais derrière la Terre', async ({ page, request }, testInfo) => {
+  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await request.put('/api/settings', { data: { zones_display: true } });
+  const errors = await open(page);
+  const zones = () => app(page, 'return pkg.getZoneLayerDebugState();');
+  await expect.poll(async () => (await zones()).status, { timeout: 20_000 }).toBe('ready');
+  await page.locator('a[href="#zones"]').click();
+  await page.locator('#zonesLabels').check();
+  const france = { 'FR-29': '3', 'FR-44': '1', 'FR-69': '1' };
+  await look(page, [2.5, 46.6], 6);
+  await expect.poll(async () => (await zones()).labels).toEqual(france);
+  expect((await zones()).globeLabels).toEqual([]);
+
+  await open3d(page);
+  await look(page, [2.5, 46.6], 6.4);
+  const drawn = async () => Object.fromEntries((await zones()).globeLabels.map(({ id, text }) => [id, text]));
+  await expect.poll(drawn).toEqual(france);
+  // Le Finistère est à l'ouest du Rhône, et sa valeur est bien peinte là.
+  const inked = () => app(page, `
+    const at = Object.fromEntries(pkg.getZoneLayerDebugState().globeLabels.map((l) => [l.id, l.pixel]));
+    const canvases = [...document.querySelectorAll('#map .ol-layer canvas')].filter((c) => !c.closest('.maplibregl-map'));
+    const box = document.querySelector('#map').getBoundingClientRect();
+    const paint = document.createElement('canvas');
+    paint.width = paint.height = 16;
+    const ctx = paint.getContext('2d');
+    const shades = Object.values(at).map(([x, y]) => {
+      ctx.clearRect(0, 0, 16, 16);
+      for (const c of canvases) {
+        const k = c.width / box.width;
+        ctx.drawImage(c, (x - 8) * k, (y - 8) * k, 16 * k, 16 * k, 0, 0, 16, 16);
+      }
+      const d = ctx.getImageData(0, 0, 16, 16).data;
+      const light = [];
+      for (let i = 0; i < d.length; i += 4) light.push(d[i] + d[i + 1] + d[i + 2]);
+      return Math.max(...light) - Math.min(...light);
+    });
+    return { west: at['FR-29'][0] < at['FR-69'][0], shades };`);
+  const ink = await inked();
+  expect(ink.west).toBe(true);
+  expect(Math.min(...ink.shades)).toBeGreaterThan(100);
+  await page.locator('#map').screenshot({ path: testInfo.outputPath('valeurs-globe.png') });
+
+  // Derrière la Terre, plus rien ; la chronologie change les valeurs.
+  await look(page, [-170, -40], 3);
+  await expect.poll(drawn).toEqual({});
+  await look(page, [2.5, 46.6], 6.4);
+  await expect.poll(drawn).toEqual(france);
+  await app(page, 'pkg.seekZonesToDate(new Date(1990, 0, 1));');
+  await expect.poll(drawn).toEqual({});
+  await app(page, 'pkg.showZonesRest();');
+  await expect.poll(drawn).toEqual(france);
+
+  // Décochées, puis de retour à plat : rien ne reste du globe.
+  await page.locator('#zonesLabels').uncheck();
+  await expect.poll(drawn).toEqual({});
+  await page.locator('#zonesLabels').check();
+  await expect.poll(drawn).toEqual(france);
+  await toggle(page, false).click();
+  await expect.poll(async () => (await globe(page)).active).toBe(false);
+  await look(page, [2.5, 46.6], 6);
+  await expect.poll(async () => (await zones()).labels).toEqual(france);
+  expect((await zones()).globeLabels).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('caméra 3D : styles, ajustement, valeurs d’usine et enregistrement', async ({ page, request }) => {
   const errors = await open(page);
   const openCamera = async () => {

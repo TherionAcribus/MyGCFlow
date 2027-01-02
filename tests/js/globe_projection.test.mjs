@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createProjector, curveSteps, globeShader, GLOBE_UNIFORMS, unwrapRings, WORLD_M } from '../../static/js/globe_projection.mjs';
+import { createProjector, curveSteps, globeShader, GLOBE_UNIFORMS, roomAt, unwrapRings, WORLD_M } from '../../static/js/globe_projection.mjs';
 
 const RAD = Math.PI / 180;
 const toMeters = (lon, lat) => [lon / 360 * WORLD_M, Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / (2 * Math.PI) * WORLD_M];
@@ -60,6 +60,21 @@ test('les uniformes du shader donnent le même pixel que le calcul JavaScript', 
   const shader = [(clip[0] / clip[3] + 1) * 500, (1 - clip[1] / clip[3]) * 250];
   const js = p.project(...at);
   assert.ok(Math.hypot(shader[0] - js[0], shader[1] - js[1]) < 1e-6, `${shader} / ${js}`);
+});
+
+test('place à l’écran : celle de la 2D vue de face, réduite de biais et au bord du globe', () => {
+  const near = (got, want) => got.forEach((v, i) => assert.ok(Math.abs(v / want[i] - 1) < 1e-6, `${got} / ${want}`));
+  // À plat, nord en haut : taille / résolution.
+  near(roomAt((x, y) => [x / 50, -y / 50], 1e5, 2e5, 4000, 1500), [80, 30]);
+  // Carte tournée d'un quart de tour : largeur et hauteur s'échangent.
+  near(roomAt((x, y) => [y / 50, x / 50], 0, 0, 4000, 1500), [30, 80]);
+  // À 45°, une bande longue et fine n'offre que sa largeur en travers.
+  near(roomAt((x, y) => [(x + y) / 50, (x - y) / 50], 0, 0, 1e6, 1000), [40, 40]);
+  // Sur le globe : pleine au centre, rétrécie vers le bord, nulle derrière.
+  const { project } = projector(1);
+  const [face, edge] = [0, 60].map((lon) => roomAt(project, ...toMeters(lon, 0), 1e6, 1e6));
+  assert.ok(edge[0] < face[0] * 0.5, `${edge} / ${face}`);
+  assert.equal(roomAt(project, ...toMeters(150, 0), 1e6, 1e6), null);
 });
 
 test('un grand saut est découpé, un trajet ordinaire non', () => {

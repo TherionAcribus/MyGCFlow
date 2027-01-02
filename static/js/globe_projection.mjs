@@ -132,6 +132,28 @@ export function curveSteps(x0, y0, x1, y1) {
     return Math.min(128, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (WORLD_M / 128))));
 }
 
+// Place à l'écran, en pixels CSS, d'une boîte de `w` × `h` mètres Mercator vue
+// autour de (x, y) : largeur et hauteur disponibles en son centre, droit devant
+// le lecteur. Une carte qui tourne ou s'incline, ou le bord du globe, la
+// réduisent ; vue de face et nord en haut, c'est `w / résolution`. null derrière
+// la Terre.
+const ROOM_STEP_M = 10;
+export function roomAt(project, x, y, w, h) {
+    const o = project(x, y);
+    const e = project(x + ROOM_STEP_M, y);
+    const n = project(x, y + ROOM_STEP_M);
+    if (!o || !e || !n) return null;
+    // Pixels par mètre vers l'est et vers le nord, puis l'inverse : mètres
+    // parcourus par pixel vers la droite, et par pixel vers le bas.
+    const [ex, ey, nx, ny] = [e[0] - o[0], e[1] - o[1], n[0] - o[0], n[1] - o[1]].map((v) => v / ROOM_STEP_M);
+    const det = Math.abs(ex * ny - nx * ey);
+    if (!(det > 0)) return [0, 0];
+    return [
+        det * Math.min(w / Math.abs(ny), h / Math.abs(ey)),
+        det * Math.min(w / Math.abs(nx), h / Math.abs(ex)),
+    ];
+}
+
 // --- Vue courante -------------------------------------------------------------
 // Posée par globe3d.js à chaque image de la vue 3D, lue par mapgl.js ; null en 2D.
 

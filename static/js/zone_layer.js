@@ -32,7 +32,7 @@
 // `evolution_zones_display`) ; apparence : thème (pkg.options.zones,
 // zone_layer_model.mjs).
 
-import { globeProjector } from './globe_projection.mjs';
+import { globeProjector, roomAt } from './globe_projection.mjs';
 import * as pkg from './index.js';
 import { t } from './notifications.js';
 import { isEvolutionPage, isMainPage } from './app_mode.mjs';
@@ -44,7 +44,7 @@ import { cellArea, cellLabel, cellRing, gridReference, withGridColumn } from './
 import { dayNumberOfDate, ymdOfDay } from './stats_model.mjs';
 import {
     LEGEND_STYLE, ZONE_LAYER_DENSITY_MEASURES, classColors, compareClassColors, dayOfDate, fadeProgress,
-    labelFits, legendEntries, legendOrigin, legendSize, mixHex, normalizeZoneLayerOptions, rgbaOf, zoneLabelColors,
+    declutterBoxes, labelFits, legendEntries, legendOrigin, legendSize, mixHex, normalizeZoneLayerOptions, rgbaOf, zoneLabelColors,
     zoneLabelText, zoneMeasureFor,
 } from './zone_layer_model.mjs';
 
@@ -403,7 +403,8 @@ function ensureLayer(map) {
         // d'où l'ordre : les plus grandes zones d'abord.
         labelLayer = new ol.layer.Vector({
             source: layer.getSource(),
-            style: labelStyleFor,
+            // Vue 3D : peintes sur le globe (drawLabelsOnGlobe).
+            style: (feature, resolution) => (globeProjector() ? null : labelStyleFor(feature, resolution)),
             zIndex: LABEL_Z_INDEX,
             updateWhileAnimating: true,
             updateWhileInteracting: true,
@@ -412,6 +413,8 @@ function ensureLayer(map) {
             visible: false,
         });
         labelLayer.set('name', 'zone-labels');
+        labelLayer.set('globeKeep', true);
+        labelLayer.on('postrender', drawLabelsOnGlobe);
     }
     const onMap = map.getLayers().getArray();
     if (!onMap.includes(layer)) map.addLayer(layer);
@@ -459,6 +462,44 @@ function drawZonesOnGlobe(event) {
         if (fill) { ctx.fillStyle = fill; ctx.fill('evenodd'); }
         const stroke = style.getStroke();
         if (stroke) { ctx.strokeStyle = stroke.getColor(); ctx.lineWidth = stroke.getWidth() * ratio; ctx.stroke(); }
+    }
+    ctx.restore();
+}
+
+// Vue 3D : mêmes valeurs, mêmes règles (tient dans sa zone, la plus grande zone
+// l'emporte), texte toujours droit. Une zone derrière la Terre n'a pas la sienne.
+let globeLabels = [];
+function drawLabelsOnGlobe(event) {
+    const globe = globeProjector();
+    if (!globe) return;
+    const [width, height] = event.frameState.size;
+    const boxes = [];
+    for (const feature of layer.getSource().getFeatures()) {
+        const id = feature.getId();
+        const cls = classOfId(id);
+        const info = labelInfo(feature, id, cls, event.frameState.viewState.resolution);
+        if (!info) continue;
+        const [x, y] = globe.project(...info.anchor.point.getCoordinates());
+        // + 3 : épaisseur du halo.
+        const box = { x, y, w: info.width + 2 * info.pad + 3, h: LABEL_FONT_SIZE * 1.2 + 3, id, cls, text: info.text, priority: labelPriority(feature) };
+        if (x + box.w / 2 < 0 || x - box.w / 2 > width || y + box.h / 2 < 0 || y - box.h / 2 > height) continue;
+        boxes.push(box);
+    }
+    globeLabels = declutterBoxes(boxes.sort((a, b) => b.priority - a.priority));
+    const ctx = event.context;
+    ctx.save();
+    ctx.setTransform(...event.inversePixelTransform);
+    ctx.font = labelFont();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    for (const { x, y, cls, text } of globeLabels) {
+        const colors = zoneLabelColors(colorOf(cls), opts().opacity / 100);
+        ctx.strokeStyle = colors.stroke;
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = colors.fill;
+        ctx.fillText(text, x, y);
     }
     ctx.restore();
 }
@@ -758,8 +799,10 @@ function labelInfo(feature, id, cls, resolution) {
     const width = textWidth(text);
     const end = endValues?.has(id) ? labelText(id, endValues.get(id)) : '';
     const room = Math.max(width, end ? textWidth(end) : 0);
-    if (!labelFits(room, LABEL_FONT_SIZE, a.w / resolution, a.h / resolution)) return null;
-    return { text, anchor: a, pad: Math.ceil((room - width) / 2) };
+    const globe = globeProjector();
+    const size = globe ? roomAt(globe.project, ...a.point.getCoordinates(), a.w, a.h) : [a.w / resolution, a.h / resolution];
+    if (!size || !labelFits(room, LABEL_FONT_SIZE, ...size)) return null;
+    return { text, anchor: a, width, pad: Math.ceil((room - width) / 2) };
 }
 
 function labelStyleFor(feature, resolution) {
@@ -1205,6 +1248,8 @@ export function getZoneLayerDebugState() {
         // Valeurs écrites (option `labels`) à la résolution de la vue : id →
         // texte, avant le masquage des chevauchements par OpenLayers.
         labels: labelsSnapshot(),
+        // Vue 3D : valeurs réellement peintes sur le globe et leur pixel.
+        globeLabels: globeProjector() && labelLayer?.getVisible() ? globeLabels.map(({ id, text, x, y }) => ({ id, text, pixel: [x, y] })) : [],
         revision,
     };
 }

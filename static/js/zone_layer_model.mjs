@@ -341,6 +341,17 @@ export function labelFits(textWidth, fontSize, widthPx, heightPx) {
     return textWidth <= widthPx * 0.9 && fontSize * 1.1 <= heightPx;
 }
 
+// Étiquettes à garder quand des boîtes `{ x, y, w, h }` (centre et taille, en
+// pixels) se chevauchent : la première de la liste l'emporte.
+export function declutterBoxes(boxes) {
+    const kept = [];
+    for (const box of boxes) {
+        const hit = kept.some((k) => Math.abs(k.x - box.x) * 2 < k.w + box.w && Math.abs(k.y - box.y) * 2 < k.h + box.h);
+        if (!hit) kept.push(box);
+    }
+    return kept;
+}
+
 // Jour de fin d'un instant (Date locale) en numéro de jour.
 export function dayOfDate(date) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return null;

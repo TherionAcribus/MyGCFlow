@@ -38,6 +38,11 @@ second chemin à tenir à jour. Seule la projection est remplacée.
   `globe_projection.test.mjs` casse si une mise à jour d'OpenLayers la change.
 - **Pays à cheval sur le méridien 180** (carte vectorielle) : contours déroulés
   par `unwrapRings`, sinon ils font le tour de la Terre.
+- **Valeurs des zones** (`drawLabelsOnGlobe`, zone_layer.js) : règles de la 2D —
+  une valeur s'écrit si elle tient dans sa zone, la plus grande zone l'emporte —,
+  mais la place est mesurée à l'écran (`roomAt`) : une zone vue de biais ou au bord
+  du globe perd la sienne plus tôt. Mesure (Chromium logiciel, 3 090 trouvailles,
+  départements) : 3,9 ms par image, 9,1 ms en 2D.
 - L'export passe toujours en image par image : chaque image attend ses tuiles.
 
 - **Un geste se termine toujours** (`gesturing`). OpenLayers ne reconstruit pas
@@ -92,7 +97,6 @@ des images en 16,8 ms). **Aucun PC à carte graphique intégrée n'a été mesur
 
 ## Limites
 
-- Étiquettes de valeurs des zones : pas dessinées en 3D.
 - Réglages du Parcours 3D sans équivalent ici : zoom de base et éloignement (le
   suivi de caméra s'en charge), relief en volume, éclairage selon l'heure.
 

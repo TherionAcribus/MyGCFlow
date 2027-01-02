@@ -1604,7 +1604,9 @@ Autres repères :
   principale est masquée en 3D sans `globeKeep: true` et un `postrender` qui
   projette par `globeProjector()`. Caméra et ambiance : préférence globale
   `globe3d`, à remettre aux valeurs d'usine (`GLOBE3D` du même spec) ; relevés
-  `pitch`, `bearing`, `heading`, `look`, `shade`. Avec le suivi de caméra,
+  `pitch`, `bearing`, `heading`, `look`, `shade`. Valeurs des zones peintes sur
+  le globe : `getZoneLayerDebugState().globeLabels` (vide en 2D, `labels` restant
+  le relevé d'avant chevauchements). Avec le suivi de caméra,
   « Prévisualiser » prépare d'abord la carte (`preparing`, `preparation`) :
   attendre `previewPlaybackState() === 'playing'`. Un écouteur `precompose` de la
   carte ne doit jamais renvoyer `false` : OpenLayers coupe les suivants, dont

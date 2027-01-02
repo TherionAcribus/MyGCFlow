@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
     ZONE_LAYER_DEFAULTS, classColors, compareClassColors, fadeProgress, legendEntries, legendOrigin,
-    labelFits, legendSize, mixHex, normalizeHex, normalizeZoneLayerOptions, rgbaOf, zoneLabelColors, zoneLabelText,
+    declutterBoxes, labelFits, legendSize, mixHex, normalizeHex, normalizeZoneLayerOptions, rgbaOf, zoneLabelColors, zoneLabelText,
     zoneLayerFromProfile, zoneLayerToProfile, zoneMeasureFor,
 } from '../../static/js/zone_layer_model.mjs';
 import { shareScaleThresholds, zoneScale } from '../../static/js/zone_model.mjs';
@@ -193,4 +193,10 @@ test('légende : classes entières, années, taille et coin', () => {
     assert.ok(size.width > 0 && size.height > 0);
     assert.deepEqual(legendOrigin('bottom-left', size, 800, 600), { x: 12, y: 600 - 12 - size.height });
     assert.deepEqual(legendOrigin('top-right', size, 800, 600), { x: 800 - 12 - size.width, y: 12 });
+});
+
+test('étiquettes qui se chevauchent : la première de la liste l’emporte', () => {
+    const box = (id, x, y) => ({ id, x, y, w: 20, h: 10 });
+    const kept = declutterBoxes([box('a', 0, 0), box('b', 19, 5), box('c', 20, 0), box('d', 0, 10), box('e', 30, 9)]);
+    assert.deepEqual(kept.map((b) => b.id), ['a', 'c', 'd']);
 });
