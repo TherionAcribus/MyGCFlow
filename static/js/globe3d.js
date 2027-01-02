@@ -18,13 +18,14 @@ import * as pkg from './index.js';
 import { isMainPage } from './app_mode.mjs';
 import { showGlobeBlocks, bindGlobeSettings, globeSettings } from './globe3d_settings.js';
 import { HEADING_REST, pitchAt, previewPoses, stepHeading } from './globe_camera.mjs';
-import { createProjector, globeProjector, globeShader, GLOBE_UNIFORMS, setGlobeProjector, unwrapRings, WORLD_M } from './globe_projection.mjs';
+import { createProjector, globeProjector, globeShader, GLOBE_UNIFORMS, HIDDEN_HEIGHT, setGlobeProjector, unwrapRings, WORLD_M } from './globe_projection.mjs';
+import { createHorizon, createRelief, EARTH_R, groundAround, RELIEF_FROM, reliefStrength } from './globe_relief.mjs';
 import { registerMapView } from './lifecycle_engine.mjs';
 import { bindLookDrag } from './look_drag.mjs';
 import { setOlAside } from './ol_aside.mjs';
 import { openPrepareWindow } from './prepare_window.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
-import { angleDelta, applyLookToPose } from './survol3d_camera.mjs';
+import { angleDelta, applyLookToPose, posePitchCeiling } from './survol3d_camera.mjs';
 import { loadMapLibre, tileTools } from './survol3d_map.js';
 import { PREPARE_MODES, preparationMemorable } from './survol3d_prepare.mjs';
 
@@ -40,6 +41,7 @@ const STALL_HINT_MS = 400;
 const CAPTURE_IDLE_MS = 15_000;
 const CAPTURE_BUDGET_MS = 45_000;
 const TILE_RETRY_MS = 20_000;
+const RELIEF = 'relief';
 const RASTERS = ['basemap', 'hillshade', 'contours'];
 // Ombrage du relief : un habillage. Attendu un temps, il ne bloque pas l'export.
 const SHADE = 'demShade';
@@ -69,6 +71,9 @@ let gesturing = false;     // un geste sur le globe est en cours
 let aligning = false;      // le globe est en train de s'aligner sur OpenLayers
 let moved = false;         // geste en cours à répercuter sur les couches
 let basemapKey = '';
+let relief = null;         // altitudes dessinées (createRelief), null sans relief
+let reliefOn = false;      // MapLibre dessine-t-il le relief ?
+let reliefStale = false;   // tuiles d'altitude arrivées depuis le dernier relevé
 let popupAnchor = null;
 let mapKeys = [];
 const patched = new Map(); // couche de points → restitution
@@ -115,7 +120,10 @@ async function globeStyle(def) {
         layers.push({ id: 'background', type: 'background', paint: { 'background-color': '#dde3e6' } });
         raster('basemap', def.raster);
     }
-    sources[SHADE] = { type: 'raster-dem', tiles: [`${location.origin}/survol3d/terrain/{z}/{x}/{y}.png`], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') };
+    const dem = { type: 'raster-dem', tiles: [`${location.origin}/survol3d/terrain/{z}/{x}/{y}.png`], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') };
+    // MapLibre déconseille de partager la source du relief et celle de l'ombrage.
+    sources[SHADE] = dem;
+    sources[RELIEF] = { ...dem };
     layers.push({
         id: 'shade', type: 'hillshade', source: SHADE,
         layout: { visibility: globeSettings().hillshade ? 'visible' : 'none' },
@@ -164,8 +172,111 @@ function paintSpace() {
     }
 }
 
+// --- Relief en volume ------------------------------------------------------------
+
+// Allume, règle ou éteint le relief de MapLibre selon le zoom du globe.
+function syncRelief(zoom) {
+    const { terrain, exaggeration } = globeSettings();
+    const strength = terrain ? exaggeration * reliefStrength(zoom) : 0;
+    if (!globe.terrain) { reliefOn = false; relief = null; } // jamais posé, ou fond de carte changé
+    if (!globe.style?._loaded) return;
+    if (strength > 0) {
+        if (!reliefOn) {
+            globe.setTerrain({ source: RELIEF, exaggeration: strength });
+            reliefOn = true;
+            synced = null;
+        } else if (globe.terrain.exaggeration !== strength) {
+            // `setTerrain` referait tout le rendu du relief à chaque image.
+            globe.terrain.exaggeration = strength;
+            globe.painter.terrainFacilitator.depthDirty = true;
+        }
+    } else if (reliefOn && (!terrain || zoom < RELIEF_FROM - 0.5)) {
+        globe.setTerrain(null);
+        reliefOn = false;
+        relief = null;
+        synced = null;
+    }
+}
+
+// Altitudes des tuiles que MapLibre vient de dessiner.
+function readRelief() {
+    reliefStale = false;
+    if (!reliefOn || !globe.terrain) { relief = null; return; }
+    const manager = globe.terrain.tileManager;
+    const drawn = [];
+    for (const tile of manager.getRenderableTiles()) {
+        const source = manager.getSourceTile(tile.tileID, true);
+        if (!source?.dem) continue;
+        const { z, x, y } = tile.tileID.canonical;
+        const { z: sz, x: sx, y: sy } = source.tileID.canonical;
+        drawn.push({ z, x, y, sz, sx, sy, dem: source.dem });
+    }
+    relief = drawn.length ? createRelief(drawn, globe.terrain.exaggeration) : null;
+}
+
+const worldPart = ([x, y]) => [x / WORLD_M + 0.5, 0.5 - y / WORLD_M];
+
+// Altitude du centre de la vue.
+function groundAt(center, resolution) {
+    return relief ? groundAround(relief, ...worldPart(center), host.clientHeight * 0.25 * resolution / WORLD_M) : 0;
+}
+
+// (u, v, altitude) : ce lieu est-il caché par le relief ?
+function lineOfSight() {
+    const { transform } = globe;
+    const [u, v] = worldPart(window.ol.proj.fromLonLat([transform.center.lng, transform.center.lat]));
+    const focal = transform.cameraToCenterDistance;
+    return createHorizon(relief, {
+        // La projection sphérique de MapLibre vise toujours le niveau de la mer.
+        u, v, elevation: transform.elevation * (1 - globeProjector().transition),
+        distance: focal * 2 * Math.PI * EARTH_R * Math.cos(transform.center.lat * Math.PI / 180) / 512 / 2 ** transform.zoom,
+        pitch: transform.pitch, bearing: transform.bearing, focal, aspect: transform.width / transform.height,
+    });
+}
+
+// Hauteurs des points d'une couche, pour son shader : un nombre par sommet du
+// tampon d'OpenLayers (quatre par point). Hors des tuiles dessinées, rien à faire.
+function pointHeights(renderer, state) {
+    const vertices = renderer.verticesBuffer_.getArray();
+    if (!vertices?.length || !relief) return null;
+    const projector = globeProjector();
+    if (state.vertices !== vertices) {
+        const stride = renderer.attributes.reduce((n, { size }) => n + size, 0);
+        const [a, b, c, d, e, f] = renderer.invertRenderTransform_;
+        const count = vertices.length / stride / 4;
+        state.at = new Float64Array(2 * count);
+        for (let i = 0; i < count; i += 1) {
+            const x = vertices[4 * i * stride]; const y = vertices[4 * i * stride + 1];
+            [state.at[2 * i], state.at[2 * i + 1]] = worldPart([a * x + c * y + e, b * x + d * y + f]);
+        }
+        state.heights = new Float32Array(4 * count);
+        state.vertices = vertices;
+    } else if (state.projector === projector) {
+        return state.heights;
+    }
+    state.projector = projector;
+    const started = performance.now();
+    const isBehind = lineOfSight();
+    const { at, heights } = state;
+    heights.fill(0);
+    let seen = 0; let hidden = 0;
+    for (let i = 0; i < at.length / 2; i += 1) {
+        const u = at[2 * i]; const v = at[2 * i + 1];
+        const height = relief.at(u, v);
+        if (!Number.isFinite(height)) continue;
+        seen += 1;
+        const behind = isBehind(u, v, height);
+        if (behind) hidden += 1;
+        heights.fill(behind ? HIDDEN_HEIGHT : height, 4 * i, 4 * i + 4);
+    }
+    state.stats = { seen, hidden, ms: performance.now() - started };
+    state.fresh = true;
+    return heights;
+}
+
 // --- Points d'OpenLayers sur le globe ----------------------------------------------
 
+const liftedPoints = new Map(); // couche → { heights, stats } de son dernier dessin
 const isPoints = (layer) => layer instanceof window.ol.layer.WebGLPoints;
 
 // Fait dessiner une couche de points par le même shader, projection remplacée.
@@ -199,8 +310,33 @@ function patchPoints(layer) {
         }
         // Un seul monde : le globe n'a pas de copies à gauche et à droite.
         const { renderWorlds, prepareFrameInternal } = renderer;
+        const lifted = { buffer: null };
+        liftedPoints.set(layer, lifted);
         renderer.renderWorlds = function oneWorld(state, hit) {
-            return renderWorlds.call(this, state, hit, 0, 1, 0);
+            const heights = pointHeights(this, lifted);
+            if (!heights) return renderWorlds.call(this, state, hit, 0, 1, 0);
+            // Attribut ajouté à ceux d'OpenLayers, à l'instant où il pose les siens : il
+            // les coupe tous avant le dessin qui sert aux clics.
+            const { helper } = this;
+            const gl = helper.getGL();
+            const slot = gl.getAttribLocation(this.program_, 'a_globeHeight');
+            if (lifted.gl !== gl) { lifted.gl = gl; lifted.buffer = gl.createBuffer(); lifted.fresh = true; }
+            gl.bindBuffer(gl.ARRAY_BUFFER, lifted.buffer);
+            if (lifted.fresh) gl.bufferData(gl.ARRAY_BUFFER, heights, gl.DYNAMIC_DRAW);
+            lifted.fresh = false;
+            const { enableAttributes } = helper;
+            helper.enableAttributes = (attributes) => {
+                enableAttributes.call(helper, attributes);
+                gl.bindBuffer(gl.ARRAY_BUFFER, lifted.buffer);
+                gl.enableVertexAttribArray(slot);
+                gl.vertexAttribPointer(slot, 1, gl.FLOAT, false, 0, 0);
+            };
+            try {
+                return renderWorlds.call(this, state, hit, 0, 1, 0);
+            } finally {
+                delete helper.enableAttributes;
+                gl.disableVertexAttribArray(slot);
+            }
         };
         // OpenLayers refait le tampon de points dès que l'étendue affichée
         // change, soit à chaque image d'une caméra qui bouge. Inutile ici : il
@@ -217,7 +353,7 @@ function patchPoints(layer) {
         };
         return renderer;
     };
-    patched.set(layer, () => { delete layer.createRenderer; layer.clearRenderer(); });
+    patched.set(layer, () => { delete layer.createRenderer; liftedPoints.delete(layer); layer.clearRenderer(); });
     layer.clearRenderer();
 }
 
@@ -253,7 +389,15 @@ function updateHeading({ center: [x, y], resolution }, width) {
 function basePose(center, resolution) {
     const lat = window.ol.proj.toLonLat(center)[1];
     const earth = WORLD_M / Math.PI / (resolution * Math.cos(lat * Math.PI / 180));
-    return { bearing: heading.bearing, pitch: pitchAt(globeSettings().pitch, earth, host.clientHeight) };
+    const pose = { bearing: heading.bearing, pitch: pitchAt(globeSettings().pitch, earth, host.clientHeight) };
+    if (!relief) return pose;
+    // La caméra se redresse plutôt que d'entrer dans une montagne.
+    const [u, v] = worldPart(center);
+    const [lng] = window.ol.proj.toLonLat(center);
+    const ground = (at) => relief.at(...worldPart(window.ol.proj.fromLonLat(at)));
+    if (!Number.isFinite(relief.at(u, v))) return pose;
+    pose.pitch = Math.min(pose.pitch, posePitchCeiling({ center: [lng, lat], zoom: zoomOf(resolution) - 1, bearing: pose.bearing, viewH: host.clientHeight }, ground));
+    return pose;
 }
 
 // Geste sur le globe : zoomer suit l'inclinaison réglée à cette distance ;
@@ -261,10 +405,13 @@ function basePose(center, resolution) {
 // MapLibre garde à part la pose demandée, sans nos retouches, tout le geste.
 function onCameraUpdate(next) {
     if (aligning || !active) return {};
+    const at = window.ol.proj.fromLonLat([next.center.lng, next.center.lat]);
+    const scale = WORLD_M / 256 / 2 ** (next.zoom + 1);
+    const elevation = groundAt(at, scale);
     const pivot = next.pitch - (requestedPitch ?? globe.getPitch());
     requestedPitch = next.pitch;
-    if (Math.abs(pivot) > 1e-6) return { pitch: Math.min(85, Math.max(0, globe.getPitch() + pivot)) };
-    return { pitch: applyLookToPose(basePose(window.ol.proj.fromLonLat([next.center.lng, next.center.lat]), WORLD_M / 256 / 2 ** (next.zoom + 1)), look).pitch };
+    if (Math.abs(pivot) > 1e-6) return { elevation, pitch: Math.min(85, Math.max(0, globe.getPitch() + pivot)) };
+    return { elevation, pitch: applyLookToPose(basePose(at, scale), look).pitch };
 }
 
 function setLook(next) {
@@ -297,6 +444,7 @@ function applySettings() {
     if (!active) return;
     if (globe.getLayer('shade')) globe.setLayoutProperty('shade', 'visibility', globeSettings().hillshade ? 'visible' : 'none');
     globe.setSky(skyStyle());
+    synced = null;
     paintSpace();
     pkg.getMap().render();
 }
@@ -309,9 +457,11 @@ function updateProjector() {
     const canvas = globe.getCanvas();
     const projector = createProjector({
         data: globe.transform.getProjectionDataForCustomLayer(true),
+        exact: globe.transform._verticalPerspectiveTransform?._globeViewProjMatrixNoCorrection,
         center: globe.getCenter(),
         width: canvas.clientWidth,
         height: canvas.clientHeight,
+        relief,
     });
     projector.unproject = (pixel) => {
         const at = globe.unproject(pixel);
@@ -331,16 +481,22 @@ function onPrecompose({ frameState }) {
     }
     const { center, resolution } = frameState.viewState;
     updateHeading(frameState.viewState, frameState.size[0]);
+    syncRelief(zoomOf(resolution) - 1);
+    if (reliefStale) { readRelief(); updateProjector(); }
     const { bearing, pitch } = applyLookToPose(basePose(center, resolution), look);
-    const pose = [center[0], center[1], resolution, bearing, pitch];
+    // Pendant un geste, l'altitude suit déjà (onCameraUpdate), et se réaligner
+    // l'interromprait.
+    const elevation = gesturing && synced ? synced[5] : groundAt(center, resolution);
+    const pose = [center[0], center[1], resolution, bearing, pitch, elevation];
     if (!synced || pose.some((value, i) => Math.abs(value - synced[i]) > 1e-9 * Math.max(1, Math.abs(value)))) {
         synced = pose;
         aligning = true;
         try {
             const [lng, lat] = window.ol.proj.toLonLat(center);
-            globe.jumpTo({ center: [lng, lat], zoom: zoomOf(resolution) - 1, bearing, pitch });
-            updateProjector();
+            globe.jumpTo({ center: [lng, lat], zoom: zoomOf(resolution) - 1, bearing, pitch, elevation });
             globe.redraw();
+            readRelief();
+            updateProjector();
         } finally {
             aligning = false;
         }
@@ -362,13 +518,18 @@ function onGlobeMove() {
         || Math.abs(expected.pitch - globe.getPitch()) > 0.01;
     if (turned) setLook({ bearing: angleDelta(base.bearing, globe.getBearing()), pitch: globe.getPitch() - base.pitch });
     const pose = turned ? applyLookToPose(base, look) : expected;
-    synced = [...view.getCenter(), view.getResolution(), pose.bearing, pose.pitch];
+    synced = [...view.getCenter(), view.getResolution(), pose.bearing, pose.pitch, globe.transform.elevation];
     updateProjector();
     moved = true;
 }
 
 function onGlobeRender() {
-    if (!moved || aligning) return;
+    if (aligning) return;
+    if (!moved) {
+        // Altitudes arrivées : tout s'y pose à la prochaine image.
+        if (reliefStale) pkg.getMap().render();
+        return;
+    }
     moved = false;
     pkg.getMap().renderSync();
     placePopup();
@@ -415,12 +576,15 @@ async function captureReady(ratio) {
         await tiles.whenIdle(CAPTURE_IDLE_MS);
         if (!active) return;
         const missing = RASTERS.reduce((n, id) => n + tiles.uncoveredTiles(id, { includeErrored: true }), 0);
-        const shade = globeSettings().hillshade ? tiles.uncoveredTiles(SHADE, { includeErrored: true }) : 0;
+        const shade = (globeSettings().hillshade ? tiles.uncoveredTiles(SHADE, { includeErrored: true }) : 0)
+            + (reliefOn ? tiles.uncoveredTiles(RELIEF, { includeErrored: true }) : 0);
         const waited = performance.now() - started;
         if (!shade) shadeMissing = false;
         if (!missing && (!shade || shadeMissing || waited > SHADE_BUDGET_MS)) {
             // Panne constatée : les images suivantes ne l'attendent plus.
             shadeMissing = shade > 0;
+            // Altitudes arrivées pendant l'attente : points et caméra s'y posent.
+            if (reliefOn) { synced = null; pkg.getMap().renderSync(); pkg.getMap().renderSync(); }
             return;
         }
         if (missing && waited > (Number(window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS) || CAPTURE_BUDGET_MS)) {
@@ -438,7 +602,7 @@ async function captureReady(ratio) {
 
 function attributionText() {
     const def = pkg.basemapFor3d();
-    const shade = globeSettings().hillshade ? pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') : '';
+    const shade = globeSettings().hillshade || reliefOn ? pkg.t('Relief : Terrain Tiles (Mapzen, AWS)') : '';
     return [...[def?.raster, ...(def?.overlays || [])].filter(Boolean).map((r) => r.attribution), shade]
         .filter((text, i, all) => text && all.indexOf(text) === i).join(' · ');
 }
@@ -451,8 +615,8 @@ function attributionText() {
 function beforePlay() {
     if (preparing) return null;
     const def = pkg.basemapFor3d();
-    const { hillshade, orientation, smoothness, prepare } = globeSettings();
-    if (def.vector && !def.overlays.length && !hillshade) return null;
+    const { hillshade, terrain, orientation, smoothness, prepare } = globeSettings();
+    if (def.vector && !def.overlays.length && !hillshade && !terrain) return null;
     const plan = pkg.planPreviewCamera();
     if (!plan) return null;
     const mode = PREPARE_MODES[prepare];
@@ -463,7 +627,7 @@ function beforePlay() {
         t, center: window.ol.proj.toLonLat(center), zoom: zoomOf(resolution) - 1,
         ...applyLookToPose({ ...basePose(center, resolution), bearing }, look),
     }));
-    const key = JSON.stringify([poses, basemapKey, hillshade, host.clientWidth, host.clientHeight]);
+    const key = JSON.stringify([poses, basemapKey, hillshade, terrain, host.clientWidth, host.clientHeight]);
     return key === preparedKey ? null : prepareMap(poses, mode.idleMs, key);
 }
 
@@ -477,7 +641,7 @@ async function prepareMap(poses, idleMs, key) {
     const { done, timeouts } = await overlay.visit(poses, {
         show: ({ center, zoom, bearing, pitch }) => {
             aligning = true;
-            try { globe.jumpTo({ center, zoom, bearing, pitch }); } finally { aligning = false; }
+            try { syncRelief(zoom); globe.jumpTo({ center, zoom, bearing, pitch }); } finally { aligning = false; }
         },
         whenIdle: (ms) => tiles.whenIdle(ms),
         idleMs,
@@ -534,6 +698,8 @@ async function enter() {
     globe = new libre.Map({
         container: inner, style, center: [lng, lat], zoom: zoomOf(resolution) - 1,
         maxPitch: 85, transformCameraUpdate: onCameraUpdate,
+        // Altitude du point visé : la nôtre, lissée (groundAt).
+        centerClampedToGround: false,
         // La lecture retrouve les tuiles préparées en mémoire (survol3d_map.js).
         maxTileCacheZoomLevels: 40,
         fadeDuration: 0, attributionControl: { compact: false },
@@ -545,7 +711,7 @@ async function enter() {
         const timer = setTimeout(() => reject(new Error(pkg.t('la carte ne répond pas'))), STYLE_TIMEOUT_MS);
         globe.once('style.load', () => { clearTimeout(timer); resolve(); });
     });
-    tiles = tileTools(globe, [...RASTERS, SHADE]);
+    tiles = tileTools(globe, [...RASTERS, SHADE, RELIEF]);
     // La boussole rend la vue réglée, pas une vue à plat nord en haut.
     inner.querySelector('.maplibregl-ctrl-compass')?.addEventListener('click', (event) => {
         event.stopImmediatePropagation();
@@ -593,6 +759,7 @@ async function enter() {
         olMap.getView().endInteraction(0);
     });
     globe.on('move', onGlobeMove);
+    globe.on('data', (event) => { if (event.sourceId === RELIEF && event.tile) { reliefStale = true; globe.triggerRepaint(); } });
     globe.on('render', onGlobeRender);
     registerMapView(hooks);
     active = true;
@@ -616,6 +783,9 @@ function leave() {
     for (const restore of patched.values()) restore();
     patched.clear();
     setGlobeProjector(null);
+    relief = null;
+    reliefOn = false;
+    reliefStale = false;
     if (flatView) {
         const { center, resolution } = olMap.getView().getState();
         olMap.setView(flatView);
@@ -684,6 +854,7 @@ function syncSwitches() {
 export function getGlobeSnapshot() {
     if (!active) return { active, opening: Boolean(opening) };
     const view = pkg.getMap().getView();
+    const behind = relief && lineOfSight();
     return {
         active,
         opening: false,
@@ -701,9 +872,15 @@ export function getGlobeSnapshot() {
         preparation,
         shade: globe.getLayoutProperty('shade', 'visibility') === 'visible',
         patched: patched.size,
-        points: (window.vectorSource?.getFeatures() || []).map((f) => ({
-            code: f.get('gc_code'), pixel: globeProjector().project(...f.getGeometry().getCoordinates()),
-        })),
+        relief: relief && {
+            strength: relief.strength, max: relief.max, elevation: globe.transform.elevation,
+            layers: [...liftedPoints.values()].map(({ stats }) => stats || null),
+        },
+        points: (window.vectorSource?.getFeatures() || []).map((f) => {
+            const at = f.getGeometry().getCoordinates();
+            const masked = behind?.(...worldPart(at), globeProjector().heightAt(...at));
+            return { code: f.get('gc_code'), pixel: masked ? null : globeProjector().project(...at) };
+        }),
         missing: tiles.uncoveredTiles('basemap', { includeErrored: true }),
     };
 }

@@ -12,7 +12,7 @@ import { importGpx } from './gpx-import.mjs';
 
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds.gpx');
 const PARIS = [2.3525, 48.853];
-const GLOBE3D = { pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true, prepare: 'quick', hold_tiles: true };
+const GLOBE3D = { pitch: 45, orientation: 'north', smoothness: 'balanced', terrain: true, exaggeration: 1, hillshade: false, sky: true, prepare: 'quick', hold_tiles: true };
 
 const app = (page, body, arg) => page.evaluate(async ({ body, arg }) => {
   const pkg = await import('/static/js/index.js');
@@ -38,6 +38,12 @@ async function open(page) {
 async function open3d(page) {
   await toggle(page, true).click();
   await expect.poll(async () => (await globe(page)).active, { timeout: 20_000 }).toBe(true);
+}
+
+// Page neuve : l'application refuse un import tant que le précédent se termine.
+async function importZones(page) {
+  await open(page);
+  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
 }
 
 // Attend l'enregistrement : il est différé, et suivrait sinon le test suivant.
@@ -133,10 +139,12 @@ test('clic sur une trouvaille : même fiche, accrochée au point', async ({ page
   await look(page, [2.3523, 48.853], 15);
   await expect.poll(async () => (await globe(page)).viewZoom).toBeCloseTo(15, 5);
   const box = await page.locator('#map').boundingBox();
-  const target = (await globe(page)).points.find((p) => p.code === 'GCE2E004');
-  const [x, y] = [box.x + target.pixel[0], box.y + target.pixel[1]];
-  // La détection (WebGL) prend un instant après le cadrage : sondée au survol.
+  let x; let y;
+  // La détection (WebGL) prend un instant après le cadrage, et le point monte à
+  // l'arrivée des altitudes : sondée au survol.
   await expect.poll(async () => {
+    const { pixel } = (await globe(page)).points.find((p) => p.code === 'GCE2E004');
+    [x, y] = [box.x + pixel[0], box.y + pixel[1]];
     await page.mouse.move(x + 3, y);
     await page.mouse.move(x, y);
     return page.evaluate((p) => getComputedStyle(document.elementFromPoint(...p)).cursor, [x, y]);
@@ -191,7 +199,7 @@ test('rechargée, la page rouvre le globe ; fond de carte et zones suivent', asy
 });
 
 test('valeurs des zones : écrites sur le globe comme à plat, jamais derrière la Terre', async ({ page, request }, testInfo) => {
-  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await importZones(page);
   await request.put('/api/settings', { data: { zones_display: true } });
   const errors = await open(page);
   const zones = () => app(page, 'return pkg.getZoneLayerDebugState();');
@@ -293,6 +301,84 @@ test('caméra 3D : styles, ajustement, valeurs d’usine et enregistrement', asy
   expect(errors).toEqual([]);
 });
 
+test('relief : points posés dessus, cachés derrière une montagne, réglable, absent de loin', async ({ page, request }) => {
+  const errors = await open(page);
+  await open3d(page);
+  // Points semés autour de Paris : les tuiles d'altitude du serveur de test sont des
+  // rampes de 100 à 865 m, avec une falaise à chaque bord.
+  await app(page, `
+    const [model] = window.vectorSource.getFeatures();
+    window.vectorSource.addFeatures(Array.from({ length: 200 }, (_, i) => {
+      const f = model.clone();
+      f.getGeometry().setCoordinates(ol.proj.fromLonLat([arg[0] + 0.006 * (i % 20 - 10), arg[1] - 0.006 * Math.floor(i / 20)]));
+      f.set('gc_code', 'S' + i);
+      return f;
+    }));`, PARIS);
+  await look(page, PARIS, 13.5);
+  await page.evaluate(() => {
+    const input = document.getElementById('p3dPitch');
+    input.value = 75;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const relief = async () => (await globe(page)).relief;
+  // Regard vers le sud : de ce côté, chaque falaise cache ce qui la suit.
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.move(box.x + 300, box.y + 400);
+  await page.mouse.down({ button: 'right' });
+  for (let i = 1; i <= 25; i += 1) await page.mouse.move(box.x + 300 + 9 * i, box.y + 400);
+  await page.mouse.up({ button: 'right' });
+  await expect.poll(async () => (await relief())?.layers.some((l) => l?.hidden > 0), { timeout: 20_000 }).toBe(true);
+  expect((await relief()).strength).toBe(1);
+
+  // Le dessin d'OpenLayers (donc les clics) suit ce relevé : un point visible répond à
+  // son pixel soulevé, un point caché nulle part.
+  const hits = await app(page, `
+    const map = pkg.getMap();
+    map.renderSync();
+    const size = map.getSize();
+    const { points } = pkg.getGlobeSnapshot();
+    const found = new Set();
+    for (let x = 0; x < size[0]; x += 6) for (let y = 0; y < size[1]; y += 6) {
+      map.forEachFeatureAtPixel([x, y], (f) => { found.add(f.get('gc_code')); });
+    }
+    const visible = points.filter(({ pixel: p }) => p && p[0] > 20 && p[1] > 20 && p[0] < size[0] - 20 && p[1] < size[1] - 20);
+    const masked = points.filter(({ code, pixel }) => !pixel && code.startsWith('S'));
+    const answers = visible.filter(({ code, pixel }) => {
+      let hit = false;
+      map.forEachFeatureAtPixel(pixel, (f) => { hit = hit || f.get('gc_code') === code; });
+      return hit;
+    });
+    return { visible: visible.length, answers: answers.length, masked: masked.length, leaked: masked.filter(({ code }) => found.has(code)).length };`);
+  expect(hits.masked).toBeGreaterThan(3);
+  expect(hits.leaked).toBe(0);
+  expect(hits.visible).toBeGreaterThan(10);
+  expect(hits.answers).toBeGreaterThan(hits.visible * 0.9);
+
+  // Réglages : mêmes commandes qu'au Parcours.
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabMap"]').click();
+  await page.locator('#p3dExaggeration').fill('2');
+  await expect.poll(async () => (await relief()).strength).toBe(2);
+  await expect(page.locator('#p3dExaggerationOut')).toHaveText('× 2.0');
+  await page.locator('#btnP3dExaggerationReset').click();
+  await expect.poll(async () => (await relief()).strength).toBe(1);
+  await expect(page.locator('#btnP3dExaggerationReset')).toBeDisabled();
+  await expect(page.locator('#p3dExaggerationOffHint')).toBeHidden();
+  await page.locator('#p3dTerrain').uncheck();
+  await expect.poll(relief).toBe(null);
+  await expect(page.locator('#p3dExaggeration')).toBeDisabled();
+  await expect(page.locator('#p3dExaggerationOffHint')).toBeVisible();
+  await expect.poll(async () => (await globe(page)).points.filter(({ pixel }) => !pixel).length).toBe(0);
+  await saved(request, 'globe3d').toEqual({ ...GLOBE3D, pitch: 75, terrain: false });
+
+  // De loin, MapLibre redessine une sphère lisse.
+  await page.locator('#p3dTerrain').check();
+  await expect.poll(async () => (await relief())?.strength).toBe(1);
+  await look(page, PARIS, 5);
+  await expect.poll(relief).toBe(null);
+  expect(errors).toEqual([]);
+});
+
 test('gestes : zoomer ne détourne pas la caméra, pivoter se réaligne, la lecture reste juste', async ({ page }) => {
   await open(page);
   await open3d(page);
@@ -337,7 +423,7 @@ test('gestes : zoomer ne détourne pas la caméra, pivoter se réaligne, la lect
 test('« Suit le trajet » : la carte tourne avec le suivi de caméra, puis revient au nord', async ({ page, request }) => {
   // Quatre départements : de vrais trajets, contrairement à la fixture de Paris.
   await open(page);
-  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await importZones(page);
   await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 45_000 });
   await page.goto('about:blank');
   await request.put('/api/settings', {
@@ -363,7 +449,7 @@ test('« Suit le trajet » : la carte tourne avec le suivi de caméra, puis revi
 
 test('préparation avant l’aperçu : annuler, démarrer maintenant, puis rien à refaire', async ({ page, request }) => {
   await open(page);
-  await importGpx(page, path.join(path.dirname(FIXTURE), 'my-finds-zones.gpx'));
+  await importZones(page);
   await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 45_000 });
   await page.goto('about:blank');
   await request.put('/api/settings', {

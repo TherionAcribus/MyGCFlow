@@ -800,7 +800,10 @@ function labelInfo(feature, id, cls, resolution) {
     const end = endValues?.has(id) ? labelText(id, endValues.get(id)) : '';
     const room = Math.max(width, end ? textWidth(end) : 0);
     const globe = globeProjector();
-    const size = globe ? roomAt(globe.project, ...a.point.getCoordinates(), a.w, a.h) : [a.w / resolution, a.h / resolution];
+    const at = a.point.getCoordinates();
+    // Relief : la zone est mesurée à plat, à l'altitude de son étiquette.
+    const height = globe?.heightAt(...at);
+    const size = globe ? roomAt((x, y) => globe.project(x, y, height), ...at, a.w, a.h) : [a.w / resolution, a.h / resolution];
     if (!size || !labelFits(room, LABEL_FONT_SIZE, ...size)) return null;
     return { text, anchor: a, width, pad: Math.ceil((room - width) / 2) };
 }

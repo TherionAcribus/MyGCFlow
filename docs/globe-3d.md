@@ -55,7 +55,8 @@ second chemin à tenir à jour. Seule la projection est remplacée.
 
 Le centre et le zoom viennent de la carte et du « Suivi de caméra », comme en 2D.
 S'y ajoutent les réglages `globe3d` (préférence globale) : inclinaison,
-orientation, douceur, ombrage du relief, étoiles et atmosphère.
+orientation, douceur, relief et son intensité, ombrage du relief, étoiles et
+atmosphère.
 
 - **Inclinaison** : pleine quand le diamètre de la Terre dépasse quatre fois la
   hauteur de la vue, nulle quand la Terre tient dans le cadre. Inclinée, une Terre
@@ -66,8 +67,32 @@ orientation, douceur, ombrage du relief, étoiles et atmosphère.
 - **Regard libre** : un pivot à la main s'ajoute à la caméra réglée, reste pendant
   la lecture et la vidéo, et s'annule par « Réaligner » ou la boussole. Zoomer ne
   crée pas de regard (`onCameraUpdate`).
-- **Ombrage du relief, pas de relief en volume** : les points d'OpenLayers n'ont
-  pas d'altitude, ils seraient décalés sur des montagnes soulevées.
+
+## Relief en volume
+
+Mêmes réglages qu'au Parcours (Style › Cartes) : « Afficher le relief », activé par
+défaut, et son intensité. MapLibre soulève le fond de carte ; OpenLayers, sur un
+autre canevas, doit y poser ses points (`globe_relief.mjs`).
+
+- **Altitudes relues dans les tuiles dessinées** (`readRelief`), pas dans une autre
+  source : un point reste posé sur la montagne affichée, même grossière.
+- **Hauteur par point** (`pointHeights`) : un attribut `a_globeHeight` ajouté au
+  shader. Il est posé dans `helper.enableAttributes`, car OpenLayers coupe tous les
+  attributs avant le dessin qui sert aux clics.
+- **Points cachés par une montagne** (`createHorizon`) : pour chaque direction où il
+  y a des points, la plus haute pente rencontrée depuis la caméra. Comparé au
+  relief dessiné (1 344 points semés dans les Alpes, vue à 70°) : aucun point
+  masqué à tort ; ceux qui restent visibles à tort sont à 11 pixels au plus
+  sous la crête, presque tous à moins d'un rayon de pastille.
+- **Absent de loin** (`reliefStrength`) : nul sous le zoom 7 de la carte, plein au
+  zoom 9. MapLibre dessine plus lentement un fond soulevé.
+- **Altitude de la caméra** : moyenne du terrain autour du centre (`groundAround`),
+  passée à chaque `jumpTo` ; `centerClampedToGround: false` empêche MapLibre de la
+  remplacer. La caméra se redresse plutôt que d'entrer dans une montagne
+  (`posePitchCeiling`, celle du Parcours).
+- **Deux matrices** : celle de MapLibre compense l'imprécision des latitudes sur la
+  carte graphique. Juste pour le shader, elle décalait d'environ 270 m ce que
+  JavaScript place : `project` prend la matrice exacte.
 
 ## Préparation avant l'aperçu
 
@@ -81,7 +106,7 @@ par vue, puis l'aperçu démarre (crochet `beforePlay`). L'export n'en a pas bes
 - **Le globe bouge seul**, points masqués. La vue de la page ne change pas :
   annuler n'a rien à restituer.
 - **Rien à préparer** sans suivi de caméra, ou sur la carte vectorielle sans
-  ombrage : l'aperçu part aussitôt.
+  relief ni ombrage : l'aperçu part aussitôt.
 - **Trois modes**, ceux du Parcours, « Démarrage rapide » (20 s) par défaut. Au plus
   200 vues (`PREPARE_MAX_POSES`) : suivre de près 19 644 trouvailles en demanderait
   plus de 3 000, soit des dizaines de minutes et un téléchargement de masse.
@@ -95,10 +120,23 @@ zones vides sur 41 % des relevés sans préparation, 8 % avec (15 s d'attente).
 Base réelle, 19 644 points, RTX 5070 Ti, 1500 × 850 : aperçu à 60 images/s (95 %
 des images en 16,8 ms). **Aucun PC à carte graphique intégrée n'a été mesuré.**
 
+Relief (2 janvier 2027, même base, suivi de caméra au-dessus de l'Isère) : aperçu à
+60 images/s (95 % en 17,9 ms). Sans plafond de cadence, 1920 × 1080, carte déplacée
+en continu :
+
+| Vue | sans relief | avec | processeur bridé 4×, sans | avec |
+|---|---|---|---|---|
+| Alpes, zoom 9 | 357 i/s | 164 | 83 | 28 |
+| Alpes, zoom 11 | 357 i/s | 227 | 85 | 39 |
+| Zoom 10, vue rasante (17 000 points) | 385 i/s | 100 | 85 | 18 |
+
 ## Limites
 
 - Réglages du Parcours 3D sans équivalent ici : zoom de base et éloignement (le
-  suivi de caméra s'en charge), relief en volume, éclairage selon l'heure.
+  suivi de caméra s'en charge), éclairage selon l'heure.
+- Trait, flashs, zones et valeurs suivent l'altitude du relief, mais se voient à
+  travers les montagnes ; entre deux sommets de son tracé, un trait ou un contour va
+  tout droit. Seuls les points sont masqués.
 
 Un premier prototype, en page autonome (`/proto/globe`), groupait les jours en
 séjours pour donner plus de temps aux voyages : voir le commit `397feec9`.

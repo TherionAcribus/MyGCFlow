@@ -1598,7 +1598,10 @@ Autres repères :
   ids que le Parcours (`#parcoursViewSwitchToolbar`, `#parcoursViewSwitch`).
   Préférence globale `main_view_3d`, à remettre à `false` en sortie, page fermée
   d'abord (`globe-3d.spec.mjs`). Relevé `getGlobeSnapshot()` : `points` donne le
-  pixel de chaque trouvaille affichée, null derrière la Terre. OpenLayers
+  pixel de chaque trouvaille affichée, null derrière la Terre ou une montagne :
+  il monte à l'arrivée des altitudes, le relire à chaque essai. Relief : relevé
+  `relief` (null de loin ou coupé ; `strength`, `layers[].hidden`), tuiles de test
+  en rampes de 100 à 865 m. OpenLayers
   dessine toujours les points : `vectorSource`, `seekAnimationToDate` et
   `forEachFeatureAtPixel` restent valables en 3D. Une nouvelle couche de la page
   principale est masquée en 3D sans `globeKeep: true` et un `postrender` qui

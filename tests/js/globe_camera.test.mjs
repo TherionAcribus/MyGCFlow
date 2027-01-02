@@ -21,10 +21,11 @@ test('un style par recette, « Personnalisé » dès qu’une valeur s’en éca
   for (const name of Object.keys(GLOBE_PRESETS)) assert.equal(globePresetOf({ ...GLOBE_PRESETS[name] }), name);
   assert.equal(globePresetOf(GLOBE_DEFAULTS), 'cinema');
   assert.equal(globePresetOf({ ...GLOBE_DEFAULTS, pitch: 46 }), null);
-  // La préparation de l'aperçu ne fait pas partie d'un style.
-  const keys = [...GLOBE_CAMERA_KEYS, ...GLOBE_AMBIANCE_KEYS].sort();
-  assert.deepEqual([...keys, 'hold_tiles', 'prepare'].sort(), Object.keys(GLOBE_DEFAULTS).sort());
-  assert.equal(globePresetOf({ ...GLOBE_DEFAULTS, prepare: 'full' }), 'cinema');
+  // Ni le relief ni la préparation de l'aperçu ne font partie d'un style.
+  const relief = ['terrain', 'exaggeration'];
+  const keys = [...GLOBE_CAMERA_KEYS, ...GLOBE_AMBIANCE_KEYS].filter((key) => !relief.includes(key)).sort();
+  assert.deepEqual([...keys, ...relief, 'hold_tiles', 'prepare'].sort(), Object.keys(GLOBE_DEFAULTS).sort());
+  assert.equal(globePresetOf({ ...GLOBE_DEFAULTS, prepare: 'full', terrain: false, exaggeration: 2 }), 'cinema');
   for (const preset of Object.values(GLOBE_PRESETS)) assert.deepEqual(Object.keys(preset).sort(), keys);
 });
 

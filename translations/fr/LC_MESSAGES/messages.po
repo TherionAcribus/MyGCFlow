@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 21:30+0100\n"
+"POT-Creation-Date: 2027-01-02 08:48+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -307,7 +307,7 @@ msgid "Maintenance du poseur"
 msgstr "Maintenance du poseur"
 
 #: event_flash.py:61 poses_dataset.py:633 static/js/chart_labels.mjs:401
-#: static/js/zone_layer.js:958
+#: static/js/zone_layer.js:1009
 msgid "Première trouvaille"
 msgstr "Première trouvaille"
 
@@ -708,7 +708,7 @@ msgstr "Statut"
 
 #: poses_dataset.py:632 static/js/chart_labels.mjs:425
 #: static/js/stats_panels.js:1551 static/js/stats_ui.js:274
-#: static/js/zone_layer.js:962 templates/menu_informations.html:87
+#: static/js/zone_layer.js:1013 templates/menu_informations.html:87
 #: templates/menu_names.html:60 templates/menu_points.html:379
 #: templates/menu_stats.html:237
 msgid "Trouvailles"
@@ -762,7 +762,7 @@ msgstr "Désactivée"
 msgid "Archivée"
 msgstr "Archivée"
 
-#: settings_manager.py:166 settings_manager.py:1436 static/js/profiles.js:2292
+#: settings_manager.py:166 settings_manager.py:1438 static/js/profiles.js:2292
 msgid "Ma carte de géocaching"
 msgstr "Ma carte de géocaching"
 
@@ -775,7 +775,7 @@ msgstr ""
 "Le fichier du thème '%(name)s' est illisible et aucune copie de "
 "sauvegarde valide n'a pu être restaurée"
 
-#: settings_manager.py:2838
+#: settings_manager.py:2840
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -784,45 +784,45 @@ msgstr ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 
-#: blueprints/profiles.py:377 settings_manager.py:2885 settings_manager.py:2954
-#: settings_manager.py:3015
+#: blueprints/profiles.py:377 settings_manager.py:2887 settings_manager.py:2956
+#: settings_manager.py:3017
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Thème '%(name)s' introuvable"
 
-#: settings_manager.py:2895
+#: settings_manager.py:2897
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "Aucun thème trouvé avec l'UUID: %(uid)s"
 
-#: settings_manager.py:2934 settings_manager.py:2959
+#: settings_manager.py:2936 settings_manager.py:2961
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "Un thème nommé '%(name)s' existe déjà"
 
-#: settings_manager.py:2971
+#: settings_manager.py:2973
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Thème source '%(name)s' introuvable"
 
-#: settings_manager.py:2987
+#: settings_manager.py:2989
 msgid "Mode de thème inconnu"
 msgstr "Mode de thème inconnu"
 
-#: settings_manager.py:2990
+#: settings_manager.py:2992
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Le thème '%(name)s' appartient déjà à ce mode"
 
-#: settings_manager.py:3108
+#: settings_manager.py:3110
 msgid "Payload invalide"
 msgstr "Payload invalide"
 
-#: settings_manager.py:3111
+#: settings_manager.py:3113
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Fichier de thème invalide (détrompeur manquant)"
 
-#: settings_manager.py:3115
+#: settings_manager.py:3117
 msgid "Section 'profile' manquante"
 msgstr "Section 'profile' manquante"
 
@@ -946,9 +946,9 @@ msgstr "Confirmer"
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:541
 #: templates/menu_data_parcours.html:736 templates/menu_data_parcours.html:798
 #: templates/menu_images.html:118 templates/menu_stats.html:71
-#: templates/menu_style.html:543 templates/menu_style.html:568
-#: templates/menu_style.html:593 templates/menu_style.html:621
-#: templates/menu_style.html:652 templates/menu_style.html:680
+#: templates/menu_style.html:558 templates/menu_style.html:583
+#: templates/menu_style.html:608 templates/menu_style.html:636
+#: templates/menu_style.html:667 templates/menu_style.html:695
 #: templates/modal_evolution.html:18 templates/modal_evolution.html:60
 #: templates/modal_evolution.html:84 templates/modal_loading.html:14
 #: templates/stats_page.html:617 templates/stats_page.html:692
@@ -2458,7 +2458,7 @@ msgstr "Écart : ${a} par rapport à ${b}"
 msgid "Écart"
 msgstr "Écart"
 
-#: static/js/chart_echarts.mjs:2171 static/js/zone_layer.js:1365
+#: static/js/chart_echarts.mjs:2171 static/js/zone_layer.js:1416
 #, python-brace-format
 msgid "${n} sur ${of} caches"
 msgstr "${n} sur ${of} caches"
@@ -3361,7 +3361,7 @@ msgstr "Cumul sur la période"
 #: static/js/chart_labels.mjs:396 static/js/chart_labels.mjs:617
 #: static/js/stats_panels.js:1286 static/js/stats_panels.js:1384
 #: static/js/stats_panels.js:1598 static/js/stats_panels.js:1608
-#: static/js/zone_layer.js:962 templates/menu_stats.html:186
+#: static/js/zone_layer.js:1013 templates/menu_stats.html:186
 #: templates/menu_stats.html:263 templates/menu_stats.html:282
 msgid "Caches actives"
 msgstr "Caches actives"
@@ -3379,7 +3379,7 @@ msgstr "Difficulté moyenne des actives"
 msgid "Terrain moyen des actives"
 msgstr "Terrain moyen des actives"
 
-#: static/js/chart_labels.mjs:400 static/js/zone_layer.js:956
+#: static/js/chart_labels.mjs:400 static/js/zone_layer.js:1007
 msgid "Combinaisons D/T"
 msgstr "Combinaisons D/T"
 
@@ -5417,22 +5417,22 @@ msgid "Encore active"
 msgstr "Encore active"
 
 #: static/js/chart_labels.mjs:775 static/js/stats_page_geo.js:496
-#: static/js/zone_layer.js:1310
+#: static/js/zone_layer.js:1361
 msgid "N"
 msgstr "N"
 
 #: static/js/chart_labels.mjs:775 static/js/stats_page_geo.js:496
-#: static/js/zone_layer.js:1310
+#: static/js/zone_layer.js:1361
 msgid "S"
 msgstr "S"
 
 #: static/js/chart_labels.mjs:775 static/js/stats_page_geo.js:496
-#: static/js/zone_layer.js:1310
+#: static/js/zone_layer.js:1361
 msgid "E"
 msgstr "E"
 
 #: static/js/chart_labels.mjs:775 static/js/stats_page_geo.js:496
-#: static/js/zone_layer.js:1310
+#: static/js/zone_layer.js:1361
 msgid "O"
 msgstr "O"
 
@@ -5531,7 +5531,7 @@ msgstr "${n}ᵉ trouvaille"
 msgid "Nouvelle zone · ${date}"
 msgstr "Nouvelle zone · ${date}"
 
-#: static/js/chart_labels.mjs:883 static/js/zone_layer.js:1376
+#: static/js/chart_labels.mjs:883 static/js/zone_layer.js:1427
 #, python-brace-format
 msgid "Au ${date}"
 msgstr "Au ${date}"
@@ -5799,7 +5799,7 @@ msgstr "${n} m"
 msgid "${n} j"
 msgstr "${n} j"
 
-#: static/js/chart_labels.mjs:1159 static/js/zone_layer.js:954
+#: static/js/chart_labels.mjs:1159 static/js/zone_layer.js:1005
 msgid "/ 1 000 km²"
 msgstr "/ 1 000 km²"
 
@@ -6822,12 +6822,12 @@ msgstr ""
 "Glissez ce bouton dans la barre de favoris de votre navigateur, puis "
 "cliquez-le depuis une page de geocaching.com."
 
-#: static/js/globe3d.js:118 static/js/globe3d.js:441
+#: static/js/globe3d.js:123 static/js/globe3d.js:605
 #: static/js/parcours_3d.js:1236
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/globe3d.js:427 static/js/parcours_3d.js:1169
+#: static/js/globe3d.js:591 static/js/parcours_3d.js:1169
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -6837,16 +6837,16 @@ msgstr ""
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
 "fond de carte, puis relancez l’export."
 
-#: static/js/globe3d.js:545
+#: static/js/globe3d.js:711
 msgid "la carte ne répond pas"
 msgstr "la carte ne répond pas"
 
-#: static/js/globe3d.js:651 static/js/parcours_3d.js:1578
+#: static/js/globe3d.js:821 static/js/parcours_3d.js:1578
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/globe3d.js:651 static/js/parcours_3d.js:1183
+#: static/js/globe3d.js:821 static/js/parcours_3d.js:1183
 #: static/js/parcours_3d.js:1469 static/js/parcours_3d.js:2261
 #: static/js/parcours_3d.js:2360 static/js/ui.js:7836
 #: templates/menu_style.html:403
@@ -7031,7 +7031,7 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:632 static/js/stats_ui.js:1910 static/js/ui.js:5956
-#: templates/menu_style.html:569 templates/modal_evolution.html:85
+#: templates/menu_style.html:584 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Supprimer"
 
@@ -7498,7 +7498,7 @@ msgstr "(correction manuelle)"
 msgid "Garder"
 msgstr "Garder"
 
-#: static/js/labs.js:760 templates/menu_style.html:681
+#: static/js/labs.js:760 templates/menu_style.html:696
 msgid "Remplacer"
 msgstr "Remplacer"
 
@@ -8233,10 +8233,10 @@ msgstr "Flash"
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
 #: templates/menu_data_parcours.html:761 templates/menu_stats.html:602
-#: templates/menu_style.html:52 templates/menu_style.html:530
-#: templates/menu_style.html:562 templates/menu_style.html:587
-#: templates/menu_style.html:615 templates/menu_style.html:638
-#: templates/menu_style.html:674 templates/modal_evolution.html:9
+#: templates/menu_style.html:52 templates/menu_style.html:545
+#: templates/menu_style.html:577 templates/menu_style.html:602
+#: templates/menu_style.html:630 templates/menu_style.html:653
+#: templates/menu_style.html:689 templates/modal_evolution.html:9
 #: templates/modal_evolution.html:39 templates/modal_evolution.html:78
 #: templates/modal_first_use.html:33 templates/modal_infos.html:11
 #: templates/modal_video_ready.html:11 templates/modal_video_ready.html:50
@@ -8503,7 +8503,7 @@ msgstr "Remettre tous les réglages des cartons par défaut ?"
 
 #: static/js/parcours_cards_ui.mjs:300 static/js/parcours_cards_ui.mjs:303
 #: static/js/parcours_info_ui.mjs:398 static/js/parcours_info_ui.mjs:401
-#: static/js/profiles.js:1041 templates/menu_style.html:594
+#: static/js/profiles.js:1041 templates/menu_style.html:609
 msgid "Réinitialiser"
 msgstr "Réinitialiser"
 
@@ -9335,8 +9335,8 @@ msgid "1 trouvaille"
 msgstr "1 trouvaille"
 
 #: static/js/parcours_labels.mjs:270 static/js/parcours_list.mjs:699
-#: static/js/stats_page_dashboard.js:399 static/js/zone_layer.js:1336
-#: static/js/zone_layer.js:1371 static/js/zone_report_ui.js:86
+#: static/js/stats_page_dashboard.js:399 static/js/zone_layer.js:1387
+#: static/js/zone_layer.js:1422 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
 msgstr "${n} trouvailles"
@@ -11375,7 +11375,7 @@ msgstr ""
 msgid "Trace"
 msgstr "Trace"
 
-#: static/js/parcours_tracks_panel.mjs:130 static/js/zone_layer.js:1328
+#: static/js/parcours_tracks_panel.mjs:130 static/js/zone_layer.js:1379
 #, python-brace-format
 msgid "${n} points"
 msgstr "${n} points"
@@ -12378,7 +12378,7 @@ msgid "Thème par défaut"
 msgstr "Thème par défaut"
 
 #: static/js/profiles.js:1192 static/js/stats_page.js:503
-#: templates/menu_style.html:611
+#: templates/menu_style.html:626
 msgid "Modifications non enregistrées"
 msgstr "Modifications non enregistrées"
 
@@ -12451,16 +12451,16 @@ msgstr "Réglages enregistrés dans \"${name}\""
 msgid "Enregistrer dans un nouveau thème"
 msgstr "Enregistrer dans un nouveau thème"
 
-#: static/js/profiles.js:2964 templates/menu_style.html:529
+#: static/js/profiles.js:2964 templates/menu_style.html:544
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "Nouveau thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:653
+#: static/js/profiles.js:2970 templates/menu_style.html:668
 msgid "Enregistrer le thème"
 msgstr "Enregistrer le thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:544
+#: static/js/profiles.js:2970 templates/menu_style.html:559
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Créer"
@@ -15243,7 +15243,7 @@ msgstr "Record de poses sur une journée"
 msgid "Plus longue série (jours)"
 msgstr "Plus longue série (jours)"
 
-#: static/js/stats_panels.js:1586 static/js/zone_layer.js:955
+#: static/js/stats_panels.js:1586 static/js/zone_layer.js:1006
 #: templates/menu_stats.html:251
 msgid "Types de caches différents"
 msgstr "Types de caches différents"
@@ -15916,7 +15916,7 @@ msgstr "Fin de l'animation ici (${date})"
 msgid "Plage complète"
 msgstr "Plage complète"
 
-#: static/js/ui.js:342 static/js/zone_layer.js:972
+#: static/js/ui.js:342 static/js/zone_layer.js:1023
 #, python-brace-format
 msgid "depuis le ${date}"
 msgstr "depuis le ${date}"
@@ -17019,85 +17019,85 @@ msgstr "régions"
 msgid "zones"
 msgstr "zones"
 
-#: static/js/zone_layer.js:957
+#: static/js/zone_layer.js:1008
 msgid "Combinaisons D/T manquantes"
 msgstr "Combinaisons D/T manquantes"
 
-#: static/js/zone_layer.js:958
+#: static/js/zone_layer.js:1009
 msgid "Première cache posée"
 msgstr "Première cache posée"
 
-#: static/js/zone_layer.js:960
+#: static/js/zone_layer.js:1011
 msgid "Part des caches publiées trouvées"
 msgstr "Part des caches publiées trouvées"
 
-#: static/js/zone_layer.js:960
+#: static/js/zone_layer.js:1011
 msgid "Part des caches actives trouvées"
 msgstr "Part des caches actives trouvées"
 
-#: static/js/zone_layer.js:1322
+#: static/js/zone_layer.js:1373
 msgid "Aucune évolution depuis cette date"
 msgstr "Aucune évolution depuis cette date"
 
-#: static/js/zone_layer.js:1330 static/js/zone_layer.js:1355
+#: static/js/zone_layer.js:1381 static/js/zone_layer.js:1406
 #, python-brace-format
 msgid "${n} types de caches / 1 000 km²"
 msgstr "${n} types de caches / 1 000 km²"
 
-#: static/js/zone_layer.js:1330 static/js/zone_layer.js:1356
+#: static/js/zone_layer.js:1381 static/js/zone_layer.js:1407
 #, python-brace-format
 msgid "${n} types de caches"
 msgstr "${n} types de caches"
 
-#: static/js/zone_layer.js:1332 static/js/zone_layer.js:1358
+#: static/js/zone_layer.js:1383 static/js/zone_layer.js:1409
 #, python-brace-format
 msgid "${n} combinaisons D/T sur 81"
 msgstr "${n} combinaisons D/T sur 81"
 
-#: static/js/zone_layer.js:1335 static/js/zone_layer.js:1368
+#: static/js/zone_layer.js:1386 static/js/zone_layer.js:1419
 #, python-brace-format
 msgid "${n} caches actives / 1 000 km²"
 msgstr "${n} caches actives / 1 000 km²"
 
-#: static/js/zone_layer.js:1335 static/js/zone_layer.js:1369
+#: static/js/zone_layer.js:1386 static/js/zone_layer.js:1420
 #, python-brace-format
 msgid "${n} trouvailles / 1 000 km²"
 msgstr "${n} trouvailles / 1 000 km²"
 
-#: static/js/zone_layer.js:1336 static/js/zone_layer.js:1371
+#: static/js/zone_layer.js:1387 static/js/zone_layer.js:1422
 #, python-brace-format
 msgid "${n} caches actives"
 msgstr "${n} caches actives"
 
-#: static/js/zone_layer.js:1342
+#: static/js/zone_layer.js:1393
 #, python-brace-format
 msgid "Depuis le ${date}"
 msgstr "Depuis le ${date}"
 
-#: static/js/zone_layer.js:1348
+#: static/js/zone_layer.js:1399
 msgid "Aucune cache à ce jour"
 msgstr "Aucune cache à ce jour"
 
-#: static/js/zone_layer.js:1348
+#: static/js/zone_layer.js:1399
 msgid "Aucune trouvaille à ce jour"
 msgstr "Aucune trouvaille à ce jour"
 
-#: static/js/zone_layer.js:1352
+#: static/js/zone_layer.js:1403
 #, python-brace-format
 msgid "Première cache posée : ${date}"
 msgstr "Première cache posée : ${date}"
 
-#: static/js/zone_layer.js:1352
+#: static/js/zone_layer.js:1403
 #, python-brace-format
 msgid "Première trouvaille : ${date}"
 msgstr "Première trouvaille : ${date}"
 
-#: static/js/zone_layer.js:1359
+#: static/js/zone_layer.js:1410
 #, python-brace-format
 msgid "Il en manque ${n}"
 msgstr "Il en manque ${n}"
 
-#: static/js/zone_layer.js:1361
+#: static/js/zone_layer.js:1412
 #, python-brace-format
 msgid "${n} combinaisons D/T manquantes"
 msgstr "${n} combinaisons D/T manquantes"
@@ -17726,7 +17726,7 @@ msgstr ""
 "douceur — l'ambiance et les cartes ne sont pas touchées."
 
 #: templates/_globe_camera.html:66 templates/menu_animation.html:461
-#: templates/menu_style.html:393 templates/menu_style.html:410
+#: templates/menu_style.html:393 templates/menu_style.html:425
 msgid "Valeurs d'usine"
 msgstr "Valeurs d'usine"
 
@@ -28257,7 +28257,7 @@ msgstr "Sauvegarder le thème actif"
 msgid "Autres options d'enregistrement"
 msgstr "Autres options d'enregistrement"
 
-#: templates/menu_style.html:29 templates/menu_style.html:637
+#: templates/menu_style.html:29 templates/menu_style.html:652
 msgid "Enregistrer sous…"
 msgstr "Enregistrer sous…"
 
@@ -28425,23 +28425,24 @@ msgstr "Satellite Sentinel-2 (millésime 2016)"
 msgid "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 msgstr "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 
-#: templates/menu_style.html:324
+#: templates/menu_style.html:324 templates/menu_style.html:405
 msgid "Afficher le relief"
 msgstr "Afficher le relief"
 
-#: templates/menu_style.html:326
+#: templates/menu_style.html:326 templates/menu_style.html:407
 msgid "Intensité du relief"
 msgstr "Intensité du relief"
 
 #: templates/menu_style.html:341 templates/menu_style.html:342
+#: templates/menu_style.html:414 templates/menu_style.html:415
 msgid "Rétablir le relief naturel"
 msgstr "Rétablir le relief naturel"
 
-#: templates/menu_style.html:350
+#: templates/menu_style.html:350 templates/menu_style.html:419
 msgid "Activez le relief pour ajuster son intensité."
 msgstr "Activez le relief pour ajuster son intensité."
 
-#: templates/menu_style.html:351 templates/menu_style.html:405
+#: templates/menu_style.html:351 templates/menu_style.html:420
 msgid "Ombrage du relief"
 msgstr "Ombrage du relief"
 
@@ -28473,23 +28474,23 @@ msgstr ""
 "Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
 " — la caméra et le fond de carte ne sont pas touchés."
 
-#: templates/menu_style.html:406
+#: templates/menu_style.html:421
 msgid "Étoiles et atmosphère"
 msgstr "Étoiles et atmosphère"
 
-#: templates/menu_style.html:409
-msgid ""
-"Ombrage désactivé, étoiles et atmosphère activées — la caméra et le fond "
-"de carte ne sont pas touchés."
-msgstr ""
-"Ombrage désactivé, étoiles et atmosphère activées — la caméra et le fond "
-"de carte ne sont pas touchés."
-
 #: templates/menu_style.html:424
+msgid ""
+"Relief activé, intensité ×1, ombrage désactivé, étoiles et atmosphère "
+"activées — la caméra et le fond de carte ne sont pas touchés."
+msgstr ""
+"Relief activé, intensité ×1, ombrage désactivé, étoiles et atmosphère "
+"activées — la caméra et le fond de carte ne sont pas touchés."
+
+#: templates/menu_style.html:439
 msgid "Clé API Stadia Maps (facultative)"
 msgstr "Clé API Stadia Maps (facultative)"
 
-#: templates/menu_style.html:431
+#: templates/menu_style.html:446
 msgid ""
 "Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent "
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
@@ -28499,15 +28500,15 @@ msgstr ""
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
 "(risque d'erreurs 429). Une clé gratuite, créée sur"
 
-#: templates/menu_style.html:431
+#: templates/menu_style.html:446
 msgid ", lève cette dépendance."
 msgstr ", lève cette dépendance."
 
-#: templates/menu_style.html:445
+#: templates/menu_style.html:460
 msgid "Aperçu du flash"
 msgstr "Aperçu du flash"
 
-#: templates/menu_style.html:447
+#: templates/menu_style.html:462
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
@@ -28517,64 +28518,64 @@ msgstr ""
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
 " En mode « Couleurs GC », plusieurs types de caches clignotent ensemble."
 
-#: templates/menu_style.html:505
+#: templates/menu_style.html:520
 msgid "Titre et informations"
 msgstr "Titre et informations"
 
-#: templates/menu_style.html:534 templates/menu_style.html:535
+#: templates/menu_style.html:549 templates/menu_style.html:550
 #: templates/stats_page.html:202
 msgid "Nom du thème"
 msgstr "Nom du thème"
 
-#: templates/menu_style.html:558
+#: templates/menu_style.html:573
 msgid "Confirmer la suppression"
 msgstr "Confirmer la suppression"
 
-#: templates/menu_style.html:559
+#: templates/menu_style.html:574
 msgid "Le fichier sera envoyé à la Corbeille si possible"
 msgstr "Le fichier sera envoyé à la Corbeille si possible"
 
-#: templates/menu_style.html:565
+#: templates/menu_style.html:580
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr "Êtes-vous sûr de vouloir supprimer ce thème ?"
 
-#: templates/menu_style.html:583
+#: templates/menu_style.html:598
 msgid "Confirmer la réinitialisation"
 msgstr "Confirmer la réinitialisation"
 
-#: templates/menu_style.html:584 templates/modal_evolution.html:75
+#: templates/menu_style.html:599 templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr "Cette action est définitive"
 
-#: templates/menu_style.html:590
+#: templates/menu_style.html:605
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 
-#: templates/menu_style.html:612
+#: templates/menu_style.html:627
 msgid "Le thème actif a été modifié"
 msgstr "Le thème actif a été modifié"
 
-#: templates/menu_style.html:618
+#: templates/menu_style.html:633
 msgid "Vous avez des modifications non enregistrées."
 msgstr "Vous avez des modifications non enregistrées."
 
-#: templates/menu_style.html:622
+#: templates/menu_style.html:637
 msgid "Abandonner"
 msgstr "Abandonner"
 
-#: templates/menu_style.html:623
+#: templates/menu_style.html:638
 msgid "Enregistrer et charger"
 msgstr "Enregistrer et charger"
 
-#: templates/menu_style.html:642
+#: templates/menu_style.html:657
 msgid "Thème de destination"
 msgstr "Thème de destination"
 
-#: templates/menu_style.html:643
+#: templates/menu_style.html:658
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr "Choisir un thème ou saisir un nouveau nom"
 
-#: templates/menu_style.html:644
+#: templates/menu_style.html:659
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
@@ -28582,11 +28583,11 @@ msgstr ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
 
-#: templates/menu_style.html:670
+#: templates/menu_style.html:685
 msgid "Remplacer le thème ?"
 msgstr "Remplacer le thème ?"
 
-#: templates/menu_style.html:671
+#: templates/menu_style.html:686
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr "Les réglages enregistrés du thème seront perdus"
 
@@ -38254,4 +38255,13 @@ msgstr "Créer la vidéo"
 
 #~ msgid "1 jour d’orage"
 #~ msgstr "1 jour d’orage"
+
+#~ msgid ""
+#~ "Ombrage désactivé, étoiles et atmosphère "
+#~ "activées — la caméra et le fond"
+#~ " de carte ne sont pas touchés."
+#~ msgstr ""
+#~ "Ombrage désactivé, étoiles et atmosphère "
+#~ "activées — la caméra et le fond"
+#~ " de carte ne sont pas touchés."
 

@@ -1174,6 +1174,8 @@ GLOBE3D_DEFAULTS = {
     "pitch": 45,
     "orientation": "north",
     "smoothness": "balanced",
+    "terrain": True,
+    "exaggeration": 1.0,
     "hillshade": False,
     "sky": True,
     # Une histoire de trouvailles compte souvent des centaines de trajets :

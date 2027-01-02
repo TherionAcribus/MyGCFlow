@@ -13,7 +13,7 @@ const el = (id) => document.getElementById(id);
 
 const CONTROLS = Object.freeze({
     pitch: 'p3dPitch', orientation: 'p3dOrientation', smoothness: 'p3dSmoothness',
-    hillshade: 'p3dHillshade', sky: 'p3dSky', prepare: 'p3dPrepare', hold_tiles: 'p3dHoldTiles',
+    terrain: 'p3dTerrain', exaggeration: 'p3dExaggeration', hillshade: 'p3dHillshade', sky: 'p3dSky', prepare: 'p3dPrepare', hold_tiles: 'p3dHoldTiles',
 });
 // Blocs affichés en vue 3D seulement.
 const BLOCKS_3D = ['parcours3dSettings', 'parcours3dPreviewSettings', 'parcours3dMapSettings', 'parcours3dQuick'];
@@ -36,6 +36,13 @@ function show() {
         else input.value = String(current[key]);
     }
     el('p3dPitchOut').textContent = `${current.pitch}°`;
+    const neutral = current.exaggeration === 1;
+    el('p3dExaggerationOut').textContent = `× ${current.exaggeration.toFixed(1)}`;
+    el('p3dExaggeration').disabled = !current.terrain;
+    el('btnP3dExaggerationReset').disabled = !current.terrain || neutral;
+    el('p3dExaggerationOffHint').hidden = current.terrain;
+    // Exactement à ×1, le repère se peindrait sur le pouce du curseur.
+    document.querySelector('.p3d-range-tick').hidden = neutral;
     const match = globePresetOf(current);
     for (const button of document.querySelectorAll('[data-p3d-preset]')) {
         const pressed = button.dataset.p3dPreset === match;
@@ -73,6 +80,7 @@ export function bindGlobeSettings({ onChange, isActive }) {
     for (const button of document.querySelectorAll('[data-p3d-preset]')) onClick(button, GLOBE_PRESETS[button.dataset.p3dPreset]);
     onClick(el('btnP3dCameraReset'), factory(GLOBE_CAMERA_KEYS));
     onClick(el('btnP3dAmbianceReset'), factory(GLOBE_AMBIANCE_KEYS));
+    onClick(el('btnP3dExaggerationReset'), { exaggeration: 1 });
     bindQuickTargets({ showTab: showBsTab, isActive });
     show();
 }

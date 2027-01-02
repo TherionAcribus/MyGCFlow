@@ -62,6 +62,35 @@ test('les uniformes du shader donnent le même pixel que le calcul JavaScript', 
   assert.ok(Math.hypot(shader[0] - js[0], shader[1] - js[1]) < 1e-6, `${shader} / ${js}`);
 });
 
+test('relief : un lieu monte avec son altitude, sur le globe comme à plat ; le shader aussi', () => {
+  const relief = { at: () => 500_000 };
+  for (const k of [1, 0.5, 0]) {
+    const make = (extra) => createProjector({
+      data: { mainMatrix: GLOBE, fallbackMatrix: [2, 0, 0, 0, 0, -2, 0, 0, 0, 0.5, 1, 0, -1, 1, 0, 1], clippingPlane: [0, 0, 1, -1 / 3], projectionTransition: k },
+      center: { lng: 0, lat: 0 }, width: 1000, height: 500, ...extra,
+    });
+    const at = toMeters(0, 20);
+    const flat = make({}).project(...at);
+    const raised = make({ relief }).project(...at);
+    assert.ok(raised[1] < flat[1] - 1, `${k} : ${raised} / ${flat}`);
+    assert.deepEqual(make({}).project(...at, 500_000), raised);
+    assert.deepEqual(make({ relief }).project(...at, 0), flat);
+  }
+  // Un mètre de haut à plat : la colonne z de la matrice, à l'échelle du centre.
+  const { u_gRise } = projector(0, { lng: 0, lat: 60 }).uniforms([1, 0, 0, 1, 0, 0]);
+  assert.ok(Math.abs(u_gRise[2] * Math.PI * 6371008.8 - 1) < 1e-9);
+});
+
+test('matrice exacte : pour JavaScript seulement, le shader garde celle de MapLibre', () => {
+  const exact = GLOBE.map((value, i) => (i === 13 ? value + 0.01 : value));
+  const p = createProjector({
+    data: { mainMatrix: GLOBE, fallbackMatrix: PLANE, clippingPlane: [0, 0, 1, -1 / 3], projectionTransition: 1 },
+    exact, center: { lng: 0, lat: 0 }, width: 1000, height: 500,
+  });
+  assert.ok(p.project(0, 0)[1] < 249);
+  assert.deepEqual(p.uniforms([1, 0, 0, 1, 0, 0]).u_gGlobe3, GLOBE.slice(12));
+});
+
 test('place à l’écran : celle de la 2D vue de face, réduite de biais et au bord du globe', () => {
   const near = (got, want) => got.forEach((v, i) => assert.ok(Math.abs(v / want[i] - 1) < 1e-6, `${got} / ${want}`));
   // À plat, nord en haut : taille / résolution.

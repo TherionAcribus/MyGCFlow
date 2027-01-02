@@ -8,7 +8,8 @@ import { angleDelta, smoothstep } from './survol3d_camera.mjs';
 
 // Miroir de GLOBE3D_DEFAULTS (settings_manager.py).
 export const GLOBE_DEFAULTS = Object.freeze({
-    pitch: 45, orientation: 'north', smoothness: 'balanced', hillshade: false, sky: true,
+    pitch: 45, orientation: 'north', smoothness: 'balanced',
+    terrain: true, exaggeration: 1, hillshade: false, sky: true,
     prepare: 'quick', hold_tiles: true,
 });
 
@@ -21,7 +22,7 @@ export const GLOBE_PRESETS = Object.freeze({
 });
 
 export const GLOBE_CAMERA_KEYS = Object.freeze(['pitch', 'orientation', 'smoothness']);
-export const GLOBE_AMBIANCE_KEYS = Object.freeze(['hillshade', 'sky']);
+export const GLOBE_AMBIANCE_KEYS = Object.freeze(['terrain', 'exaggeration', 'hillshade', 'sky']);
 
 export function globePresetOf(values) {
     return Object.keys(GLOBE_PRESETS).find((name) => (

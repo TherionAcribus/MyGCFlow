@@ -9,11 +9,18 @@
 // Même formule que MapLibre : sphère vue en perspective, mélangée au plan
 // Mercator entre les zooms ~11 et ~12, puis plan seul.
 //
+// Avec le relief (globe_relief.mjs), chaque point est soulevé de son altitude.
+//
 // Module pur : tests/js/globe_projection.test.mjs.
+
+import { EARTH_R } from './globe_relief.mjs';
 
 export const WORLD_M = 2 * Math.PI * 6378137;
 const { PI } = Math;
 const HIDDEN_FROM = 0.2;   // part de sphère à partir de laquelle la face cachée l'est
+
+// Altitude qui retire un point caché par une montagne (`a_globeHeight`).
+export const HIDDEN_HEIGHT = -1e6;
 
 const wrapHalf = (v) => v - Math.floor(v + 0.5);
 
@@ -27,22 +34,32 @@ function translated(m, x, y) {
 }
 
 // Pose du globe à une image. `data` : projection d'un calque personnalisé de
-// MapLibre ; `center` : centre de sa vue ; `width`, `height` en pixels CSS.
-export function createProjector({ data, center, width, height }) {
+// MapLibre ; `center` : centre de sa vue ; `width`, `height` en pixels CSS ;
+// `relief` : altitudes dessinées (createRelief), ou null. `exact` : matrice de la
+// sphère pour un calcul en JavaScript — celle de `data` compense l'imprécision
+// des latitudes sur la carte graphique, et décalerait ici de ~270 m.
+export function createProjector({ data, exact, center, width, height, relief = null }) {
     const cx = center.lng / 360 + 0.5;
     const cy = 0.5 - Math.log(Math.tan(PI / 4 + center.lat * PI / 360)) / (2 * PI);
     const k = data.projectionTransition;
     const globe = Array.from(data.mainMatrix);
+    const sphere = Array.from(exact || data.mainMatrix);
     const plane = translated(data.fallbackMatrix || data.mainMatrix, cx, cy);
     const clip = Array.from(data.clippingPlane);
+    // Un mètre de haut, dans le plan Mercator : l'échelle du centre de la vue.
+    const metre = 1 / (2 * PI * EARTH_R * Math.cos(center.lat * PI / 180));
+    const rise = plane.slice(8, 12).map((value) => value * metre);
     const toRow = (m, r, x, y, z) => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r];
 
+    // Altitude affichée d'un lieu, en mètres ; 0 sans relief.
+    const heightAt = (mx, my) => relief?.at(mx / WORLD_M + 0.5, 0.5 - my / WORLD_M) || 0;
+
     return {
-        center: [cx, cy], transition: k, globe, plane, clip,
+        center: [cx, cy], transition: k, globe, plane, clip, heightAt,
 
         // Mètres Web Mercator (unités d'OpenLayers) → pixels CSS, ou null si
         // le point est derrière la Terre.
-        project(mx, my) {
+        project(mx, my, altitude = heightAt(mx, my)) {
             const rx = wrapHalf(mx / WORLD_M + 0.5 - cx);
             const ry = 0.5 - my / WORLD_M - cy;
             let x = 0; let y = 0; let w = 0;
@@ -52,14 +69,15 @@ export function createProjector({ data, center, width, height }) {
                 const c = Math.cos(lat);
                 const sx = Math.sin(lon) * c; const sy = Math.sin(lat); const sz = Math.cos(lon) * c;
                 if (k > HIDDEN_FROM && sx * clip[0] + sy * clip[1] + sz * clip[2] + clip[3] < 0) return null;
-                x = k * toRow(globe, 0, sx, sy, sz);
-                y = k * toRow(globe, 1, sx, sy, sz);
-                w = k * toRow(globe, 3, sx, sy, sz);
+                const up = 1 + altitude / EARTH_R;
+                x = k * toRow(sphere, 0, sx * up, sy * up, sz * up);
+                y = k * toRow(sphere, 1, sx * up, sy * up, sz * up);
+                w = k * toRow(sphere, 3, sx * up, sy * up, sz * up);
             }
             if (k < 1) {
-                x += (1 - k) * toRow(plane, 0, rx, ry, 0);
-                y += (1 - k) * toRow(plane, 1, rx, ry, 0);
-                w += (1 - k) * toRow(plane, 3, rx, ry, 0);
+                x += (1 - k) * (toRow(plane, 0, rx, ry, 0) + rise[0] * altitude);
+                y += (1 - k) * (toRow(plane, 1, rx, ry, 0) + rise[1] * altitude);
+                w += (1 - k) * (toRow(plane, 3, rx, ry, 0) + rise[3] * altitude);
             }
             if (!(w > 0)) return null;
             return [(x / w + 1) * width / 2, (1 - y / w) * height / 2];
@@ -76,6 +94,7 @@ export function createProjector({ data, center, width, height }) {
                 u_gCenter: [cx, cy],
                 u_gClip: clip,
                 u_gMix: k,
+                u_gRise: rise,
             };
             for (let i = 0; i < 4; i += 1) {
                 out[`u_gGlobe${i}`] = globe.slice(4 * i, 4 * i + 4);
@@ -86,7 +105,7 @@ export function createProjector({ data, center, width, height }) {
     };
 }
 
-export const GLOBE_UNIFORMS = Object.freeze(['u_gScale', 'u_gShift', 'u_gCenter', 'u_gClip', 'u_gMix',
+export const GLOBE_UNIFORMS = Object.freeze(['u_gScale', 'u_gShift', 'u_gCenter', 'u_gClip', 'u_gMix', 'u_gRise',
     ...[0, 1, 2, 3].flatMap((i) => [`u_gGlobe${i}`, `u_gPlane${i}`])]);
 
 // Ligne du shader d'OpenLayers qui place un point à l'écran.
@@ -98,6 +117,8 @@ uniform vec2 u_gShift;
 uniform vec2 u_gCenter;
 uniform vec4 u_gClip;
 uniform float u_gMix;
+uniform vec4 u_gRise;
+attribute float a_globeHeight;
 ${[0, 1, 2, 3].map((i) => `uniform vec4 u_gGlobe${i};\nuniform vec4 u_gPlane${i};`).join('\n')}
 vec4 globeCenter(vec2 p) {
   vec2 rel = u_gScale.xy * p.x + u_gScale.zw * p.y + u_gShift;
@@ -106,11 +127,12 @@ vec4 globeCenter(vec2 p) {
   float lon = m.x * TWO_PI + PI;
   float lat = 2.0 * atan(exp(PI - m.y * TWO_PI)) - PI * 0.5;
   vec3 s = vec3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat));
-  vec4 onGlobe = u_gGlobe0 * s.x + u_gGlobe1 * s.y + u_gGlobe2 * s.z + u_gGlobe3;
-  vec4 onPlane = u_gPlane0 * rel.x + u_gPlane1 * rel.y + u_gPlane3;
+  vec3 h = s * (1.0 + a_globeHeight / ${EARTH_R.toFixed(1)});
+  vec4 onGlobe = u_gGlobe0 * h.x + u_gGlobe1 * h.y + u_gGlobe2 * h.z + u_gGlobe3;
+  vec4 onPlane = u_gPlane0 * rel.x + u_gPlane1 * rel.y + u_gPlane3 + u_gRise * a_globeHeight;
   vec4 r = mix(onPlane, onGlobe, u_gMix);
   bool behind = u_gMix > ${HIDDEN_FROM.toFixed(1)} && dot(s, u_gClip.xyz) + u_gClip.w < 0.0;
-  if (behind || r.w <= 0.0) return vec4(9.0, 9.0, 0.0, 1.0);
+  if (behind || r.w <= 0.0 || a_globeHeight < ${(HIDDEN_HEIGHT / 2).toFixed(1)}) return vec4(9.0, 9.0, 0.0, 1.0);
   return vec4(r.xy / r.w, 0.0, 1.0);
 }
 `;
